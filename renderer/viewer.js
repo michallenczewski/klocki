@@ -236,9 +236,9 @@ export class Viewer {
   // co jest pod kursorem: { miejsce } (kropka), { el } albo null
   trafienie(x, y) {
     this.promien(x, y);
-    const k = this.ray.intersectObjects(this.znaczniki.children, false)[0];
-    if (k) return { miejsce: k.object.userData.miejsce };
-    const h = this.ray.intersectObjects(this.siatki, true).find(x => x.object.isMesh);
+    const k = this.ray.intersectObjects(this.znaczniki.children, false)[0], h = this.ray.intersectObjects(this.siatki, true).find(x => x.object.isMesh);
+    // kropka liczy się tylko wtedy, gdy nie zasłania jej żadna bryła (kropka wystaje 1,6 mm nad powierzchnię)
+    if (k && (!h || k.distance <= h.distance + 2)) return { miejsce: k.object.userData.miejsce };
     return h ? { el: h.object.userData.el } : null;
   }
 

@@ -1,6 +1,6 @@
 /* Klocki — wygląd „Hala” (projekt/makiety/makieta-hala-*.html). Reakcje przycisków: rodzina/wzorzec_przyciskow.html. */
-@font-face{font-family:Geist;src:local("Geist"),local("Geist Regular");font-weight:400 600}
-@font-face{font-family:"Geist Mono";src:local("Geist Mono"),local("GeistMono-Regular");font-weight:400 500}
+@font-face{font-family:Geist;src:url(vendor/geist/Geist-Variable.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url(vendor/geist/GeistMono-Variable.woff2) format("woff2");font-weight:100 900}
 :root{
   --bg:#f3f3f1;--panel:#fff;--text:#18181a;--text2:#3a3a40;--muted:#6c6c74;--soft:#efeff1;--seg:#e2e2e5;--hover:rgba(0,0,0,.05);
   --line:rgba(0,0,0,.09);--sh:0 6px 24px rgba(0,0,0,.06);--pill:#fff;--pillsh:0 1px 2px rgba(0,0,0,.12);--tab:#e6e6e9;

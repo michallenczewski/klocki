@@ -43,8 +43,8 @@ ruchu daje (sztywno / obrót / obrót z tarciem). Swoboda jest zapisana, ale jes
 
 Część (`czesci/<id>.json`): `parametry` (typy `lista`, `moduly`, `mm` z `min`, `max`, `krok`), `zmienne` (wyrażenia),
 `bryla` (prostopadłościan, walec, profil wyciągnięty wzdłuż osi, `powtorz` wokół osi; każdy z `gdy` i `rola`: korpus, opona,
-felga, otwor), `zaczepy` (grupa, typ, rola `gniazdo` albo `podstawa`, zakresy `i`/`j`, położenie `p` i kierunek `n` jako
-wyrażenia, `przelotowy` z `dlugosc`), `mocowanie` (zaczepy, którymi część przypina się do rodzica; pierwszy wyznacza
+felga, otwor), `zaczepy` (grupa, typ, rola `gniazdo` albo `podstawa`, zakresy `i`/`j`, położenie `p` jako wyrażenia i kierunek `n` jako
+stałe liczby wzdłuż jednej osi, `przelotowy` z `dlugosc`), `mocowanie` (zaczepy, którymi część przypina się do rodzica; pierwszy wyznacza
 położenie) i `ikona` (lista kształtów SVG). Nazwa zaczepu: grupa i numery, np. `gora:3:2`, `bok:5`, `piasta`.
 
 Wyrażenia liczy własny kalkulator: liczby, napisy w apostrofach, nazwy z kontekstu, + − * / %, porównania, && ||, ?:,
@@ -72,6 +72,8 @@ bryła do druku, z Manifold — krok 3).
 - Sesja: model, plik i stan zapisu w `localStorage` (`klocki.sesja`); po starcie wraca ostatnia praca. Plik z sesji wolno
   dalej zapisywać tylko, gdy jest na liście ostatnich (`allow-recent` w `main.js`).
 - Cofanie: migawki modelu (do 200); przeciągnięcie suwaka to jeden krok.
+- Przepis ma granice, żeby nie zawiesić programu: `powtorz` do 256 razy (razem do 1024 brył), do 200 zaczepów w grupie
+  na oś zakresu, walec 8–128 segmentów. Nazwy w wyrażeniach tylko własne (bez prototypu obiektu).
 
 ## Okno
 
@@ -79,8 +81,7 @@ Wygląd według `projekt/makiety/` („Hala”): widok na całe okno, pływając
 nazwa w podpowiedzi), panel zaznaczonej części po prawej (parametry jako pasek segmentów albo zakładki, Usuń),
 licznik elementów i łączników w prawym dolnym rogu. Pastylki „Buduj / Do druku” i „Losuj” jeszcze nie ma (kroki 3 i 8).
 Część „w ręce”: przycisk półki pomarańczowy, dymek obok, na modelu pomarańczowe kropki wolnych miejsc; klik w kropkę
-przypina, klik obok albo Esc odkłada. Fonty Geist i Geist Mono: na razie z systemu, jeśli są; pliki do `renderer/vendor/`
-dołożymy po zgodzie Michała na pobranie.
+przypina, klik obok albo Esc odkłada. Kropki zasłonięte bryłą nie reagują, a otwory przykryte podstawą innej części nie są wolne. Fonty Geist i Geist Mono są w `renderer/vendor/geist/` (wersje zmienne, 100–900).
 
 | Ruch | Działanie |
 |---|---|
@@ -108,6 +109,7 @@ Kod z Kajetu przez Majstra: najnowsze wydanie `michallenczewski/klocki`, plik `K
 
 | Część | Źródło | Licencja |
 |---|---|---|
+| `renderer/vendor/geist/` | Geist i Geist Mono v1.9.2 (`Geist-Variable.woff2`, `GeistMono-Variable.woff2` z `packages/next/dist/fonts/`), repozytorium vercel/geist-font, commit ef2597c, pobrane 3 grudnia 2026 | SIL OFL 1.1 (`OFL.txt`) |
 | `renderer/vendor/three.*` | three.js r187, skopiowane z Modo | MIT (`three.LICENSE`) |
 | `main.js`, `preload.js`, `web-api.js`, `ui.js`, `i18n.js`, nawigacja w `viewer.js`, `scripts/serve.mjs`, `tlumaczenia.mjs`, `ikony.js`, `build/adhoc.js` | Majster (który wziął szkielet z Kajetu) | MIT |
 | reakcje przycisków, podpowiedzi, zakładki, menu ustawień | `rodzina/` (wzorzec i wytyczne) | Michał |

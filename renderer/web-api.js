@@ -13,7 +13,7 @@ if (!window.api) window.api = {
   async fileSave(f, text, znany) { if (this._wybor.fail) return { error: 'EPERM' }; const jest = this._pliki.get(f); if (jest !== undefined && jest !== znany && jest !== text && !this._wybor.replace) return null; this._pliki.set(f, text); return { path: f, name: f, odcisk: text }; },
   async fileSaveAs(name, text) { const f = this._wybor.saveAs; return f === null ? null : this.fileSave(f, text, this._pliki.get(f)); },
   async fileCurrent(f) { if (f) this._ostatnie = [{ path: f, name: f, kiedy: Date.now() }, ...this._ostatnie.filter(x => x.path !== f)]; },
-  async recents() { return this._ostatnie; }, async fileDropped(f) { return f.name; },
+  async recents() { return this._ostatnie; }, async fileDropped(f) { this._pliki.set(f.name, await f.text()); return f.name; },
   async askSave() { return this._wybor.ask; },
   onOpenPath() {}, onMenuCmd() {},
   async updateGet() { return { state: 'none', current: '0.1.0' }; },

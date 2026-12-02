@@ -4,8 +4,10 @@
 import { JEDN, razy, przesun, obrot, OSIE } from './macierze.js';
 
 /* ---------- kalkulator wyrażeń ---------- */
-const FUN = { min: Math.min, max: Math.max, floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs, sqrt: Math.sqrt,
-  sin: x => Math.sin(x * Math.PI / 180), cos: x => Math.cos(x * Math.PI / 180) };
+const FUN = Object.assign(Object.create(null), { min: Math.min, max: Math.max, floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs, sqrt: Math.sqrt,
+  sin: x => Math.sin(x * Math.PI / 180), cos: x => Math.cos(x * Math.PI / 180) });
+// granice, żeby przepis (np. od Claude'a) nie zawiesił programu
+const MAX_POWTORZ = 256, MAX_ZAKRES = 200, MAX_SEGMENTY = 128;
 function tokeny(s) {
   const t = [], re = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_]\w*)|'([^']*)'|(==|!=|<=|>=|&&|\|\||[-+*/%()?:,<>!]))/y;
   let m; re.lastIndex = 0;
@@ -38,7 +40,7 @@ export function wyrazenie(src) {
         return c => f(...a.map(e => e(c)));
       }
       if (x.id === 'pi') return () => Math.PI;
-      return c => { if (!(x.id in c)) throw new Error('nieznana nazwa ' + x.id); return c[x.id]; };
+      return c => { if (!Object.hasOwn(c, x.id)) throw new Error('nieznana nazwa ' + x.id); return c[x.id]; };
     }
     throw new Error('nieoczekiwane „' + x.op + '” w „' + src + '”');
   };
@@ -65,7 +67,7 @@ export function domyslne(czesc) { const o = {}; for (const p of czesc.parametry)
 // wartość dozwolona dla parametru (spoza listy albo zakresu → najbliższa dozwolona)
 export function popraw(p, v) {
   if (p.typ === 'lista') return p.opcje.some(o => o.id === v) ? v : p.domyslnie;
-  const k = p.krok || 1, x = Math.round((Number.isFinite(+v) ? +v : p.domyslnie) / k) * k;
+  const k = p.krok || 1, x = Math.round((v !== null && v !== '' && typeof v !== 'boolean' && Number.isFinite(+v) ? +v : p.domyslnie) / k) * k;
   return Math.min(p.max, Math.max(p.min, x));
 }
 export function kontekst(kat, czesc, par) {
@@ -84,12 +86,14 @@ export function bryla(kat, czesc, par, c = kontekst(kat, czesc, par)) {
       if (b.gdy !== undefined && !licz(b.gdy, c)) continue;
       if (b.ksztalt === 'powtorz') {
         const ile = Math.round(num(b.ile, c)), os = OSIE[b.os];
+        if (!(ile >= 0 && ile <= MAX_POWTORZ) || !os) throw new Error('powtorz: od 0 do ' + MAX_POWTORZ + ' razy wokół osi x, y albo z');
+        if (out.length + ile > 4 * MAX_POWTORZ) throw new Error('za dużo brył w przepisie');
         for (let k = 0; k < ile; k++) idz(b.elementy, razy(m, obrot(os, 360 * k / ile)), { ...c, k });
         continue;
       }
       const sr = (b.srodek || [0, 0, 0]).map(v => num(v, c)), mm = razy(m, przesun(...sr)), x = { ksztalt: b.ksztalt, rola: b.rola || 'korpus', macierz: mm };
       if (b.ksztalt === 'prostopadloscian') x.rozmiar = b.rozmiar.map(v => num(v, c));
-      else if (b.ksztalt === 'walec') Object.assign(x, { os: b.os || 'z', r: num(b.r, c), h: num(b.h, c), segmenty: b.segmenty || 48 });
+      else if (b.ksztalt === 'walec') Object.assign(x, { os: b.os || 'z', r: num(b.r, c), h: num(b.h, c), segmenty: Math.min(MAX_SEGMENTY, Math.max(8, Math.round(+b.segmenty) || 48)) });
       else if (b.ksztalt === 'profil') Object.assign(x, { os: b.os || 'y', grubosc: num(b.grubosc, c), punkty: b.punkty.map(q => q.map(v => num(v, c))) });
       else throw new Error('nieznany kształt ' + b.ksztalt);
       out.push(x);
@@ -100,7 +104,12 @@ export function bryla(kat, czesc, par, c = kontekst(kat, czesc, par)) {
 }
 
 /* ---------- zaczepy ---------- */
-const zakres = (r, c) => (r ? [Math.round(num(r[0], c)), Math.round(num(r[1], c))] : null);
+function zakres(r, c) {
+  if (!r) return null;
+  const z = [Math.round(num(r[0], c)), Math.round(num(r[1], c))];
+  if (z[1] - z[0] > MAX_ZAKRES) throw new Error('za dużo zaczepów w jednej grupie (najwyżej ' + MAX_ZAKRES + ')');
+  return z;
+}
 function jeden(d, c, i, j, poza) {
   const cc = { ...c, i, j };
   return { id: [d.grupa, i, j].filter(v => v !== undefined).join(':'), grupa: d.grupa, typ: d.typ, rola: d.rola || 'gniazdo',

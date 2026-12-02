@@ -267,6 +267,7 @@ else {
     loadSettings(); setMenu();
     if (!Array.isArray(settings.ostatnie)) settings.ostatnie = [];
     settings.ostatnie = settings.ostatnie.filter(x => x && typeof x.path === 'string' && NASZ.test(x.path));
+    for (const x of settings.ostatnie) dozwolone.add(klucz(x.path));   // lista „Ostatnie” w menu pliku
     if (!isMac) { const f = zArgumentow(process.argv); if (f) { dozwolone.add(klucz(f)); czeka = klucz(f); } }
     if (isMac && !app.isPackaged) try { app.dock.setIcon(path.join(__dirname, 'build', 'icon.png')); } catch (e) {}
     createWindow();

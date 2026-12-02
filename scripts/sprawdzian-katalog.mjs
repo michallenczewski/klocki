@@ -73,5 +73,19 @@ m.usun(k2.id);
 ok(!m.elementy.some(e => e.typ === 'kolek-tarcie'), 'kołki znikają z kadłubem');
 let rzucil = false; try { new Model(kat).zPliku({ format: 'inny' }); } catch (e) { rzucil = true; } ok(rzucil, 'obcy plik odrzucony');
 
+/* --- przypadki z recenzji 3.12.2026 --- */
+for (const zly of ['constructor', 'toString()', '__proto__', 'valueOf()']) { let r = false; try { W(zly, {}); } catch (e) { r = true; } ok(r, 'kalkulator odrzuca nazwę z prototypu: ' + zly); }
+{ const c = JSON.parse(JSON.stringify(kat.czesci.kolo)); c.bryla[1].ile = 1e9; let r = false; try { K.bryla(kat, c, K.domyslne(c)); } catch (e) { r = true; } ok(r, 'za duże „powtorz” daje błąd zamiast zawieszenia'); }
+{ const c = JSON.parse(JSON.stringify(kat.czesci.kadlub)); c.zaczepy[0].i = [0, 1e8]; let r = false; try { K.zaczepy(kat, c, K.domyslne(c)); } catch (e) { r = true; } ok(r, 'za duży zakres zaczepów daje błąd'); }
+ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w pliku = wartość domyślna');
+{ const m3 = new Model(kat), w3 = m3.zPliku({ format: 'klocki', wersja: 1, elementy: [{ id: 1, typ: 'constructor', parametry: {} }, { id: 2, typ: 'kadlub', parametry: {}, rodzic: 2, zaczepRodzica: 'gora:0:0', zaczep: 'spod:0:0' }] });
+  ok(w3.pominiete === 1 && m3.elementy.length === 1, 'nieznany typ (także z prototypu) pominięty, reszta wczytana');
+  ok(m3.uklad().get(2).ostrzezenia.length > 0, 'element przypięty sam do siebie dostaje ostrzeżenie'); }
+{ const m4 = new Model(kat), a = m4.dodaj('kadlub'); m4.dodaj('kadlub', m4.miejsca('kadlub').find(x => x.z.id === 'gora:4:2'));
+  ok(m4.miejsca('kadlub').every(x => x.el.id !== a.id), 'otwory pod drugim kadłubem nie są wolne');
+  const kk = m4.dodaj('kolo', m4.miejsca('kolo').find(x => x.el.id === a.id && x.z.id === 'bok:9'));
+  m4.ustawParametr(a, 'dl', 4);
+  ok(m4.uklad().get(kk.id).ostrzezenia.length > 0, 'ostrzeżenie osi widać na kole'); }
+
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

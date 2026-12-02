@@ -24,7 +24,7 @@ function zaczepyLacznika(typ, par) {
 export class Model {
   constructor(kat) { this.kat = kat; this.elementy = []; this.nast = 1; this._uklad = null; }
 
-  czesc(el) { return this.kat.czesci[el.typ] || LACZNIKI[el.typ] || null; }
+  czesc(el) { const t = el && el.typ; return typeof t !== 'string' ? null : Object.hasOwn(this.kat.czesci, t) ? this.kat.czesci[t] : Object.hasOwn(LACZNIKI, t) ? LACZNIKI[t] : null; }
   parametry(el) { const c = this.czesc(el), o = {}; for (const p of c.parametry) o[p.id] = K.popraw(p, el.parametry[p.id]); return o; }
   zaczepy(el) {
     const c = this.czesc(el);
@@ -51,7 +51,7 @@ export class Model {
       if (u.has(id)) return u.get(id);
       const e = this.el(id), o = { m: JEDN, ostrzezenia: [] }; u.set(id, o);
       const r = e.rodzic != null && this.el(e.rodzic);
-      if (!r || stos.has(e.rodzic)) { if (e.rodzic != null) o.ostrzezenia.push('Ten element stracił miejsce, do którego był przypięty.'); return o; }
+      if (!r || e.rodzic === id || stos.has(e.rodzic)) { if (e.rodzic != null) o.ostrzezenia.push('Ten element stracił miejsce, do którego był przypięty.'); return o; }
       stos.add(id);
       const rm = wSwiecie(r.id, stos).m, pz = this.zaczep(r, e.zaczepRodzica), cz = this.zaczep(e, e.zaczep);
       if (!pz || !cz) { o.m = rm; o.ostrzezenia.push('Ten element stracił miejsce, do którego był przypięty.'); return o; }
@@ -73,15 +73,31 @@ export class Model {
         if (!wolne.some(w => Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) < 0.5)) { u.get(e.id).ostrzezenia.push('Drugi kołek nie trafia w otwór.'); break; }
       }
     }
+    // ostrzeżenie łącznika (osi, kołka) widać na części, którą się wybiera
+    for (const e of this.elementy) {
+      const r = e.rodzic != null && this.el(e.rodzic), o = u.get(e.id).ostrzezenia;
+      if (r && this.czesc(r).lacznik) for (const t of u.get(r.id).ostrzezenia) if (!o.includes(t)) o.push(t);
+      if (e.nalezy != null && this.el(e.nalezy)) { const w = u.get(e.nalezy).ostrzezenia; for (const t of o) if (!w.includes(t)) w.push(t); }
+    }
     this._uklad = u; return u;
   }
   // zaczep w świecie: punkt i kierunek
   wSwiecie(el, z) { const m = this.uklad().get(el.id).m; return { p: punkt(m, z.p), n: kierunek(m, z.n) }; }
 
   /* ---------- wolne miejsca ---------- */
+  // zajęte: z czymś przypiętym albo zasłonięte podstawą innej części (np. otwory pod kadłubem postawionym na kadłubie)
   zajete() {
-    const s = new Set();
+    const s = new Set(), u = this.uklad(), pod = [];
     for (const e of this.elementy) if (e.rodzic != null) s.add(e.rodzic + '|' + e.zaczepRodzica);
+    for (const e of this.elementy) if (!this.czesc(e).lacznik) for (const z of this.zaczepy(e)) if (z.rola === 'podstawa') pod.push([e.id, punkt(u.get(e.id).m, z.p)]);
+    for (const e of this.elementy) {
+      if (this.czesc(e).lacznik) continue;
+      for (const z of this.zaczepy(e)) {
+        if (z.rola !== 'gniazdo') continue;
+        const q = punkt(u.get(e.id).m, z.p);
+        if (pod.some(([id, w]) => id !== e.id && Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) < 0.5)) s.add(e.id + '|' + z.id);
+      }
+    }
     return s;
   }
   // miejsca, w które pasuje część danego typu: [{ el, z }]
@@ -104,7 +120,7 @@ export class Model {
   }
   // część przypięta do miejsca (albo pierwsza, gdy model jest pusty); oddaje nowy element
   dodaj(typ, miejsce) {
-    if (typ === 'kolo') return this.dodajKola(miejsce.el, miejsce.z.id);
+    if (typ === 'kolo') { if (!miejsce) throw new Error('koła przypina się do otworu na oś'); return this.dodajKola(miejsce.el, miejsce.z.id); }
     const c = this.kat.czesci[typ];
     if (!miejsce) return this.nowy(typ);
     const mc = K.mocowanie(this.kat, c, K.domyslne(c));

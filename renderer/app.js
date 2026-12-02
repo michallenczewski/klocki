@@ -3,7 +3,7 @@
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
 import { Viewer } from './viewer.js';
 import { wczytajKatalog } from './katalog.js';
-import { Model } from './model.js';
+import { Model, FORMAT, WERSJA } from './model.js';
 
 const api = window.api, root = document.documentElement, errors = [];
 addEventListener('error', e => errors.push(e.message));
@@ -89,9 +89,9 @@ function zmien(f) {
   const przed = stanModelu();
   f();
   if (stanModelu() === przed) { odswiez(); return; }
-  cofnij.push(przed); if (cofnij.length > 200) cofnij.shift(); ponow = [];
-  zapisany = false; odswiez(); sesja();
+  dodajCofnij(przed); zapisany = false; odswiez(); sesja();
 }
+function dodajCofnij(przed) { cofnij.push(przed); if (cofnij.length > 200) cofnij.shift(); ponow = []; }
 function historia(wstecz) {
   const z = wstecz ? cofnij : ponow, do_ = wstecz ? ponow : cofnij;
   if (!z.length) { toast(_t(wstecz ? 'Nie ma czego cofnąć' : 'Nie ma czego ponowić')); return; }
@@ -99,8 +99,8 @@ function historia(wstecz) {
   if (zaz != null && !model.el(zaz)) zaz = null;
   zapisany = false; odswiez(); sesja();
 }
-let sesjaT = 0;
-function sesja() { clearTimeout(sesjaT); sesjaT = setTimeout(() => store.set('sesja', JSON.stringify({ plik, zapisany, model: model.doPliku() })), 300); }
+// sesja zapisuje się od razu: zamknięcie okna nie pyta o zapis, bo praca wraca po ponownym uruchomieniu
+function sesja() { store.set('sesja', JSON.stringify({ plik, zapisany, model: model.doPliku() })); }
 
 /* ---------- widok, panel, napisy ---------- */
 const czesciowe = () => model.elementy.filter(e => !model.czesc(e).lacznik);
@@ -162,11 +162,11 @@ function paski(el, p, v, val) {
   const zX = e => { const r = d.getBoundingClientRect(); return p.min + Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) * k; };
   d.addEventListener('pointerdown', e => { if (e.button) return; przed = stanModelu(); d.setPointerCapture(e.pointerId); ustaw(zX(e)); });
   d.addEventListener('pointermove', e => { if (przed !== null) ustaw(zX(e)); });
-  const koniec = () => { if (przed === null) return; const p0 = przed; przed = null; if (stanModelu() !== p0) { cofnij.push(p0); ponow = []; zapisany = false; tytul(); sesja(); } };
+  const koniec = () => { if (przed === null) return; const p0 = przed; przed = null; if (stanModelu() !== p0) { dodajCofnij(p0); zapisany = false; tytul(); sesja(); } };
   d.addEventListener('pointerup', koniec); d.addEventListener('pointercancel', koniec);
   d.addEventListener('keydown', e => {
     const s = { ArrowRight: k, ArrowUp: k, ArrowLeft: -k, ArrowDown: -k }[e.key]; if (!s) return;
-    e.preventDefault(); e.stopPropagation(); const p0 = stanModelu(); ustaw(teraz + s); if (stanModelu() !== p0) { cofnij.push(p0); ponow = []; zapisany = false; tytul(); sesja(); }
+    e.preventDefault(); e.stopPropagation(); const p0 = stanModelu(); ustaw(teraz + s); if (stanModelu() !== p0) { dodajCofnij(p0); zapisany = false; tytul(); sesja(); }
   });
   return d;
 }
@@ -246,7 +246,7 @@ async function zapisz(jako) {
 const zapiszPlik = jako => kolej(() => zapisz(jako));
 const nowy = () => kolej(async () => {
   if (!(await pytaj())) return;
-  model.zPliku({ format: 'klocki', wersja: 1, elementy: [] }); plik = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
+  model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
   if (viewer) { viewer.moved = false; viewer.fitted = false; }
   odswiez(); sesja();
 });
@@ -360,19 +360,21 @@ addEventListener('keydown', e => {
 
 /* ---------- start ---------- */
 translateDom(); api.lang(_lang); applyTheme(); polka();
+// Najpierw wraca ostatnia praca (model z sesji; plik tylko wtedy, gdy wolno go dalej zapisywać), a dopiero potem
+// otwiera się plik z dwukliku — przez pytanie o zapis, więc niezapisany model nie ginie.
 async function start() {
   const r = await api.ready();
-  if (r.open) { await otworzSciezke(r.open); return; }
-  // powrót do ostatniej pracy: model z sesji, a plik tylko wtedy, gdy wolno go dalej zapisywać
   let s = null; try { s = JSON.parse(store.get('sesja', 'null')); } catch (e) {}
   if (s && s.model) {
-    try { model.zPliku(s.model); } catch (e) { model.zPliku({ format: 'klocki', wersja: 1, elementy: [] }); }
+    try { model.zPliku(s.model); } catch (e) { model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); }
     plik = s.plik && s.plik.path && (await api.allowRecent(s.plik.path)) ? s.plik : null;
     zapisany = !!(s.zapisany && plik);
   }
   odswiez();
+  return r.open;
 }
-await kolej(start);
+const naStart = await kolej(start);
+if (naStart) otworzSciezke(naStart);
 
 /* ---------- polecenia testowe ---------- */
 window.klockiTest = {
@@ -384,6 +386,7 @@ window.klockiTest = {
   przypnij: i => viewer.onPick({ miejsce: i }),
   kliknij: el => viewer.onPick(el == null ? null : { el }),
   parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },
+  zapisz: jako => zapiszPlik(!!jako), otworz, otworzSciezke, plikMenu: () => plikMenu({ detail: 1 }),
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
   theme: setTheme, lang: changeLang, keys: toggleKeys, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

@@ -11,4 +11,7 @@ Stan: szkielet (wersja 0.1) — kadłuby i koła na osiach, parametry, cofanie, 
 
 Opis budowy programu: `ARCHITEKTURA.md`. Zakres i kolejność pracy: `WYTYCZNE-klocki.md`.
 
+Na Macu program jest podpisany tylko „ad-hoc” (bez konta Apple Developer): przy pierwszym uruchomieniu kliknij
+program z wciśniętym Ctrl, wybierz „Otwórz” i potwierdź.
+
 Licencja MIT.
