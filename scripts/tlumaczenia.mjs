@@ -12,6 +12,7 @@ for (const f of files) {
   for (const m of t.matchAll(/_t\(([^()]*)\)/g)) for (const l of m[1].matchAll(lit)) if (!/[=!]=\s*$/.test(m[1].slice(0, l.index))) used.add(l[2]);
   for (const m of t.matchAll(/_ile\([^,]+,([^)]*)\)/g)) for (const l of m[1].matchAll(lit)) used.add(l[2]);
   for (const m of t.matchAll(/ostrzezenia\.push\('([^']+)'\)/g)) used.add(m[1]);
+  for (const m of t.matchAll(/dodaj\(\w+\.id, '([^']+)'\)/g)) used.add(m[1]);
   for (const m of t.matchAll(/nazwa: '([^']+)'/g)) used.add(m[1]);
 }
 for (const m of readFileSync(join(root, 'renderer/index.html'), 'utf8').matchAll(/data-(?:t|tip)="([^"]+)"/g)) used.add(m[1]);

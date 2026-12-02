@@ -2,7 +2,7 @@
 // położenie zawsze wynika z rodzica — w pliku nie ma liczb bezwzględnych. Kołki i osie są zwykłymi elementami.
 // Program ostrzega (ostrzezenia), ale niczego nie blokuje.
 import * as K from './katalog.js';
-import { JEDN, razy, przesun, obrot, zWektoraNaWektor, punkt, kierunek } from './macierze.js';
+import { JEDN, razy, przesun, obrot, zWektoraNaWektor, punkt, kierunek, OSIE } from './macierze.js';
 
 export const FORMAT = 'klocki', WERSJA = 1;
 const M = 20;
@@ -27,6 +27,17 @@ function styk(z, strona) {
   if (!z.przelotowy) return { p: z.p, n: z.n };
   const s = strona === -1 ? -1 : 1, d = z.dlugosc / 2 + 1;
   return { p: z.p.map((v, i) => v + s * z.n[i] * d), n: z.n.map(v => s * v) };
+}
+// czy dwie proste bryły (pudełka w świecie; walec ma opis koła) wchodzą w siebie na więcej niż 0,6 mm
+function nachodza(p, q) {
+  if (![0, 1, 2].every(k => Math.min(p.max[k], q.max[k]) - Math.max(p.min[k], q.min[k]) > 1.5)) return false;
+  for (const [w, b] of [[p, q], [q, p]]) {
+    if (!w.walec) continue;
+    const { a, c, r } = w.walec; let d2 = 0;   // odległość środka koła od prostokąta w płaszczyźnie prostopadłej do osi
+    for (let k = 0; k < 3; k++) if (k !== a) { const d = Math.max(b.min[k] - c[k], 0, c[k] - b.max[k]); d2 += d * d; }
+    if (Math.sqrt(d2) > r - 1.5) return false;
+  }
+  return true;
 }
 const blisko = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.5;
 
@@ -63,7 +74,7 @@ export class Model {
   pudla(el) { return this.bryla(el).filter(b => b.rola !== 'otwor').map(b => this.pudlo(el, [b])).filter(Boolean); }
   el(id) { return this.elementy.find(e => e.id === id) || null; }
   dzieci(id) { return this.elementy.filter(e => e.rodzic === id); }
-  zmiana() { this._uklad = null; }
+  zmiana() { this._uklad = null; this._uwagi = null; }
 
   /* ---------- położenia ---------- */
   // id → { m: macierz w świecie (jednostki LDraw), ostrzezenia: [] }
@@ -118,6 +129,43 @@ export class Model {
       for (const s of z.przelotowy ? [1, -1] : [0]) { const k = styk(z, s); out.push({ z, strona: s, p: punkt(m, k.p), n: kierunek(m, k.n) }); }
     }
     return out;
+  }
+
+  /* ---------- uwagi: kolizje i rozmiar stołu ---------- */
+  // id → [napisy]. Program tylko ostrzega: część wchodzi w inną albo nie zmieści się na stole drukarki.
+  // Kolizje liczymy z pudełek prostych brył (walce i kule trochę zmniejszone, żeby nie ostrzegać na wyrost);
+  // części, które się stykają (rodzic z dzieckiem) i zazębione zębatki, nie są kolizją.
+  uwagi() {
+    if (this._uwagi) return this._uwagi;
+    const out = new Map(), dodaj = (id, t) => { if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(t)) out.get(id).push(t); };
+    const cz = this.elementy.filter(e => !this.czesc(e).lacznik), pudla = new Map();
+    for (const e of cz) {
+      const pr = this.bryla(e).filter(b => b.rola !== 'otwor');
+      const me = this.uklad().get(e.id).m;
+      pudla.set(e.id, pr.map(b => {
+        const box = this.pudlo(e, [b.ksztalt === 'kula' ? { ...b, r: b.r * 0.75 } : b]); if (!box) return null;
+        if (b.ksztalt === 'walec') {   // walec wzdłuż osi świata liczymy dokładnie (koło w przekroju), inny — jak zmniejszone pudełko
+          const os = kierunek(me, kierunek(b.macierz, OSIE[b.os])), a = os.findIndex(v => Math.abs(v) > 0.99);
+          if (a >= 0) box.walec = { a, c: box.min.map((v, i) => (v + box.max[i]) / 2), r: Math.max(b.r, b.r2 || 0) };
+          else { const c = box.min.map((v, i) => (v + box.max[i]) / 2); for (let i = 0; i < 3; i++) { box.min[i] = c[i] + (box.min[i] - c[i]) * 0.8; box.max[i] = c[i] + (box.max[i] - c[i]) * 0.8; } }
+        }
+        return box;
+      }).filter(Boolean));
+      const c = this.czesc(e);
+      if (c.pochodzenie !== 'lego') {   // rozmiar w pozycji do druku: „góra druku” to wysokość, reszta to podstawa
+        const b = K.pudelko(pr), g = K.goraDruku(c), os = [0, 1, 2].reduce((a, i) => (Math.abs(g[i]) > Math.abs(g[a]) ? i : a), 0), w = [0, 1, 2].map(i => (b.max[i] - b.min[i]) * 0.4);
+        const podstawa = [0, 1, 2].filter(i => i !== os).map(i => w[i]);
+        if (Math.max(...podstawa) > 244 || w[os] > 256) dodaj(e.id, 'Ta część nie zmieści się na stole drukarki (256 × 256 mm).');
+      }
+    }
+    for (let i = 0; i < cz.length; i++) for (let j = i + 1; j < cz.length; j++) {
+      const a = cz[i], b = cz[j];
+      if (a.rodzic === b.id || b.rodzic === a.id) continue;
+      if (this.czesc(a).zebatka !== undefined && this.czesc(b).zebatka !== undefined) continue;
+      const wchodzi = pudla.get(a.id).some(p => pudla.get(b.id).some(q => nachodza(p, q)));
+      if (wchodzi) { dodaj(a.id, 'Ta część wchodzi w inną.'); dodaj(b.id, 'Ta część wchodzi w inną.'); }
+    }
+    this._uwagi = out; return out;
   }
 
   /* ---------- wolne miejsca ---------- */

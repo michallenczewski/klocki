@@ -9,6 +9,8 @@ const crypto = require('crypto');
 const { pipeline } = require('stream/promises');
 const { Readable } = require('stream');
 
+// sprawdzian programu działa na osobnych, tymczasowych ustawieniach
+if (process.env.KLOCKI_DANE) app.setPath('userData', process.env.KLOCKI_DANE);
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
 

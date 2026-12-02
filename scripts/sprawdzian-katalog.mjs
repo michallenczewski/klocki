@@ -192,6 +192,21 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   ok(mech.konflikty.some(k => k.rodzaj === 'blokada') && mech.krec(mech.wirnik(kr.id), 10) === false, 'dwa różne przełożenia między tymi samymi osiami: blokada, kręcenie nic nie zmienia'); }
 function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x; }
 
+/* --- uwagi: kolizje i rozmiar stołu (tylko ostrzeżenia) --- */
+{ const mA = new Model(kat), h = mA.dodaj('kadlub'), kk = mA.dodaj('kolo', mA.miejsca('kolo')[0]), mj = (typ, f) => mA.miejsca(typ).find(f);
+  const kab = mA.dodaj('kabina', mj('kabina', x => x.z.id === 'gora:4:2')), ant = mA.dodaj('antena', mj('antena', x => x.z.id === 'gora:7:0'));
+  ok(mA.uwagi().size === 0, 'zwykły pojazd nie ma kolizji: ' + [...mA.uwagi().values()].flat());
+  mA.ustawParametr(h, 'sz', 8);
+  ok(mA.uwagi().has(kk.id) && mA.uwagi().has(h.id), 'szerszy kadłub wchodzi w koła: ostrzeżenie na kadłubie i kołach');
+  mA.ustawParametr(h, 'sz', 6); ok(mA.uwagi().size === 0, 'po cofnięciu wymiaru ostrzeżenie znika');
+  mA.ustawParametr(kab, 'rozmiar', 6); mA.ustawParametr(kab, 'wys', 4);
+  ok(mA.uwagi().has(ant.id) && mA.uwagi().has(kab.id), 'duża kabina wchodzi w antenę');
+  mA.ustawParametr(kab, 'rozmiar', 2);
+  const sk = mA.dodaj('skrzydla', mj('skrzydla', x => x.z.id === 'gora:7:2')); mA.ustawParametr(sk, 'rozp', 25);
+  ok(!(mA.uwagi().get(sk.id) || []).some(t => /stole/.test(t)), 'skrzydła 200 mm mieszczą się na stole');
+  const m10 = new Model(kat), hh = m10.dodaj('kadlub'); m10.ustawParametr(hh, 'dl', 20);
+  ok(m10.uwagi().size === 0, 'kadłub 160 mm mieści się na stole'); }
+
 /* --- druk: pozycja do druku, układanie na płytach, pliki --- */
 { const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));
   ok(Math.abs(d.sz - 16) < 0.5 && Math.abs(d.sx - d.sy) < 1, 'koło leży na boku: wysokość ' + d.sz.toFixed(1) + ' mm');

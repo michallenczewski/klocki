@@ -1,0 +1,56 @@
+// Sprawdzian prawdziwego programu: uruchamia Klocki w Electronie na tymczasowych ustawieniach, bez sieci, i przez port
+// narzędzi programisty wykonuje scenariusz poleceniami window.klockiTest. Sprawdza to, czego nie widać w przeglądarce:
+// własny adres klocki://, CSP i wątek brył (WebAssembly).
+// node scripts/sprawdzian-program.mjs [ścieżka do Electrona]
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const R = fileURLToPath(new URL('..', import.meta.url));
+const electron = process.argv[2] || join(R, '..', 'modo', 'node_modules', 'electron', 'dist', 'Electron.app', 'Contents', 'MacOS', 'Electron');
+const dane = mkdtempSync(join(tmpdir(), 'klocki-sprawdzian-')), port = 9300 + Math.floor(Math.random() * 400);
+const p = spawn(electron, [R, '--remote-debugging-port=' + port], { env: { ...process.env, KLOCKI_SPRAWDZIAN: '1', KLOCKI_DANE: dane }, stdio: 'ignore' });
+const koniec = kod => { try { p.kill(); } catch (e) {} try { rmSync(dane, { recursive: true, force: true }); } catch (e) {} process.exit(kod); };
+const czekaj = ms => new Promise(r => setTimeout(r, ms));
+
+const SCENARIUSZ = `(async () => {
+  const czekaj = ms => new Promise(r => setTimeout(r, ms)), T = window.klockiTest, w = {};
+  if (!T) return { blad: 'brak klockiTest' };
+  const daj = (typ, f) => { T.wez(typ); const m = T.miejsca(), i = m.indexOf(f); if (i < 0) throw new Error('brak miejsca ' + f + ' dla ' + typ); T.przypnij(i); return T.state().zaz; };
+  T.wez('kadlub'); daj('kolo', '1|bok:1');
+  const o1 = daj('os', '1|bok:6'); T.parametr('dlugosc', 12); const o2 = daj('os', '1|bok:8'); T.parametr('dlugosc', 12);
+  const g1 = daj('zebatka', o1 + '|poz:7'); T.parametr('zeby', 8); daj('zebatka', o2 + '|poz:7'); const kr = daj('korba', o1 + '|poz:-7');
+  daj('kabina', '1|gora:2:2'); T.kliknij(null);
+  for (let i = 0; i < 100 && T.bryly.wyniki.size < 4; i++) await czekaj(100);
+  w.bryly = T.bryly.wyniki.size; w.watekPadl = T.bryly.padl; w.pelne = [...T.bryly.wyniki.values()].filter(Boolean).length;
+  T.tryb('krec'); const k0 = T.model.el(o2).kat; T.krec(kr, 90); w.obrot = Math.round((((T.model.el(o2).kat - k0) % 360) + 540) % 360 - 180); w.mech = T.mechStan();
+  T.tryb('druk'); await T.druk.gotowe(); const d = T.druk.stan(); w.druk = { gotowe: d.gotowe, plyt: d.plyt, sztuk: d.sztuk, bledy: d.bledy };
+  T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
+  return w;
+})()`;
+
+try {
+  let cel = null;
+  for (let i = 0; i < 100 && !cel; i++) { await czekaj(200); try { cel = (await (await fetch('http://127.0.0.1:' + port + '/json')).json()).find(x => x.type === 'page'); } catch (e) {} }
+  if (!cel) throw new Error('program się nie uruchomił');
+  await czekaj(1500);
+  const ws = new WebSocket(cel.webSocketDebuggerUrl);
+  await new Promise((ok, zle) => { ws.onopen = ok; ws.onerror = () => zle(new Error('brak połączenia z programem')); });
+  const wynik = await new Promise((ok, zle) => {
+    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id === 1) (m.result && m.result.exceptionDetails ? zle(new Error(m.result.exceptionDetails.exception.description)) : ok(m.result.result.value)); };
+    ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: SCENARIUSZ, awaitPromise: true, returnByValue: true } }));
+    setTimeout(() => zle(new Error('scenariusz trwa za długo')), 60000);
+  });
+  const zle = [];
+  const ok = (w, opis) => { if (!w) zle.push(opis); };
+  ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
+  ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);
+  ok(wynik.obrot === -30 && wynik.mech.zazebienia === 1, 'mechanizm: ćwierć obrotu korby = −30° drugiej osi (' + wynik.obrot + ')');
+  ok(wynik.druk.gotowe && wynik.druk.plyt >= 1 && wynik.druk.sztuk >= 5 && !wynik.druk.bledy.length, 'do druku: części na płycie ' + JSON.stringify(wynik.druk));
+  ok(wynik.czcionki.includes('Geist:loaded') && wynik.czcionki.includes('Geist Mono:loaded'), 'fonty Geist wczytane: ' + wynik.czcionki);
+  ok(!wynik.bledy.length, 'bez błędów w oknie: ' + wynik.bledy);
+  console.log(zle.length ? 'Nie przeszło:\n  ' + zle.join('\n  ') : 'W porządku: program działa (bryły ' + wynik.pelne + ', płyt ' + wynik.druk.plyt + ').');
+  koniec(zle.length ? 1 : 0);
+} catch (e) { console.log('Nie przeszło: ' + e.message); koniec(1); }

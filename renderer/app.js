@@ -140,7 +140,7 @@ const zablokowane = () => new Set(mech.konflikty.flatMap(k => k.ids));
 function pokaz() {
   if (!viewer || tryb === 'druk') return;
   if (tryb === 'krec') { const w = chwycony || najechany || (sam && ostatni && mech.wirniki.get(ostatni.id)) || null; viewer.pokaz(model, null, [], { wybrane: new Set(w ? mech.grupa(w).flatMap(x => x.czlonkowie) : []), zle: zablokowane(), stoj: krecStoi }); krecStoi = true; return; }
-  viewer.pokaz(model, zaz, miejscaReki(), { zle: zablokowane() });
+  viewer.pokaz(model, zaz, miejscaReki(), { zle: new Set([...zablokowane(), ...model.uwagi().keys()]) });
 }
 
 /* ---------- tryb „Pokręć”: mechanizm w ruchu ---------- */
@@ -240,6 +240,8 @@ function tytul() {
   $('#nazwa').textContent = n; document.title = n + ' — Klocki';
   $('#stan').textContent = !model.elementy.length && !plik ? '' : _t(zapisany ? 'zapisany' : 'niezapisany');
 }
+// wszystko, przed czym program ostrzega przy tej części: zgubione miejsce, kolizja, rozmiar stołu, zablokowane zębatki
+const ostrzezenia = el => [...model.uklad().get(el.id).ostrzezenia, ...(model.uwagi().get(el.id) || []), ...(mech.konflikty.some(k => k.ids.includes(el.id)) ? ['Ta zębatka blokuje się z inną albo w nią wchodzi.'] : [])];
 const wartosc = (p, v) => (p.typ === 'moduly' ? (v * 8) + ' mm' : p.typ === 'mm' ? v + ' mm' : String(v));
 function panel() {
   const el = zaz != null && model.el(zaz), pan = $('#panel');
@@ -248,7 +250,7 @@ function panel() {
   $('#pNazwa').textContent = _t(c.nazwa) + (el.para != null ? ' ×2' : '');
   $('#pNr').textContent = c.pochodzenie === 'lego' ? _t('z pudła LEGO') : String(lista.indexOf(el) + 1).padStart(2, '0') + ' / ' + String(lista.length).padStart(2, '0');
   const o = $('#pOstrz'); o.textContent = '';
-  for (const t of model.uklad().get(el.id).ostrzezenia) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); }
+  for (const t of ostrzezenia(el)) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); }
   const pp = $('#pParam'); pp.textContent = '';
   const par = model.parametry(el);
   for (const p of c.parametry) {
@@ -307,7 +309,7 @@ function paski(el, p, v, val) {
 function odswiezReszte2() {
   const el = zaz != null && model.el(zaz); if (!el) return;
   const o = $('#pOstrz'); o.textContent = '';
-  for (const t of model.uklad().get(el.id).ostrzezenia) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); }
+  for (const t of ostrzezenia(el)) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); }
 }
 
 /* ---------- klikanie w widoku ---------- */
