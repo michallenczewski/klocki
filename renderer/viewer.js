@@ -161,16 +161,18 @@ export class Viewer {
   }
 
   // pokazuje model; zaz — id zaznaczonego elementu; miejsca — wolne miejsca dla części „w ręce”
-  pokaz(model, zaz, miejsca = []) {
+  // opcje: wybrane (Set id: podświetlone jak zaznaczenie), zle (Set id: na czerwono), stoj (bez ustawiania na stole
+  // i bez kadrowania — podczas kręcenia mechanizmem)
+  pokaz(model, zaz, miejsca = [], opcje = {}) {
     if (this.tryb === 'druk') {   // powrót z widoku płyty: kamera wraca tam, gdzie była
       this.tryb = 'buduj'; this.content.visible = true; this.stol.visible = true; this.plytaG.visible = false; this.plytaG.clear();
       const w = this._widokBuduj; if (w) { this.cam.position.copy(w.p); this.cam.quaternion.copy(w.q); this.cam.updateMatrixWorld(); this.moved = w.moved; }
     }
     for (const s of this.siatki) this.content.remove(s);
     this.siatki = [];
-    const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = new Set(z ? [z.id, z.para] : []);
+    const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = opcje.wybrane || new Set(z ? [z.id, z.para] : []), zle = opcje.zle;
     for (const el of model.elementy) {
-      const g = new THREE.Group(), u1 = u.get(el.id), stan = wyb.has(el.id) ? 'zaznaczony' : u1.ostrzezenia.length ? 'ostrzezenie' : 'zwykly';
+      const g = new THREE.Group(), u1 = u.get(el.id), stan = wyb.has(el.id) ? 'zaznaczony' : u1.ostrzezenia.length || (zle && zle.has(el.id)) ? 'ostrzezenie' : 'zwykly';
       for (const x of this.ksztalt(model, el)) {
         const m = new THREE.Mesh(x.geo, this.material(x.rola, x.rola === 'otwor' ? 'zwykly' : stan)); m.userData.el = el.id; g.add(m);
         if (x.lin) g.add(new THREE.LineSegments(x.lin, this.material('krawedz', stan)));
@@ -178,6 +180,7 @@ export class Viewer {
       g.matrixAutoUpdate = false; g.matrix.fromArray(u1.m); g.userData.el = el.id;
       this.content.add(g); this.siatki.push(g);
     }
+    if (opcje.stoj) { this.content.updateMatrixWorld(true); this.ustawMiejsca(model, miejsca); this.redraw(); return; }
     // model stoi na stole: najniższy punkt na wysokości blatu
     this.content.position.z = 0; this.content.updateMatrixWorld(true);
     const box = new THREE.Box3(); for (const g of this.siatki) box.expandByObject(g);
@@ -318,19 +321,41 @@ export class Viewer {
       if (drag || e.button > 2) return;
       e.preventDefault();
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 2, lewy: e.button === 0, ruch: false, p: this.pointAt(...at(e)) };
+      // tryb „Pokręć”: chwycony wirnik obraca się za kursorem zamiast obracać widok
+      if (this.onChwyt && e.button === 0) {
+        const t = this.trafienie(...at(e)), ch = t && t.el !== undefined ? this.onChwyt(t.el) : null;
+        if (ch) {
+          const c = new THREE.Vector3(...ch.p).applyMatrix4(this.content.matrixWorld), n = new THREE.Vector3(...ch.n), doKam = this.cam.position.clone().sub(c).normalize(), s = c.clone().project(this.cam);
+          drag.krec = { cx: (s.x + 1) / 2 * this.w, cy: (1 - s.y) / 2 * this.h, znak: n.dot(doKam) >= 0 ? 1 : -1, przodem: Math.abs(n.dot(doKam)) };
+          el.style.cursor = 'grabbing';
+        }
+      }
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove', e => {
-      if (!drag) { const t = this.trafienie(...at(e)); this.podswietl(t && t.miejsce !== undefined ? t.miejsce : -1); if (!(t && t.miejsce !== undefined)) el.style.cursor = t ? 'pointer' : ''; return; }
+      if (!drag) {
+        const t = this.trafienie(...at(e)); this.podswietl(t && t.miejsce !== undefined ? t.miejsce : -1);
+        if (!(t && t.miejsce !== undefined)) el.style.cursor = this.onNajazd ? (this.onNajazd(t && t.el !== undefined ? t.el : null) ? 'grab' : '') : t ? 'pointer' : '';
+        return;
+      }
       if (e.pointerId !== drag.id) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
       if (!drag.ruch && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
       if (!drag.ruch) { drag.ruch = true; this.podswietl(-1); }
+      if (drag.krec) {
+        const k = drag.krec, [x, y] = at(e), r = Math.hypot(x - k.cx, y - k.cy);
+        let d;   // kąt wokół osi widzianej na ekranie; gdy oś leży bokiem albo kursor jest przy samej osi — ruch w poziomie
+        if (k.przodem > 0.3 && r > 14) { const a1 = Math.atan2(y - k.cy, x - k.cx), a0 = Math.atan2(y - dy - k.cy, x - dx - k.cx); let da = a1 - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; d = -da * 180 / Math.PI * k.znak; }
+        else d = dx * 0.8;
+        if (this.onKrec) this.onKrec(d);
+        return;
+      }
       if (drag.pan || e.shiftKey) this.pan(dx, dy, drag.p); else this.orbit(dx, dy);
     });
     const end = e => {
       if (!drag || e.pointerId !== drag.id) return;
-      const klik = drag.lewy && !drag.ruch && e.type === 'pointerup'; drag = null;
+      const klik = drag.lewy && !drag.ruch && e.type === 'pointerup', krecil = !!drag.krec; drag = null;
+      if (krecil) { el.style.cursor = ''; if (this.onPusc) this.onPusc(); if (!klik) return; }
       if (klik && this.onPick) this.onPick(this.trafienie(...at(e)));
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);

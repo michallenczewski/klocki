@@ -7,6 +7,7 @@ import * as K from '../renderer/katalog.js';
 import { Model } from '../renderer/model.js';
 import { punkt } from '../renderer/macierze.js';
 import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
+import { Mechanika } from '../renderer/mechanika.js';
 import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
@@ -165,6 +166,31 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   ok(k1.rodzic === o2.id && k1.lustro === true && k1.para == null, 'pojedyncze koło na istniejącej osi');
   m7.usun(k1.id); ok(m7.el(o2.id), 'oś włożona osobno zostaje po zdjęciu koła');
   const t7 = JSON.stringify(m7.doPliku()), m8 = new Model(kat); m8.zPliku(JSON.parse(t7)); ok(JSON.stringify(m8.doPliku()) === t7, 'zapis i odczyt modelu z osiami i belką (strona, auto)'); }
+
+/* --- mechanika: zazębienia, przełożenia, blokada --- */
+{ const m9 = new Model(kat), h = m9.dodaj('kadlub'), mj = (typ, f, par) => m9.miejsca(typ, null, par).find(f), mech = new Mechanika(m9);
+  const o1 = m9.dodaj('os', mj('os', x => x.z.id === 'bok:6'), { dlugosc: 12 }), o2 = m9.dodaj('os', mj('os', x => x.z.id === 'bok:8'), { dlugosc: 12 });
+  const g1 = m9.dodaj('zebatka', mj('zebatka', x => x.el === o1 && x.z.k === 7), { zeby: 8 }), g2 = m9.dodaj('zebatka', mj('zebatka', x => x.el === o2 && x.z.k === 7));
+  const kolo = m9.dodaj('kolo', mj('kolo', x => x.el === o2 && x.z.k === -8, { szer: 2 })), kr = m9.dodaj('korba', mj('korba', x => x.el === o1 && x.z.k === -7));
+  const wz = m9.dodaj('wiezyczka', mj('wiezyczka', x => x.z.id === 'gora:1:2'));
+  mech.przelicz();
+  ok(mech.wirniki.size === 3 && mech.zazebienia.length === 1 && mech.konflikty.length === 0, 'dwie osie i wieżyczka to trzy wirniki, jedno zazębienie: ' + mech.wirniki.size + ' / ' + mech.zazebienia.length);
+  const w1 = mech.wirnik(kr.id), w2 = mech.wirnik(kolo.id);
+  ok(w1 && w1.id === o1.id && w2 && w2.id === o2.id && mech.wirnik(wz.id).luzny && !mech.wirnik(h.id), 'korba kręci osią 1, koło siedzi na osi 2, kadłub stoi');
+  const q = mech.przelozenia(w1).find(x => x.w === w2).q;
+  ok(Math.abs(q + 1 / 3) < 1e-9, 'zębatki 8 → 24: koło kręci się 3 razy wolniej, w przeciwną stronę (q = ' + q + ')');
+  // zęby trafiają w luki: ząb pierwszej zębatki w punkcie styku ↔ luka drugiej, także po obrocie
+  const faza = () => { const u = m9.uklad(), kat = (id, e1) => { const t = punkt(u.get(id).m, [0, 0, 1]).map((v, i) => v - punkt(u.get(id).m, [0, 0, 0])[i]); return Math.atan2(t[2] * e1, t[0] * e1); };
+    const a = -kat(g1.id, 1) * 8, b = (Math.PI - kat(g2.id, -1) - Math.PI) * 24; return Math.cos(a) + Math.cos(b); };
+  const f0 = faza(); mech.krec(w1, 37); mech.przelicz(); const f1 = faza(); mech.krec(w1, 211); const f2 = faza();
+  ok(Math.abs(f0) < 1e-6 && Math.abs(f1) < 1e-6 && Math.abs(f2) < 1e-6, 'zęby zostają w lukach przed obrotem i po nim: ' + [f0, f1, f2].map(x => x.toFixed(4)));
+  const k0 = o2.kat; mech.krec(w1, 90); ok(Math.abs(zawin360(o2.kat - k0) + 30) < 1e-6, 'ćwierć obrotu korby = 30° koła w drugą stronę: ' + zawin360(o2.kat - k0));
+  const kz = wz.kat; mech.krec(mech.wirnik(wz.id), 45); ok(Math.abs(wz.kat - kz - 45) < 1e-9 && Math.abs(zawin360(o2.kat - k0) + 30) < 1e-6, 'wieżyczka obraca się sama');
+  // druga para zębatek o innym przełożeniu na tych samych osiach: mechanizm się blokuje, ale model zostaje
+  m9.dodaj('zebatka', mj('zebatka', x => x.el === o1 && x.z.k === 9), { zeby: 16 }); m9.dodaj('zebatka', mj('zebatka', x => x.el === o2 && x.z.k === 9), { zeby: 16 });
+  mech.przelicz();
+  ok(mech.konflikty.some(k => k.rodzaj === 'blokada') && mech.krec(mech.wirnik(kr.id), 10) === false, 'dwa różne przełożenia między tymi samymi osiami: blokada, kręcenie nic nie zmienia'); }
+function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x; }
 
 /* --- druk: pozycja do druku, układanie na płytach, pliki --- */
 { const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));

@@ -77,4 +77,14 @@ window.KLOCKI_EN = {
   'z pudła LEGO': 'from the LEGO box', 'Z pudła LEGO': 'From the LEGO box',
   'Oś jest za krótka — ta część już się na niej nie mieści.': 'The axle is too short — this part no longer fits on it.',
   'Zębatka': 'Gear', 'Zęby': 'Teeth', 'Belka': 'Beam', 'Korba': 'Crank', 'Ramię': 'Arm',
+  // pokręć
+  'Pokręć': 'Spin', 'Kręć': 'Spin', 'Stop': 'Stop', 'spacja': 'space', 'szybciej': 'faster', 'wolniej': 'slower', 'tak samo szybko': 'same speed',
+  'w przeciwną stronę': 'the other way', 'część ruchoma': 'moving part', 'części ruchome': 'moving parts', 'części ruchomych': 'moving parts',
+  'kręcisz tym': 'you are turning this', 'to się kręci': 'this is turning',
+  'Czerwone zębatki się blokują: łączą te same osie na dwa różne sposoby. Zdejmij jedną z nich.': 'The red gears are jammed: they link the same axles in two different ways. Take one of them off.',
+  'Czerwone zębatki wchodzą w siebie — stoją za blisko.': 'The red gears run into each other — they are too close.',
+  'Nic się tu jeszcze nie kręci. W trybie Buduj włóż oś w otwór, a na nią koło, zębatkę albo korbę.': 'Nothing turns here yet. In Build mode put an axle into a hole, then a wheel, a gear or a crank onto it.',
+  'Złap koło, zębatkę albo korbę i przeciągnij. Zobaczysz, co kręci się razem.': 'Grab a wheel, a gear or a crank and drag. You will see what turns together.',
+  'Ten mechanizm jest zablokowany — zobacz czerwone zębatki': 'This mechanism is jammed — look at the red gears',
+  'Nic się tu jeszcze nie kręci': 'Nothing turns here yet',
 };

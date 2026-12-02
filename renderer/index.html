@@ -26,6 +26,12 @@
   <div id="pParam"></div>
   <div class="pacts" id="pActs"></div>
 </aside>
+<aside id="mechPanel" class="karta" aria-label="Pokręć" hidden>
+  <div class="phead"><span id="mNazwa" data-t="Pokręć"></span><span id="mIle" class="mono"></span></div>
+  <div id="mOstrz"></div>
+  <p class="mopis" id="mOpis"></p>
+  <div id="mLista"></div>
+</aside>
 <nav id="plyty" class="karta" aria-label="Płyty" hidden></nav>
 <aside id="drukPanel" class="karta" aria-label="Do druku" hidden>
   <div class="phead"><span id="dNazwa" data-t="Do druku"></span><span id="dIle" class="mono"></span></div>
@@ -38,7 +44,7 @@
   <div class="pacts"><button class="act" id="stlBtn"><span data-t="Zapisz STL osobno"></span><kbd class="mono" id="stlIle"></kbd></button><button class="act" id="listaBtn"><span data-t="Lista do kupienia"></span><kbd class="mono" data-t="kopiuj"></kbd></button></div>
 </aside>
 <div id="pastylka" class="karta">
-  <div class="seg" id="tryby" role="group"><button data-m="buduj" data-t="Buduj"></button><button data-m="druk" data-t="Do druku"></button></div>
+  <div class="seg" id="tryby" role="group"><button data-m="buduj" data-t="Buduj"></button><button data-m="krec" data-t="Pokręć"></button><button data-m="druk" data-t="Do druku"></button></div>
   <span class="psep" id="psep" hidden></span>
   <button id="glowny" class="glowny" hidden><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span></span></button>
 </div>
