@@ -18,7 +18,7 @@ const isWin = process.platform === 'win32';
 // Okno działa pod adresem klocki://app/ i widzi tylko folder renderer/. Pod file:// mogłoby przez fetch czytać cały dysk.
 protocol.registerSchemesAsPrivileged([{ scheme: 'klocki', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const RENDERER = path.join(__dirname, 'renderer'), ADRES = 'klocki://app/index.html';
-const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.klocki': 'application/json' };
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'";
 // Wątek brył (Manifold) potrzebuje WebAssembly, a jego klej buduje funkcje dynamicznie; zgodę dostaje tylko wątek, nie okno.
 const CSP_WATEK = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'";

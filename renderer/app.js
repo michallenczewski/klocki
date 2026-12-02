@@ -7,6 +7,7 @@ import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
 import { Mechanika } from './mechanika.js';
+import { losuj } from './losuj.js';
 import { DOPASOWANIE, PROBKA } from './bryly.js';
 import { doDruku, mf3 } from './druk.js';
 
@@ -192,17 +193,24 @@ function trybKrec(v) {
 
 /* ---------- tryby: Buduj i Do druku ---------- */
 let tryb = 'buduj';
-const nazwaModelu = () => (plik ? plik.name.replace(/\.klocki$/i, '') : _t('Nowy model'));
+let nazwaWlasna = null;   // nazwa gotowego modelu, dopóki nie zostanie zapisany pod własną
+const nazwaModelu = () => (plik ? plik.name.replace(/\.klocki$/i, '') : nazwaWlasna ? _t(nazwaWlasna) : _t('Nowy model'));
 const druk = drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, poZmianie: () => licznik() });
-const IKONY = { zapisz: 'M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10', krec: 'M5 3.5v9l7.5-4.5z', stop: 'M4.5 4.5h7v7h-7z' };
+const IKONY = { losuj: 'M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.6 5.6h.01M10.4 10.4h.01M8 8h.01', zapisz: 'M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10', krec: 'M5 3.5v9l7.5-4.5z', stop: 'M4.5 4.5h7v7h-7z' };
 // główne działanie trybu (pomarańczowy przycisk w pastylce)
 function glowny() {
-  const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'krec' ? (sam ? { t: 'Stop', i: IKONY.stop } : { t: 'Kręć', i: IKONY.krec }) : null;
+  const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'krec' ? (sam ? { t: 'Stop', i: IKONY.stop } : { t: 'Kręć', i: IKONY.krec }) : { t: 'Losuj', i: IKONY.losuj };
   b.hidden = $('#psep').hidden = !d; if (!d) return;
   b.querySelector('span').textContent = _t(d.t);
   const s = b.querySelector('svg'); s.textContent = ''; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d.i); s.append(p);
 }
-$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'krec') krecSam(!sam); };
+$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'krec') krecSam(!sam); else losujModel(); };
+// Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
+function losujModel(ziarno) {
+  ustawReke(null);
+  zmien(() => { model.zPliku(losuj(kat, ziarno)); zaz = null; });
+  if (viewer) { viewer.moved = false; pokaz(); }
+}
 let tryb0 = 'buduj';
 function ustawTryb(m) {
   if (m === tryb || !viewer) return;
@@ -236,7 +244,7 @@ function licznik() {
   $('#licznik').textContent = !n ? '' : _ile(n, 'element', 'elementy', 'elementów') + (tryb === 'druk' ? (d.gotowe && d.plyt ? ' · ' + _ile(d.plyt, 'płyta', 'płyty', 'płyt') : '') : l ? ' · ' + _ile(l, 'łącznik', 'łączniki', 'łączników') : '');
 }
 function tytul() {
-  const n = plik ? plik.name.replace(/\.klocki$/i, '') : _t('Nowy model');
+  const n = nazwaModelu();
   $('#nazwa').textContent = n; document.title = n + ' — Klocki';
   $('#stan').textContent = !model.elementy.length && !plik ? '' : _t(zapisany ? 'zapisany' : 'niezapisany');
 }
@@ -364,7 +372,7 @@ let kolejka = Promise.resolve();
 const kolej = f => (kolejka = kolejka.then(f, f));
 async function pytaj() {
   if (zapisany || !model.elementy.length) return true;
-  const r = await api.askSave(plik ? plik.name : _t('Nowy model'));
+  const r = await api.askSave(plik ? plik.name : nazwaModelu());
   if (r === 'cancel') return false;
   if (r === 'save') return zapisz(false);
   return true;
@@ -374,7 +382,7 @@ function wczytaj(text, p) {
   const m2 = new Model(kat); let w;
   try { w = m2.zPliku(d); } catch (e) { toast(_t(/nowszej/.test(e.message) ? 'Ten model jest z nowszej wersji programu' : 'To nie jest model Klocków')); return false; }
   model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = [];
-  plik = p; zapisany = true;
+  plik = p; zapisany = true; nazwaWlasna = null;
   if (viewer) viewer.moved = false;
   if (w.pominiete) toast(_t('Pominięto nieznane części') + ': ' + w.pominiete);
   odswiez(); sesja(); if (p) api.fileCurrent(p.path);
@@ -394,16 +402,23 @@ const otworzSciezke = f => kolej(async () => {
 });
 async function zapisz(jako) {
   const text = JSON.stringify(model.doPliku(), null, 1);
-  const r = !jako && plik ? await api.fileSave(plik.path, text, plik.odcisk) : await api.fileSaveAs(plik ? plik.name.replace(/\.klocki$/i, '') : _t('Nowy model'), text);
+  const r = !jako && plik ? await api.fileSave(plik.path, text, plik.odcisk) : await api.fileSaveAs(nazwaModelu(), text);
   if (!r) return false;
   if (r.error) { toast(_t('Nie udało się zapisać pliku')); return false; }
   plik = { path: r.path, name: r.name, odcisk: r.odcisk }; zapisany = true; tytul(); sesja(); api.fileCurrent(r.path);
   toast(_t('Zapisano') + ': ' + r.name); return true;
 }
+// gotowy model z katalogu: otwiera się jako nowy, niezapisany model pod swoją nazwą
+const otworzGotowy = id => kolej(async () => {
+  const g = kat.modele.find(x => x.id === id); if (!g || !(await pytaj())) return false;
+  let t; try { const r = await fetch('katalog/modele/' + encodeURIComponent(g.id) + '.klocki'); if (!r.ok) throw new Error(r.status); t = await r.text(); } catch (e) { toast(_t('Nie udało się otworzyć pliku')); return false; }
+  if (!wczytaj(t, null)) return false;
+  nazwaWlasna = g.nazwa; tytul(); return true;
+});
 const zapiszPlik = jako => kolej(() => zapisz(jako));
 const nowy = () => kolej(async () => {
   if (!(await pytaj())) return;
-  model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
+  model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; nazwaWlasna = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
   if (viewer) { viewer.moved = false; viewer.fitted = false; }
   odswiez(); sesja();
 });
@@ -412,6 +427,7 @@ async function plikMenu(e) {
     { t: _t('Nowy model'), k: 'mod+N', f: nowy }, { t: _t('Otwórz…'), k: 'mod+O', f: otworz }, '-',
     { t: _t('Zapisz'), k: 'mod+S', f: () => zapiszPlik(false) }, { t: _t('Zapisz jako…'), k: 'mod+shift+S', f: () => zapiszPlik(true) },
   ];
+  if (kat.modele.length) { rows.push('-', { info: _t('Gotowe modele') }); for (const g of kat.modele) rows.push({ t: _t(g.nazwa), f: () => otworzGotowy(g.id) }); }
   const inne = ost.filter(x => !plik || x.path !== plik.path).slice(0, 6);
   if (inne.length) { rows.push('-', { info: _t('Ostatnie') }); for (const x of inne) rows.push({ t: x.name.replace(/\.klocki$/i, ''), f: () => otworzSciezke(x.path) }); }
   toggleMenu($('#nazwaBtn'), rows, e.detail === 0);
@@ -597,6 +613,7 @@ window.klockiTest = {
   kliknij: el => viewer.onPick(el == null ? null : { el }),
   parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },
   zapisz: jako => zapiszPlik(!!jako), otworz, otworzSciezke, plikMenu: () => plikMenu({ detail: 1 }),
+  losuj: losujModel, gotowy: otworzGotowy,
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

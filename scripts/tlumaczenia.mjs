@@ -21,6 +21,7 @@ for (const f of readdirSync(kat).filter(f => f !== 'spis.json')) {
   const c = JSON.parse(readFileSync(join(kat, f), 'utf8'));
   used.add(c.nazwa); for (const p of c.parametry) { used.add(p.nazwa); for (const o of p.opcje || []) used.add(o.nazwa); }
 }
+for (const g of JSON.parse(readFileSync(join(root, 'renderer/katalog/modele/spis.json'), 'utf8'))) used.add(g.nazwa);
 const window = {}; new Function('window', readFileSync(join(root, 'renderer/lang/en.js'), 'utf8'))(window);
 const dict = window.KLOCKI_EN || {};
 const code = files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), asLiteral = k => ["'", '"'].some(q => code.includes(q + k + q));

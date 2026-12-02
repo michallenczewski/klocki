@@ -1,0 +1,263 @@
+{
+ "format": "klocki",
+ "wersja": 1,
+ "elementy": [
+  {
+   "id": 1,
+   "typ": "kadlub",
+   "parametry": {
+    "ksztalt": "klin",
+    "dl": 12,
+    "sz": 5,
+    "wys": 3
+   },
+   "rodzic": null,
+   "zaczep": null,
+   "zaczepRodzica": null,
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 2,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 9
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "auto": true
+  },
+  {
+   "id": 3,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 40,
+    "szer": 2,
+    "opona": "gladka",
+    "felga": "pelna"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:7",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 4
+  },
+  {
+   "id": 4,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 40,
+    "szer": 2,
+    "opona": "gladka",
+    "felga": "pelna"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-7",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0,
+   "para": 3
+  },
+  {
+   "id": 5,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 9
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:9",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "auto": true
+  },
+  {
+   "id": 6,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 40,
+    "szer": 2,
+    "opona": "gladka",
+    "felga": "pelna"
+   },
+   "rodzic": 5,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:7",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 7
+  },
+  {
+   "id": 7,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 40,
+    "szer": 2,
+    "opona": "gladka",
+    "felga": "pelna"
+   },
+   "rodzic": 5,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-7",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0,
+   "para": 6
+  },
+  {
+   "id": 8,
+   "typ": "skrzydla",
+   "parametry": {
+    "ksztalt": "strzala",
+    "rozp": 21,
+    "gl": 4
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:2:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 9,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:2:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 8
+  },
+  {
+   "id": 10,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:3:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 8
+  },
+  {
+   "id": 11,
+   "typ": "wiezyczka",
+   "parametry": {
+    "srednica": 3,
+    "lufy": "dwie",
+    "dl": 4
+   },
+   "rodzic": 1,
+   "zaczep": "spod",
+   "zaczepRodzica": "gora:7:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 12,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:7:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 11
+  },
+  {
+   "id": 13,
+   "typ": "antena",
+   "parametry": {
+    "wys": 3,
+    "czubek": "talerz"
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:8:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 16
+  },
+  {
+   "id": 14,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:8:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 13
+  },
+  {
+   "id": 15,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:9:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 13
+  },
+  {
+   "id": 16,
+   "typ": "antena",
+   "parametry": {
+    "wys": 3,
+    "czubek": "talerz"
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:8:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 13
+  },
+  {
+   "id": 17,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:8:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 16
+  },
+  {
+   "id": 18,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:9:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 16
+  }
+ ],
+ "polaczenia": []
+}

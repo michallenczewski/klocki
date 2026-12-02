@@ -8,6 +8,7 @@ import { Model } from '../renderer/model.js';
 import { punkt } from '../renderer/macierze.js';
 import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
 import { Mechanika } from '../renderer/mechanika.js';
+import { losuj } from '../renderer/losuj.js';
 import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
@@ -206,6 +207,24 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
   ok(!(mA.uwagi().get(sk.id) || []).some(t => /stole/.test(t)), 'skrzydła 200 mm mieszczą się na stole');
   const m10 = new Model(kat), hh = m10.dodaj('kadlub'); m10.ustawParametr(hh, 'dl', 20);
   ok(m10.uwagi().size === 0, 'kadłub 160 mm mieści się na stole'); }
+
+/* --- Losuj i gotowe modele: zawsze poprawny, czysty model --- */
+{ let zleL = 0, malo = 0, bezKol = 0; const typy = new Set();
+  for (let z = 1; z <= 60; z++) {
+    const mL = new Model(kat); mL.zPliku(losuj(kat, z));
+    const czyste = [...mL.uklad().values()].every(u => !u.ostrzezenia.length) && mL.uwagi().size === 0; if (!czyste) zleL++;
+    const cz = mL.elementy.filter(e => !mL.czesc(e).lacznik); for (const e of cz) typy.add(e.typ);
+    if (cz.length < 4) malo++; if (cz.filter(e => e.typ === 'kolo').length < 2) bezKol++;
+  }
+  ok(zleL === 0, 'Losuj: 60 pojazdów bez kolizji i ostrzeżeń (z błędem: ' + zleL + ')');
+  ok(malo === 0 && bezKol === 0, 'Losuj: każdy pojazd ma koła i co najmniej cztery części (za małych: ' + malo + ', bez kół: ' + bezKol + ')');
+  ok(typy.size >= 8, 'Losuj używa wielu rodzajów części: ' + [...typy].join(', '));
+  ok(JSON.stringify(losuj(kat, 7)) === JSON.stringify(losuj(kat, 7)) && JSON.stringify(losuj(kat, 7)) !== JSON.stringify(losuj(kat, 8)), 'ten sam numer daje ten sam pojazd, inny numer — inny');
+  ok(kat.modele.length === 5, 'jest pięć gotowych modeli');
+  for (const g of kat.modele) {
+    const mG = new Model(kat), w = mG.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele', g.id + '.klocki'), 'utf8')));
+    ok(!w.pominiete && mG.elementy.length > 5 && [...mG.uklad().values()].every(u => !u.ostrzezenia.length) && mG.uwagi().size === 0, 'gotowy model „' + g.nazwa + '” wczytuje się czysto');
+  } }
 
 /* --- druk: pozycja do druku, układanie na płytach, pliki --- */
 { const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));

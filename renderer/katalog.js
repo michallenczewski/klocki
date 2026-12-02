@@ -60,7 +60,8 @@ export async function wczytajKatalog(pobierz = u => fetch(u).then(r => { if (!r.
   const polaczenia = await pobierz('katalog/polaczenia.json'), spis = await pobierz('katalog/czesci/spis.json');
   const czesci = {};
   for (const id of spis) czesci[id] = await pobierz('katalog/czesci/' + id + '.json');
-  return { polaczenia, czesci, stale: polaczenia.stale };
+  let modele = []; try { modele = await pobierz('katalog/modele/spis.json'); } catch (e) {}   // gotowe modele: [{ id, nazwa }]
+  return { polaczenia, czesci, stale: polaczenia.stale, modele: Array.isArray(modele) ? modele : [] };
 }
 
 export function domyslne(czesc) { const o = {}; for (const p of czesc.parametry) o[p.id] = p.domyslnie; return o; }
@@ -153,13 +154,16 @@ export function pudelko(prymitywy) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const b of prymitywy) {
     if (b.rola === 'otwor') continue;
-    let h;
-    if (b.ksztalt === 'prostopadloscian') h = b.rozmiar.map(v => v / 2);
-    else if (b.ksztalt === 'kula') h = [b.r, b.r, b.r];
-    else if (b.ksztalt === 'walec') { const r = Math.max(b.r, b.r2 || 0); h = [r, r, r]; h['xyz'.indexOf(b.os)] = b.h / 2; }
-    else { const a = Math.max(...b.punkty.map(q => Math.abs(q[0]))), c = Math.max(...b.punkty.map(q => Math.abs(q[1]))); h = b.os === 'y' ? [a, b.grubosc / 2, c] : b.os === 'x' ? [b.grubosc / 2, a, c] : [a, c, b.grubosc / 2]; }
+    let lo, hi;   // pudełko bryły w jej własnym układzie
+    if (b.ksztalt === 'prostopadloscian') { hi = b.rozmiar.map(v => v / 2); lo = hi.map(v => -v); }
+    else if (b.ksztalt === 'kula') { hi = [b.r, b.r, b.r]; lo = hi.map(v => -v); }
+    else if (b.ksztalt === 'walec') { const r = Math.max(b.r, b.r2 || 0); hi = [r, r, r]; hi['xyz'.indexOf(b.os)] = b.h / 2; lo = hi.map(v => -v); }
+    else {
+      const A = b.punkty.map(q => q[0]), B = b.punkty.map(q => q[1]), a = [Math.min(...A), Math.max(...A)], c = [Math.min(...B), Math.max(...B)], g = [-b.grubosc / 2, b.grubosc / 2];
+      const [x, y, z] = b.os === 'y' ? [a, g, c] : b.os === 'x' ? [g, a, c] : [a, c, g]; lo = [x[0], y[0], z[0]]; hi = [x[1], y[1], z[1]];
+    }
     for (let k = 0; k < 8; k++) {
-      const q = [k & 1 ? h[0] : -h[0], k & 2 ? h[1] : -h[1], k & 4 ? h[2] : -h[2]], m = b.macierz;
+      const q = [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]], m = b.macierz;
       for (let i = 0; i < 3; i++) { const v = m[i] * q[0] + m[4 + i] * q[1] + m[8 + i] * q[2] + m[12 + i]; if (v < min[i]) min[i] = v; if (v > max[i]) max[i] = v; }
     }
   }

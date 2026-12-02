@@ -1,0 +1,361 @@
+{
+ "format": "klocki",
+ "wersja": 1,
+ "elementy": [
+  {
+   "id": 1,
+   "typ": "kadlub",
+   "parametry": {
+    "ksztalt": "skrzynia",
+    "dl": 10,
+    "sz": 7,
+    "wys": 2
+   },
+   "rodzic": null,
+   "zaczep": null,
+   "zaczepRodzica": null,
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 2,
+   "typ": "chwytak",
+   "parametry": {
+    "rodzaj": "hak",
+    "dl": 5
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:1:5",
+   "obrot": 1,
+   "lustro": false,
+   "kat": 0,
+   "para": 7
+  },
+  {
+   "id": 5,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:1:5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 2
+  },
+  {
+   "id": 6,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:1:6",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 2
+  },
+  {
+   "id": 7,
+   "typ": "chwytak",
+   "parametry": {
+    "rodzaj": "hak",
+    "dl": 5
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:1:1",
+   "obrot": 3,
+   "lustro": false,
+   "kat": 0,
+   "para": 2
+  },
+  {
+   "id": 8,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:1:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 7
+  },
+  {
+   "id": 9,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:1:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 7
+  },
+  {
+   "id": 10,
+   "typ": "chwytak",
+   "parametry": {
+    "rodzaj": "hak",
+    "dl": 5
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:5:5",
+   "obrot": 1,
+   "lustro": false,
+   "kat": 0,
+   "para": 15
+  },
+  {
+   "id": 13,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:5:5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 10
+  },
+  {
+   "id": 14,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:5:6",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 10
+  },
+  {
+   "id": 15,
+   "typ": "chwytak",
+   "parametry": {
+    "rodzaj": "hak",
+    "dl": 5
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:5:1",
+   "obrot": 3,
+   "lustro": false,
+   "kat": 0,
+   "para": 10
+  },
+  {
+   "id": 16,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:5:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 15
+  },
+  {
+   "id": 17,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:5:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 15
+  },
+  {
+   "id": 18,
+   "typ": "chwytak",
+   "parametry": {
+    "rodzaj": "hak",
+    "dl": 5
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:8:5",
+   "obrot": 1,
+   "lustro": false,
+   "kat": 0,
+   "para": 23
+  },
+  {
+   "id": 21,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:8:5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 18
+  },
+  {
+   "id": 22,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:8:6",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 18
+  },
+  {
+   "id": 23,
+   "typ": "chwytak",
+   "parametry": {
+    "rodzaj": "hak",
+    "dl": 5
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:8:1",
+   "obrot": 3,
+   "lustro": false,
+   "kat": 0,
+   "para": 18
+  },
+  {
+   "id": 24,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:8:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 23
+  },
+  {
+   "id": 25,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:8:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 23
+  },
+  {
+   "id": 26,
+   "typ": "kabina",
+   "parametry": {
+    "ksztalt": "kopula",
+    "rozmiar": 2,
+    "wys": 1
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:2:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 27,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:2:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 26
+  },
+  {
+   "id": 28,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:3:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 26
+  },
+  {
+   "id": 29,
+   "typ": "smiglo",
+   "parametry": {
+    "lopaty": 3,
+    "dl": 2,
+    "maszt": 1
+   },
+   "rodzic": 1,
+   "zaczep": "spod",
+   "zaczepRodzica": "gora:0:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 30,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:0:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 29
+  },
+  {
+   "id": 31,
+   "typ": "antena",
+   "parametry": {
+    "wys": 4,
+    "czubek": "talerz"
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:6:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 32,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:6:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 31
+  },
+  {
+   "id": 33,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:7:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 31
+  }
+ ],
+ "polaczenia": []
+}

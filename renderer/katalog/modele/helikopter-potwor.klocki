@@ -1,0 +1,301 @@
+{
+ "format": "klocki",
+ "wersja": 1,
+ "elementy": [
+  {
+   "id": 1,
+   "typ": "kadlub",
+   "parametry": {
+    "ksztalt": "skrzynia",
+    "dl": 12,
+    "sz": 5,
+    "wys": 3
+   },
+   "rodzic": null,
+   "zaczep": null,
+   "zaczepRodzica": null,
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 2,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 11
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "auto": true
+  },
+  {
+   "id": 3,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 64,
+    "szer": 3,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:8",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 4
+  },
+  {
+   "id": 4,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 64,
+    "szer": 3,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-8",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0,
+   "para": 3
+  },
+  {
+   "id": 5,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 11
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:10",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "auto": true
+  },
+  {
+   "id": 6,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 64,
+    "szer": 3,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 5,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:8",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 7
+  },
+  {
+   "id": 7,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 64,
+    "szer": 3,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 5,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-8",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0,
+   "para": 6
+  },
+  {
+   "id": 8,
+   "typ": "kabina",
+   "parametry": {
+    "ksztalt": "kopula",
+    "rozmiar": 4,
+    "wys": 2
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:7:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 9,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:7:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 8
+  },
+  {
+   "id": 10,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:8:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 8
+  },
+  {
+   "id": 11,
+   "typ": "smiglo",
+   "parametry": {
+    "lopaty": 4,
+    "dl": 8,
+    "maszt": 4
+   },
+   "rodzic": 1,
+   "zaczep": "spod",
+   "zaczepRodzica": "gora:4:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 12,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:4:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 11
+  },
+  {
+   "id": 13,
+   "typ": "pletwa",
+   "parametry": {
+    "wys": 3,
+    "dl": 2
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:0:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 14,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:0:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 13
+  },
+  {
+   "id": 15,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:1:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 13
+  },
+  {
+   "id": 16,
+   "typ": "antena",
+   "parametry": {
+    "wys": 2,
+    "czubek": "kulka"
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:10:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 19
+  },
+  {
+   "id": 17,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:10:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 16
+  },
+  {
+   "id": 18,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:11:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 16
+  },
+  {
+   "id": 19,
+   "typ": "antena",
+   "parametry": {
+    "wys": 2,
+    "czubek": "kulka"
+   },
+   "rodzic": 1,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:10:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 16
+  },
+  {
+   "id": 20,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:10:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 19
+  },
+  {
+   "id": 21,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:11:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 19
+  }
+ ],
+ "polaczenia": []
+}

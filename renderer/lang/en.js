@@ -90,4 +90,7 @@ window.KLOCKI_EN = {
   // uwagi
   'Ta część nie zmieści się na stole drukarki (256 × 256 mm).': 'This part will not fit on the printer bed (256 × 256 mm).',
   'Ta część wchodzi w inną.': 'This part runs into another one.', 'Ta zębatka blokuje się z inną albo w nią wchodzi.': 'This gear jams with another one or runs into it.',
+  // losuj i gotowe modele
+  'Losuj': 'Random', 'Gotowe modele': 'Ready-made models', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
+  'Rakieta wyścigowa': 'Racing rocket', 'Łódź-pająk': 'Spider boat',
 };
