@@ -83,6 +83,11 @@ export function drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, p
       }
       w.append(n, i, s); l.append(w); segInit(s);
     }
+    // części LEGO, które bierze się z pudła (nie idą do druku)
+    const pud = new Map();
+    for (const e of model.elementy) { const c = model.czesc(e); if (c.lacznik || c.pochodzenie !== 'lego') continue; const par = model.parametry(e), n = _t(c.nazwa) + ' ' + Object.values(par).filter(v => typeof v === 'number').join(' × '); pud.set(n, (pud.get(n) || 0) + 1); }
+    if (pud.size) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Z pudła LEGO'); l.append(h); }
+    for (const [n, ile] of pud) { const w = document.createElement('div'), a = document.createElement('span'), i = document.createElement('span'); w.className = 'lk'; a.className = 'n'; a.textContent = n; i.className = 'mono'; i.textContent = '×' + ile; w.append(a, i); l.append(w); }
     $('#stlIle').textContent = gotowe && czesci.length ? _ile(czesci.length, 'plik', 'pliki', 'plików') : '';
     $('#stlBtn').disabled = !gotowe || !czesci.length; $('#listaBtn').hidden = !lk.some(x => !drukuj[x.typ]);
   }

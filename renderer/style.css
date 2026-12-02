@@ -72,6 +72,9 @@ header button{-webkit-app-region:no-drag}
 .pk>svg{width:22px;height:22px;transition:transform .35s var(--spring)}
 .pk:hover>svg{transform:translateY(-1px)}
 .pk.wcis>svg{transform:scale(.84);transition:transform .09s ease-out}
+.pkre{height:1px;margin:4px 8px;background:var(--line);flex:none}
+#polka{max-height:calc(100vh - 170px);overflow-y:auto;scrollbar-width:none}
+.pk{flex:none}
 .pk.on{background:var(--accent);color:#111}
 .pk.on:hover{background:var(--accent)}
 #reka{position:fixed;left:84px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--text);color:var(--bg);font-size:12px;z-index:4;pointer-events:none}

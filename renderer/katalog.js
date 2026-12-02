@@ -67,6 +67,7 @@ export function domyslne(czesc) { const o = {}; for (const p of czesc.parametry)
 // wartość dozwolona dla parametru (spoza listy albo zakresu → najbliższa dozwolona)
 export function popraw(p, v) {
   if (p.typ === 'lista') return p.opcje.some(o => o.id === v) ? v : p.domyslnie;
+  if (Array.isArray(p.wartosci)) { const x = v !== null && v !== '' && typeof v !== 'boolean' && Number.isFinite(+v) ? +v : p.domyslnie; return p.wartosci.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); }
   const k = p.krok || 1, x = Math.round((v !== null && v !== '' && typeof v !== 'boolean' && Number.isFinite(+v) ? +v : p.domyslnie) / k) * k;
   return Math.min(p.max, Math.max(p.min, x));
 }
@@ -164,6 +165,8 @@ export function pudelko(prymitywy) {
   }
   return { min, max };
 }
+// wartość wyrażenia części przy tych parametrach (np. ile modułów osi zajmuje)
+export function wartosc(kat, czesc, par, wyr) { return num(wyr, kontekst(kat, czesc, par)); }
 // kierunek „do góry” przy druku, w układzie części
 export const goraDruku = czesc => (czesc.druk && Array.isArray(czesc.druk.gora) ? czesc.druk.gora.slice(0, 3).map(Number) : [0, 0, 1]);
 export function para(kat, element, w) { return kat.polaczenia.pary.find(p => p.element === element && p.w === w) || null; }

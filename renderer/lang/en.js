@@ -12,8 +12,7 @@ window.KLOCKI_EN = {
   'Wszystkie okna na wierzch': 'Bring All to Front', 'Rozwój': 'Develop', 'Odśwież': 'Reload', 'Narzędzia programisty': 'Developer Tools',
   // okno
   'Nie udało się uruchomić widoku 3D': 'Could not start the 3D view',
-  'Koła przypina się do kadłuba — zacznij od kadłuba': 'Wheels attach to a hull — start with a hull',
-  'Nie ma już wolnego otworu na oś': 'There is no free axle hole left',
+  'Nie ma wolnego otworu na oś': 'There is no free axle hole',
   'Nie ma wolnego miejsca dla tej części': 'There is no free spot for this part',
   'kliknij pomarańczową kropkę': 'click an orange dot',
   'Nie ma czego cofnąć': 'Nothing to undo', 'Nie ma czego ponowić': 'Nothing to redo',
@@ -64,7 +63,7 @@ window.KLOCKI_EN = {
   'Zapisz próbkę Technic': 'Save the Technic sample', 'Próbka Technic': 'Technic sample', 'Nie udało się przygotować próbki': 'Could not prepare the sample',
   // części i czynności
   'Obróć o 90°': 'Rotate 90°', 'Lustro': 'Mirror', 'Powiel': 'Duplicate', 'Przenieś': 'Move',
-  'Koła są już po obu stronach': 'The wheels are already on both sides', 'Ta część stoi na środku — nie ma drugiej strony': 'This part sits in the middle — there is no other side',
+  'Ta część stoi na środku — nie ma drugiej strony': 'This part sits in the middle — there is no other side',
   'Po drugiej stronie nie ma wolnego miejsca': 'There is no free spot on the other side', 'Kołek bez tarcia': 'Frictionless pin',
   'Kabina': 'Cabin', 'Kostka': 'Box', 'Kopuła': 'Dome', 'Wieża': 'Tower', 'Rozmiar': 'Size',
   'Wieżyczka': 'Turret', 'Lufy': 'Barrels', 'Jedna': 'One', 'Dwie': 'Two', 'Długość lufy': 'Barrel length',
@@ -72,4 +71,10 @@ window.KLOCKI_EN = {
   'Antena': 'Antenna', 'Czubek': 'Tip', 'Kulka': 'Ball', 'Talerz': 'Dish', 'Gwiazdka': 'Star',
   'Śmigło': 'Propeller', 'Łopaty': 'Blades', 'Długość łopaty': 'Blade length', 'Maszt': 'Mast',
   'Chwytak': 'Gripper', 'Rodzaj': 'Kind', 'Szczypce': 'Pincers', 'Widły': 'Fork', 'Hak': 'Hook', 'Płetwa': 'Fin',
+  // części LEGO i osie
+  'Zacznij od kadłuba — do niego przypina się resztę': 'Start with a hull — everything else attaches to it',
+  'Ta część siedzi na osi — najpierw włóż oś w otwór': 'This part sits on an axle — put an axle into a hole first',
+  'z pudła LEGO': 'from the LEGO box', 'Z pudła LEGO': 'From the LEGO box',
+  'Oś jest za krótka — ta część już się na niej nie mieści.': 'The axle is too short — this part no longer fits on it.',
+  'Zębatka': 'Gear', 'Zęby': 'Teeth', 'Belka': 'Beam', 'Korba': 'Crank', 'Ramię': 'Arm',
 };

@@ -62,37 +62,51 @@ function ikona(dane) {
   }
   return s;
 }
+// półka: najpierw części drukowane, potem (za kreską) części LEGO „z pudła”: oś i reszta
+const polkaTypy = () => { const w = Object.keys(kat.czesci), lego = t => kat.czesci[t].pochodzenie === 'lego'; return [...w.filter(t => !lego(t)), null, 'os', ...w.filter(lego)]; };
 function polka() {
   const n = $('#polka'); n.textContent = '';
-  for (const [id, c] of Object.entries(kat.czesci)) {
-    const b = document.createElement('button'); b.className = 'pk' + (reka === id ? ' on' : ''); b.dataset.tip = c.nazwa; b.dataset.typ = id;
-    b.setAttribute('aria-label', _t(c.nazwa)); b.setAttribute('aria-pressed', String(reka === id));
+  for (const id of polkaTypy()) {
+    if (id === null) { const k = document.createElement('div'); k.className = 'pkre'; n.append(k); continue; }
+    const c = model.czesc({ typ: id }), b = document.createElement('button'), on = reka === id && rekaPrzenies == null;
+    b.className = 'pk' + (on ? ' on' : ''); b.dataset.tip = c.nazwa; b.dataset.typ = id; if (c.pochodzenie === 'lego') b.dataset.tip2 = _t('z pudła LEGO');
+    b.setAttribute('aria-label', _t(c.nazwa)); b.setAttribute('aria-pressed', String(on));
     b.append(ikona(c.ikona)); b.onclick = () => wezDoReki(id, b); n.append(b);
   }
 }
+// czy część musi być do czegoś przypięta (nie może zaczynać modelu)
+const potrzebujeMiejsca = typ => { const c = model.czesc({ typ }); return !!c.lacznik || (c.naOsi !== undefined && !c.mozeSam); };
+function brakMiejsca(typ) {
+  const c = model.czesc({ typ });
+  if (typ === 'os' || typ === 'kolo') return 'Nie ma wolnego otworu na oś';
+  if (c.naOsi !== undefined && !c.mozeSam) return 'Ta część siedzi na osi — najpierw włóż oś w otwór';
+  return 'Nie ma wolnego miejsca dla tej części';
+}
 function wezDoReki(typ, b) {
-  if (reka === typ) { ustawReke(null); return; }
+  if (reka === typ && rekaPrzenies == null && !rekaPar) { ustawReke(null); return; }
   if (!model.elementy.length) {
-    if (typ === 'kolo') { zagraj(b, 'nie'); toast(_t('Koła przypina się do kadłuba — zacznij od kadłuba')); return; }
+    if (potrzebujeMiejsca(typ)) { zagraj(b, 'nie'); toast(_t('Zacznij od kadłuba — do niego przypina się resztę')); return; }
     zmien(() => { zaz = model.dodaj(typ).id; }); return;
   }
-  if (!model.miejsca(typ).length) { zagraj(b, 'nie'); toast(_t(typ === 'kolo' ? 'Nie ma już wolnego otworu na oś' : 'Nie ma wolnego miejsca dla tej części')); return; }
+  if (!model.miejsca(typ).length) { zagraj(b, 'nie'); toast(_t(brakMiejsca(typ))); return; }
   ustawReke(typ);
 }
 // wolne miejsca dla tego, co jest w ręce
 function miejscaReki() {
   if (!reka) return [];
   const e = rekaPrzenies != null && model.el(rekaPrzenies);
-  return e ? model.miejsca(reka, model.galaz(model.nosnik(e).id)) : model.miejsca(reka);
+  // przenoszone koło zmienia tylko miejsce na osiach (nowa para kół z osią to „Powiel”)
+  return e ? model.miejsca(reka, model.galaz(e.id), model.parametry(e), e.typ === 'kolo') : model.miejsca(reka, null, rekaPar);
 }
 function ustawReke(typ, par = null, przenies = null) {
   reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null;
   for (const b of $('#polka').children) { const on = b.dataset.typ === typ && !przenies; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
   $('#reka').hidden = !typ;
   if (typ) {
-    $('#rekaNazwa').textContent = _t(kat.czesci[typ].nazwa);
+    $('#rekaNazwa').textContent = _t(model.czesc({ typ }).nazwa);
     $('#rekaRada').textContent = _t('kliknij pomarańczową kropkę');
     const b = $('#polka').querySelector(`[data-typ="${typ}"]`), r = b.getBoundingClientRect();
+    b.scrollIntoView({ block: 'nearest' });
     $('#reka').style.top = (r.top + r.height / 2) + 'px';
   }
   pokaz();
@@ -119,6 +133,7 @@ function sesja() { store.set('sesja', JSON.stringify({ plik, zapisany, model: mo
 
 /* ---------- widok, panel, napisy ---------- */
 const czesciowe = () => model.elementy.filter(e => !model.czesc(e).lacznik);
+const zPudla = el => model.czesc(el).pochodzenie === 'lego';
 function pokaz() { if (viewer && tryb === 'buduj') viewer.pokaz(model, zaz, miejscaReki()); }
 
 /* ---------- tryby: Buduj i Do druku ---------- */
@@ -169,7 +184,7 @@ function panel() {
   pan.hidden = !el; if (!el) return;
   const c = model.czesc(el), lista = czesciowe();
   $('#pNazwa').textContent = _t(c.nazwa) + (el.para != null ? ' ×2' : '');
-  $('#pNr').textContent = String(lista.indexOf(el) + 1).padStart(2, '0') + ' / ' + String(lista.length).padStart(2, '0');
+  $('#pNr').textContent = c.pochodzenie === 'lego' ? _t('z pudła LEGO') : String(lista.indexOf(el) + 1).padStart(2, '0') + ' / ' + String(lista.length).padStart(2, '0');
   const o = $('#pOstrz'); o.textContent = '';
   for (const t of model.uklad().get(el.id).ostrzezenia) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); }
   const pp = $('#pParam'); pp.textContent = '';
@@ -219,8 +234,10 @@ function pasek(o) {
 // suwak parametru części; przeciągnięcie to jeden krok cofania
 function paski(el, p, v, val) {
   let przed = null;
-  return pasek({ min: p.min, max: p.max, krok: p.krok, v, nazwa: _t(p.nazwa), opis: x => wartosc(p, x),
-    zmiana: x => { model.ustawParametr(el, p.id, x); val.textContent = wartosc(p, x); pokaz(); odswiezReszte2(); },
+  // parametr z listą dozwolonych wartości (np. długości osi LEGO): suwak chodzi po miejscach na liście
+  const W = Array.isArray(p.wartosci) ? p.wartosci : null, z = x => (W ? W[x] : x);
+  return pasek({ min: W ? 0 : p.min, max: W ? W.length - 1 : p.max, krok: W ? 1 : p.krok, v: W ? Math.max(0, W.indexOf(v)) : v, nazwa: _t(p.nazwa), opis: x => wartosc(p, z(x)),
+    zmiana: x => { model.ustawParametr(el, p.id, z(x)); val.textContent = wartosc(p, z(x)); pokaz(); odswiezReszte2(); },
     start: () => { przed = stanModelu(); },
     koniec: () => { const p0 = przed; przed = null; if (p0 !== null && stanModelu() !== p0) { dodajCofnij(p0); zapisany = false; tytul(); sesja(); } } });
 }
@@ -234,9 +251,8 @@ function odswiezReszte2() {
 /* ---------- klikanie w widoku ---------- */
 function zaznacz(id) {
   let e = id != null && model.el(id);
-  // łączniki wybiera się przez to, co łączą: oś → jej koło, kołek → jego kadłub
-  if (e && e.typ === 'os') e = model.dzieci(e.id)[0] || null;
-  else if (e && e.nalezy != null) e = model.el(e.nalezy);
+  // kołek wybiera się przez część, którą trzyma
+  if (e && e.nalezy != null && e.typ !== 'os') e = model.el(e.nalezy);
   zaz = e ? e.id : null; odswiez();
 }
 if (viewer) viewer.onPick = t => {
@@ -269,13 +285,13 @@ function obroc() { const el = zaz != null && model.el(zaz); if (el && model.naKo
 function lustro() {
   const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
   let w; zmien(() => { w = model.lustro(el); });
-  if (w === null) toast(_t(el.typ === 'kolo' ? 'Koła są już po obu stronach' : 'Ta część stoi na środku — nie ma drugiej strony'));
+  if (w === null) toast(_t('Ta część stoi na środku — nie ma drugiej strony'));
   else if (w === false) toast(_t('Po drugiej stronie nie ma wolnego miejsca'));
 }
-function powiel() { const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return; if (!model.miejsca(el.typ).length) { toast(_t('Nie ma wolnego miejsca dla tej części')); return; } ustawReke(el.typ, model.parametry(el)); }
+function powiel() { const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return; if (!model.miejsca(el.typ, null, model.parametry(el)).length) { toast(_t(brakMiejsca(el.typ))); return; } ustawReke(el.typ, model.parametry(el)); }
 function przenies() {
   const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
-  if (!model.miejsca(el.typ, model.galaz(model.nosnik(el).id)).length) { toast(_t('Nie ma wolnego miejsca dla tej części')); return; }
+  if (!model.miejsca(el.typ, model.galaz(el.id), model.parametry(el), el.typ === 'kolo').length) { toast(_t(brakMiejsca(el.typ))); return; }
   ustawReke(el.typ, null, el.id);
 }
 
@@ -509,7 +525,7 @@ window.klockiTest = {
     theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
   model, kat, viewer, bryly, druk, tryb: ustawTryb,
   wez: typ => wezDoReki(typ, $('#polka').querySelector(`[data-typ="${typ}"]`)),
-  miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id),
+  miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id + (x.strona ? '|' + x.strona : '')),
   obroc, lustro, powiel, przenies,
   przypnij: i => viewer.onPick({ miejsce: i }),
   kliknij: el => viewer.onPick(el == null ? null : { el }),

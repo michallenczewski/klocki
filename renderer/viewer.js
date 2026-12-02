@@ -10,9 +10,9 @@ const PAD_ROT = 0.6, WHEEL = 0.0018, PINCH = 0.0072;
 const AKCENT = '#ff6b1a';
 // kolory makiety „Hala”
 const COL = {
-  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', korpus: '#7d7d85', nadbudowa: '#a3a3ab', dodatek: '#c9c9cf', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
+  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', korpus: '#7d7d85', nadbudowa: '#a3a3ab', dodatek: '#c9c9cf', lego: '#5f6875', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
     'lacznik-ciemny': '#2a2a2e', 'lacznik-jasny': '#9a9aa2', krawedz: '#0d0d0e', ostrz: '#ff4d3d', plyta: '#18181b' },
-  light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', korpus: '#a9a9b1', nadbudowa: '#c6c6cc', dodatek: '#e4e4e8', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
+  light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', korpus: '#a9a9b1', nadbudowa: '#c6c6cc', dodatek: '#e4e4e8', lego: '#8d97a6', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
     'lacznik-ciemny': '#38383d', 'lacznik-jasny': '#a2a2aa', krawedz: '#2a2a2e', ostrz: '#e5483a', plyta: '#fbfbfa' },
 };
 
@@ -192,10 +192,11 @@ export class Viewer {
     this.znaczniki.clear(); this.miejsca = miejsca; this.najechane = -1;
     if (!this._kropka) { this._kropka = new THREE.SphereGeometry(5, 20, 14); this._mk = new THREE.MeshBasicMaterial({ color: AKCENT }); }
     miejsca.forEach((x, i) => {
-      const w = model.wSwiecie(x.el, x.z), boki = x.z.przelotowy ? [1, -1] : [1];
+      // otwór przelotowy: kropka na wskazanym końcu albo (dla osi) na obu; miejsce na osi: większa kropka na osi
+      const w = model.wSwiecie(x.el, x.z), naOsi = x.z.typ === 'os', boki = x.strona ? [x.strona] : x.z.przelotowy ? [1, -1] : [1];
       for (const s of boki) {
-        const d = x.z.przelotowy ? x.z.dlugosc / 2 + 4 : 4, k = new THREE.Mesh(this._kropka, this._mk);
-        k.position.set(w.p[0] + s * w.n[0] * d, w.p[1] + s * w.n[1] * d, w.p[2] + s * w.n[2] * d); k.userData.miejsce = i;
+        const d = naOsi ? 0 : x.z.przelotowy ? x.z.dlugosc / 2 + 4 : 4, k = new THREE.Mesh(this._kropka, this._mk);
+        k.position.set(w.p[0] + s * w.n[0] * d, w.p[1] + s * w.n[1] * d, w.p[2] + s * w.n[2] * d); k.userData.miejsce = i; k.userData.skala = naOsi ? 1.7 : 1; k.scale.setScalar(k.userData.skala);
         this.znaczniki.add(k);
       }
     });
@@ -204,7 +205,7 @@ export class Viewer {
   podswietl(i) {
     if (i === this.najechane) return;
     this.najechane = i;
-    for (const k of this.znaczniki.children) k.scale.setScalar(k.userData.miejsce === i ? 1.7 : 1);
+    for (const k of this.znaczniki.children) k.scale.setScalar((k.userData.skala || 1) * (k.userData.miejsce === i ? 1.7 : 1));
     this.canvas.style.cursor = i >= 0 ? 'pointer' : '';
     this.redraw();
   }

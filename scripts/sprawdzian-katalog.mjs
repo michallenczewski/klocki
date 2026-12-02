@@ -101,7 +101,8 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   ok(w3.pominiete === 1 && m3.elementy.length === 1, 'nieznany typ (także z prototypu) pominięty, reszta wczytana');
   ok(m3.uklad().get(2).ostrzezenia.length > 0, 'element przypięty sam do siebie dostaje ostrzeżenie'); }
 { const m4 = new Model(kat), a = m4.dodaj('kadlub'); m4.dodaj('kadlub', m4.miejsca('kadlub').find(x => x.z.id === 'gora:4:2'));
-  ok(m4.miejsca('kadlub').every(x => x.el.id !== a.id), 'otwory pod drugim kadłubem nie są wolne');
+  ok(m4.miejsca('kadlub').every(x => x.el.id !== a.id || x.z.grupa !== 'gora'), 'otwory pod drugim kadłubem nie są wolne');
+  ok(m4.miejsca('kadlub').some(x => x.el.id === a.id && x.z.grupa === 'bok' && x.strona === -1), 'część na kołkach można przypiąć też do boku (koniec otworu przelotowego)');
   const kk = m4.dodaj('kolo', m4.miejsca('kolo').find(x => x.el.id === a.id && x.z.id === 'bok:9'));
   m4.ustawParametr(a, 'dl', 4);
   ok(m4.uklad().get(kk.id).ostrzezenia.length > 0, 'ostrzeżenie osi widać na kole'); }
@@ -132,6 +133,38 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   ok(m5.el(kk.para).lustro === true, 'lewe koło jest odbiciem (felgą na zewnątrz)');
   const t5 = JSON.stringify(m5.doPliku()), m6 = new Model(kat); m6.zPliku(JSON.parse(t5)); ok(JSON.stringify(m6.doPliku()) === t5, 'zapis i odczyt modelu z wieloma częściami');
   ok([...m5.uklad().values()].every(u => u.ostrzezenia.length === 0), 'bez ostrzeżeń'); }
+
+/* --- osie, części na osiach, belki na kołkach --- */
+{ const m7 = new Model(kat), h = m7.dodaj('kadlub'), mj = (typ, f, par) => m7.miejsca(typ, null, par).find(f), sr = e => punkt(m7.uklad().get(e.id).m, [0, 0, 0]);
+  const o1 = m7.dodaj('os', mj('os', x => x.z.id === 'bok:6')), o2 = m7.dodaj('os', mj('os', x => x.z.id === 'bok:8'));
+  ok(o1.parametry.dlugosc === 8 && blisko(sr(o1), [30, 0, 10]), 'oś w otworze kadłuba 6: długość 8 (po module z każdej strony), w środku otworu');
+  ok(!m7.miejsca('os').some(x => x.z.id === 'bok:6'), 'otwór z osią nie przyjmie drugiej osi');
+  const wolne = m7.wolneNaOsi(o1, 1);
+  ok(JSON.stringify(wolne) === '[-7,7]', 'na osi 8 w kadłubie 6 jest miejsce na część 1-modułową tuż przy bokach: ' + wolne);
+  const g1 = m7.dodaj('zebatka', mj('zebatka', x => x.el === o1 && x.z.k === 7), { zeby: 8 }), g2 = m7.dodaj('zebatka', mj('zebatka', x => x.el === o2 && x.z.k === 7));
+  ok(blisko(sr(g1), [30, 70, 10]) && blisko(sr(g2), [70, 70, 10]), 'zębatki na osiach obok boku kadłuba: ' + sr(g1) + ' / ' + sr(g2));
+  ok(Math.hypot(...sr(g1).map((v, i) => v - sr(g2)[i])) === 40, 'zębatki 8 i 24 w otworach co 2 moduły: rozstaw 16 mm = (8 + 24)/2');
+  ok(!m7.wolneNaOsi(o1, 1).includes(7), 'zajęte miejsce na osi znika');
+  const kr = m7.dodaj('korba', mj('korba', x => x.el === o1 && x.z.k === -7));
+  ok(kr.lustro === true && blisko(sr(kr), [30, -70, 10]), 'korba po drugiej stronie, odwrócona na zewnątrz');
+  ok(m7.lustro(kr) === false, 'lustro korby: po drugiej stronie osi siedzi zębatka');
+  m7.ustawParametr(o1, 'dlugosc', 6);
+  ok(m7.uklad().get(g1.id).ostrzezenia.length > 0, 'skrócona oś: część, która się nie mieści, dostaje ostrzeżenie');
+  m7.ustawParametr(o1, 'dlugosc', 12);
+  ok(blisko(sr(g1), [30, 70, 10]) && m7.uklad().get(g1.id).ostrzezenia.length === 0, 'dłuższa oś: części zostają na miejscu');
+  const b = m7.dodaj('belka', mj('belka', x => x.z.id === 'bok:0' && x.strona === -1));
+  const pb = punkt(m7.uklad().get(b.id).m, [-60, 0, 0]);
+  ok(blisko(pb, [-90, -70, 10]), 'belka przypięta pierwszym otworem do boku kadłuba, tuż przy nim: ' + pb);
+  const kb = m7.elementy.filter(e => e.nalezy === b.id);
+  ok(kb.length === 2 && kb.every(k => k.strona === -1), 'belka wzdłuż kadłuba: dwa kołki (pierwszy i najdalszy trafiony otwór): ' + kb.length);
+  ok(!m7.miejsca('belka').some(x => x.el === h && x.z.id === 'bok:0' && x.strona === -1), 'koniec otworu z kołkiem jest zajęty');
+  ok(m7.miejsca('os').some(x => x.el === b), 'oś można włożyć też w otwór belki');
+  ok(!mj('kolo', x => x.el === o2 && x.z.k < 0, { szer: 2 }), 'na osi 8 nie ma miejsca na koło szerokie na 2 moduły');
+  m7.ustawParametr(o2, 'dlugosc', 10);
+  const k1 = m7.dodaj('kolo', mj('kolo', x => x.el === o2 && x.z.k < 0, { szer: 2 }));
+  ok(k1.rodzic === o2.id && k1.lustro === true && k1.para == null, 'pojedyncze koło na istniejącej osi');
+  m7.usun(k1.id); ok(m7.el(o2.id), 'oś włożona osobno zostaje po zdjęciu koła');
+  const t7 = JSON.stringify(m7.doPliku()), m8 = new Model(kat); m8.zPliku(JSON.parse(t7)); ok(JSON.stringify(m8.doPliku()) === t7, 'zapis i odczyt modelu z osiami i belką (strona, auto)'); }
 
 /* --- druk: pozycja do druku, układanie na płytach, pliki --- */
 { const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));

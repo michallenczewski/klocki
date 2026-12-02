@@ -1,0 +1,21 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "zebatka", "nazwa": "Zębatka", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 7 }], ["path", { "d": "M14 4v3M14 21v3M4 14h3M21 14h3M7 7l2 2M19 19l2 2M21 7l-2 2M9 19l-2 2" }], ["circle", { "cx": 14, "cy": 14, "r": 2 }]],
+  "parametry": [
+    { "id": "zeby", "nazwa": "Zęby", "typ": "liczba", "min": 8, "max": 40, "wartosci": [8, 16, 24, 40], "domyslnie": 24 }
+  ],
+  "zmienne": { "Rp": "zeby*1.25", "W": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rp - 3", "h": "W", "segmenty": 48 },
+    { "ksztalt": "powtorz", "os": "y", "ile": "zeby", "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": [0, 0, "Rp - 0.6"], "rozmiar": [3.6, "W", 8] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "zebatka": "zeby",
+  "druk": { "gora": [0, 1, 0] }
+}

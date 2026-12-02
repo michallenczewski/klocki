@@ -31,5 +31,6 @@
     { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W + 2", "p": [0, 0, 0], "n": [0, 1, 0] }
   ],
   "mocowanie": [["piasta"]],
+  "naOsi": "szer",
   "druk": { "gora": [0, 1, 0] }
 }
