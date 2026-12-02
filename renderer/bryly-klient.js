@@ -12,7 +12,7 @@ export class Bryly {
     try {
       this.watek = new Worker(new URL('./bryly-watek.js', import.meta.url), { type: 'module' });
       this.watek.onmessage = e => this.odbierz(e.data);
-      this.watek.onerror = () => { this.padl = true; for (const c of this.czeka.values()) c.koniec(null); this.czeka.clear(); };
+      this.watek.onerror = () => { this.padl = true; try { this.watek.terminate(); } catch (e) {} this.watek = null; for (const c of this.czeka.values()) { this.wyniki.set(c.klucz, false); c.koniec(null); } this.czeka.clear(); if (this.onGotowe) this.onGotowe(null, 'wątek brył się nie uruchomił'); };
     } catch (e) { this.padl = true; }
   }
   klucz(typ, par) { return typ + JSON.stringify(par) + JSON.stringify(this.dopasowanie); }

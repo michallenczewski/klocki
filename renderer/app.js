@@ -213,11 +213,15 @@ function glowny() {
 }
 $('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'krec') krecSam(!sam); else losujModel(); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
-function losujModel(ziarno) {
+// Otwarty plik jest od losowego pojazdu odpinany (po pytaniu o niezapisane zmiany), żeby „Zapisz” go nie nadpisało.
+const losujModel = ziarno => kolej(async () => {
+  if (plik && !(await pytaj())) return false;
   ustawReke(null);
   zmien(() => { model.zPliku(losuj(kat, ziarno)); zaz = null; });
+  if (plik) { plik = null; nazwaWlasna = null; zapisany = false; tytul(); sesja(); api.fileCurrent(null); }
   if (viewer) { viewer.moved = false; pokaz(); }
-}
+  return true;
+});
 let tryb0 = 'buduj';
 function ustawTryb(m) {
   if (m === tryb || !viewer) return;
@@ -253,7 +257,8 @@ function licznik() {
 function tytul() {
   const n = nazwaModelu();
   $('#nazwa').textContent = n; document.title = n + ' — Klocki';
-  $('#stan').textContent = !model.elementy.length && !plik ? '' : _t(zapisany ? 'zapisany' : 'niezapisany');
+  // model bez pliku (nowy, gotowy, wylosowany) nie udaje zapisanego
+  $('#stan').textContent = !model.elementy.length && !plik ? '' : zapisany ? (plik ? _t('zapisany') : '') : _t('niezapisany');
 }
 // wszystko, przed czym program ostrzega przy tej części: zgubione miejsce, kolizja, rozmiar stołu, zablokowane zębatki
 const ostrzezenia = el => [...model.uklad().get(el.id).ostrzezenia, ...(model.uwagi().get(el.id) || []), ...(mech.konflikty.some(k => k.ids.includes(el.id)) ? ['Ta zębatka blokuje się z inną albo w nią wchodzi.'] : [])];
@@ -386,13 +391,22 @@ async function pytaj() {
 }
 function wczytaj(text, p) {
   let d; try { d = JSON.parse(text); } catch (e) { toast(_t('To nie jest model Klocków')); return false; }
+  // przepisy części od Claude'a, które model niesie ze sobą: sprawdzane jak każdy obcy przepis i dokładane na półkę
+  let nowe = 0;
+  for (const c of d && Array.isArray(d.czesci) ? d.czesci.slice(0, 50) : []) {
+    const s = sprawdzPrzepis(kat, c); if (!s.czesc || Object.hasOwn(kat.czesci, s.czesc.id)) continue;
+    kat.czesci[s.czesc.id] = s.czesc; nowe++; api.partSave(s.czesc);
+  }
+  if (nowe) polka();
   const m2 = new Model(kat); let w;
-  try { w = m2.zPliku(d); } catch (e) { toast(_t(/nowszej/.test(e.message) ? 'Ten model jest z nowszej wersji programu' : 'To nie jest model Klocków')); return false; }
+  try { w = m2.zPliku(d); m2.uklad(); m2.uwagi(); new Mechanika(m2).przelicz(); }   // próba na kopii: uszkodzony plik nie rusza otwartego modelu
+  catch (e) { toast(_t(/nowszej/.test(e.message) ? 'Ten model jest z nowszej wersji programu' : 'To nie jest model Klocków')); return false; }
   model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = [];
   plik = p; zapisany = true; nazwaWlasna = null;
   if (viewer) viewer.moved = false;
-  if (w.pominiete) toast(_t('Pominięto nieznane części') + ': ' + w.pominiete);
-  odswiez(); sesja(); if (p) api.fileCurrent(p.path);
+  // model wczytany bez części, których ten komputer nie zna, nie zostaje podpięty do pliku — zapis nie zgubi ich po cichu
+  if (w.pominiete) { toast(_t('Pominięto nieznane części') + ': ' + w.pominiete + '. ' + _t('Plik zostaje nietknięty — zapisz model pod nową nazwą.')); if (p) { nazwaWlasna = p.name.replace(/\.klocki$/i, ''); plik = null; zapisany = false; } }
+  odswiez(); sesja(); if (plik) api.fileCurrent(plik.path);
   return true;
 }
 const otworz = () => kolej(async () => {
@@ -688,7 +702,8 @@ async function start() {
     plik = s.plik && s.plik.path && (await api.allowRecent(s.plik.path)) ? s.plik : null;
     zapisany = !!(s.zapisany && plik);
   }
-  odswiez();
+  // gdyby zapamiętanego modelu nie dało się pokazać, program startuje pusty, zamiast stanąć
+  try { odswiez(); } catch (e) { errors.push('start: ' + e.message); model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; zapisany = true; odswiez(); }
   return r.open;
 }
 const naStart = await kolej(start);

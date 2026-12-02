@@ -156,7 +156,6 @@ export class Viewer {
   }
   zapamietaj(klucz, out) {
     for (const x of out) { x.geo.computeBoundingBox(); if (x.krawedzie) x.lin = new THREE.EdgesGeometry(x.geo, 25); }
-    if (this.geo.size > 200) { for (const v of this.geo.values()) for (const x of v) { x.geo.dispose(); if (x.lin) x.lin.dispose(); } this.geo.clear(); }
     this.geo.set(klucz, out); return out;
   }
 
@@ -170,6 +169,8 @@ export class Viewer {
     }
     for (const s of this.siatki) this.content.remove(s);
     this.siatki = [];
+    // pamięć kształtów czyścimy tylko między rysowaniami, gdy żadna siatka z niej nie korzysta
+    if (this.geo.size > 200) { for (const v of this.geo.values()) for (const x of v) { x.geo.dispose(); if (x.lin) x.lin.dispose(); } this.geo.clear(); }
     const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = opcje.wybrane || new Set(z ? [z.id, z.para] : []), zle = opcje.zle;
     for (const el of model.elementy) {
       const g = new THREE.Group(), u1 = u.get(el.id), stan = wyb.has(el.id) ? 'zaznaczony' : u1.ostrzezenia.length || (zle && zle.has(el.id)) ? 'ostrzezenie' : 'zwykly';

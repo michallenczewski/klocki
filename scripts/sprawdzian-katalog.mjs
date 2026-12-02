@@ -127,7 +127,6 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   ok(m5.lustro(ant) === false, 'lustro drugi raz: miejsce po drugiej stronie jest zajęte');
   m5.ustawParametr(ant, 'wys', 8); ok(ant2.parametry.wys === 8, 'para z lustra zmienia się razem');
   const sm = m5.dodaj('smiglo', gdzie('gora:6:2'));
-  ok(m5.lustro(sm) === false || m5.lustro(sm) === null || true, 'lustro śmigła nie psuje modelu');
   const ile = m5.elementy.length;
   ok(m5.przenies(kab, gdzie('gora:5:3')) && blisko(srodek(kab), [20, 10, 40]) && m5.el(wz.rodzic) === kab && blisko(srodek(wz).slice(2), [80]), 'przeniesiona kabina zabiera wieżyczkę: ' + srodek(kab));
   ok(m5.elementy.length === ile, 'przenoszenie nie gubi ani nie mnoży kołków');
@@ -280,6 +279,51 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   const kolizja = JSON.parse(JSON.stringify(plan)); kolizja.kroki[1].parametry.srednica = 96; kolizja.kroki[2].parametry.srednica = 96; kolizja.kroki[2].zaczep = 'bok:3';
   ok(wykonaj(kat2, kolizja).bledy.some(t => /wchodzą w siebie/.test(t)), 'plan z kolizją wraca do poprawki');
   ok(systemCzesci(kat).length > 3000 && systemModelu(kat).includes('zebatka') && !/Date|\d{4}-\d\d-\d\d/.test(systemCzesci(kat)), 'opis formatu jest stały (bez dat), więc nadaje się do pamięci podręcznej zapytań'); }
+
+/* --- przypadki z recenzji 3.12.2026 (noc) --- */
+{ const sk = kat.czesci.skrzydla.parametry.find(p => p.id === 'rozp');
+  ok([5, 7, 11, 23, 25].every(v => K.popraw(sk, v) === v) && K.popraw(sk, 6.2) === 7 && K.popraw(sk, 99) === 25 && K.popraw(sk, null) === 11, 'krok parametru liczy się od najmniejszej wartości (5, 7, 9…), a nie od zera');
+  ok(K.domyslne(kat.czesci.skrzydla).rozp === 11 && K.kontekst(kat, kat.czesci.skrzydla, { rozp: 11 }).rozp === 11, 'skrzydła z półki mają 11 modułów, jak pokazuje suwak');
+  const wz = JSON.parse(JSON.stringify(kat.czesci.antena));
+  ok(K.sprawdzPrzepis(kat, { ...wz, id: 'os' }).bledy.length > 0 && K.sprawdzPrzepis(kat, { ...wz, id: 'kolek-tarcie' }).bledy.length > 0, 'część nie może nazywać się jak łącznik programu');
+  const mX = new Model({ ...kat, czesci: { ...kat.czesci, os: { ...wz, id: 'os', pochodzenie: 'claude' } } }); const hX = mX.dodaj('kadlub'), kX = mX.dodaj('kolo', mX.miejsca('kolo')[0]);
+  ok(mX.el(kX.rodzic).parametry.dlugosc === 10 && mX.uklad().get(kX.id).ostrzezenia.length === 0, 'nawet gdyby taka część trafiła do katalogu, oś LEGO zostaje osią');
+  const dziura = JSON.parse(JSON.stringify(wz)); dziura.bryla[1].r = '5 + 1/abs(wys - 5) * 0'; dziura.bryla[1].h = "wys == 6 ? 'x' : wys*M";
+  ok(K.sprawdzPrzepis(kat, dziura).bledy.length > 0, 'sprawdzian przepisu próbuje każdej wartości suwaka, nie tylko skrajnych');
+  ok(K.sprawdzPrzepis(kat, { ...wz, naOsi: 'nieznana' }).bledy.length > 0, '„naOsi” jest liczone na próbę');
+  ok(K.sprawdzPrzepis(kat, { ...wz, zmienne: { a: "'x' + 'x'" } }).bledy.length > 0, 'napisów nie da się sklejać w wyrażeniach');
+  { const c = JSON.parse(JSON.stringify(wz)); c.bryla.push({ ksztalt: 'powtorz', os: 'z', ile: 256, elementy: Array.from({ length: 30 }, () => ({ ksztalt: 'kula', r: 5 })) }); ok(K.sprawdzPrzepis(kat, c).bledy.length > 0, 'granica 1024 brył liczy bryły, nie powtórzenia'); }
+  // część, której przepis wykłada się przy jakiejś wartości, nie wykłada modelu
+  const zla = JSON.parse(JSON.stringify(wz)); zla.id = 'zla'; zla.bryla[1].h = "wys == 4 ? nieznana : wys*M";
+  const mZ = new Model({ ...kat, czesci: { ...kat.czesci, zla } }), hZ = mZ.dodaj('kadlub'), eZ = mZ.dodaj('zla', mZ.miejsca('zla')[0]);
+  mZ.ustawParametr(eZ, 'wys', 4); let rzucil2 = false; try { mZ.uklad(); mZ.uwagi(); mZ.miejsca('antena'); new Mechanika(mZ).przelicz(); } catch (e) { rzucil2 = true; }
+  ok(!rzucil2 && mZ.uklad().get(eZ.id).ostrzezenia.some(t => /nie da się policzyć/.test(t)), 'zepsuty przepis daje ostrzeżenie zamiast wyjątku');
+  // kołki: nie do otworu z osią, od nowa po zmianie wymiarów
+  const mB = new Model(kat), hB = mB.dodaj('kadlub'), mjB = (typ, f, par) => mB.miejsca(typ, null, par).find(f);
+  mB.dodaj('os', mjB('os', x => x.z.id === 'bok:2')); const bel = mB.dodaj('belka', mjB('belka', x => x.z.id === 'bok:0' && x.strona === -1), { dl: 3 });
+  const kB = () => mB.elementy.filter(e => e.nalezy === bel.id).map(e => e.zaczepRodzica).sort().join(',');
+  ok(kB() === 'bok:0,bok:1', 'drugi kołek belki omija otwór, w którym siedzi oś (bok:2), i trafia w bok:1: ' + kB());
+  mB.ustawParametr(bel, 'dl', 9); ok(kB() === 'bok:0,bok:8', 'dłuższa belka dostaje kołek w najdalszym trafionym otworze: ' + kB());
+  mB.ustawParametr(bel, 'dl', 2); ok(kB() === 'bok:0,bok:1', 'po skróceniu belki nie zostaje wiszący kołek: ' + kB());
+  // przeniesione koła: pusta oś (dodana z kołami) znika
+  const mK = new Model(kat), hK = mK.dodaj('kadlub'), k1 = mK.dodaj('kolo', mK.miejsca('kolo')[0], { szer: 1 }), osK = mK.el(k1.rodzic), o2 = mK.dodaj('os', mK.miejsca('os')[3], { dlugosc: 12 });
+  for (const k of [k1, mK.el(k1.para)]) mK.przenies(k, mK.miejsca('kolo', mK.galaz(k.id), mK.parametry(k), true).find(x => x.el === o2));
+  ok(!mK.el(osK.id) && mK.el(k1.id).rodzic === o2.id, 'oś dodana z kołami znika, gdy oba koła przeniesie się na inną oś');
+  // lustro kadłuba na kadłubie nie udaje odbicia
+  const mL = new Model(kat), hL = mL.dodaj('kadlub', null, { dl: 12, sz: 8 }), h2 = mL.dodaj('kadlub', mL.miejsca('kadlub').find(x => x.z.id === 'gora:2:1'), { dl: 4, sz: 4 }), ileL = mL.elementy.length;
+  ok(mL.lustro(h2) === false && mL.elementy.length === ileL, 'część, której mocowanie nie leży na środku, nie daje się odbić (i nic po próbie nie zostaje)');
+  // plan Claude'a: wymiary spoza zakresu są poprawiane
+  const wP = wykonaj(kat, { kroki: [{ id: 'k', typ: 'kadlub' }, { id: 'a', typ: 'kolo', na: 'k', zaczep: 'bok:1', parametry: { szer: 9, srednica: 33 } }] });
+  ok(wP.model.elementy.find(e => e.typ === 'kolo').parametry.szer === 4 && wP.model.elementy.find(e => e.typ === 'kolo').parametry.srednica === 32, 'plan z wymiarami spoza zakresu dostaje najbliższe dozwolone');
+  // uszkodzony plik z pętlą rodziców nie zawiesza mechaniki
+  const mP = new Model(kat); mP.zPliku({ format: 'klocki', wersja: 1, elementy: [{ id: 2, typ: 'os', parametry: { dlugosc: 6 }, rodzic: 3, zaczep: 'poz:0', zaczepRodzica: 'piasta' }, { id: 3, typ: 'zebatka', parametry: {}, rodzic: 2, zaczep: 'piasta', zaczepRodzica: 'poz:3' }] });
+  let rzucil3 = false; try { new Mechanika(mP).przelicz(); mP.uwagi(); } catch (e) { rzucil3 = true; } ok(!rzucil3, 'pętla rodziców w pliku nie wykłada mechaniki');
+  // model z częścią od Claude'a niesie jej przepis; bez przepisu kołki nie zostają sierotami
+  const rog2 = K.sprawdzPrzepis(kat, { ...wz, id: 'moja-antena' }).czesc, katC = { ...kat, czesci: { ...kat.czesci, 'moja-antena': rog2 } };
+  const mC = new Model(katC), hC = mC.dodaj('kadlub'); mC.dodaj('moja-antena', mC.miejsca('moja-antena')[0]); const plikC = mC.doPliku();
+  ok(Array.isArray(plikC.czesci) && plikC.czesci[0].id === 'moja-antena' && !new Model(kat).doPliku().czesci, 'plik modelu zawiera przepisy użytych części od Claude\'a (i tylko wtedy)');
+  const mD = new Model(kat), wD = mD.zPliku(JSON.parse(JSON.stringify(plikC)));
+  ok(wD.pominiete === 3 && mD.elementy.length === 1, 'bez przepisu część jest pomijana razem ze swoimi kołkami: ' + wD.pominiete); }
 
 /* --- druk: pozycja do druku, układanie na płytach, pliki --- */
 { const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));

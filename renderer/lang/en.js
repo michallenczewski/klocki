@@ -111,4 +111,7 @@ window.KLOCKI_EN = {
   'Za dużo zapytań albo wyczerpany limit konta. Spróbuj później.': 'Too many requests or the account limit is used up. Try again later.', 'Brak połączenia z internetem.': 'No internet connection.',
   'Claude odmówił odpowiedzi na ten opis. Opisz część inaczej.': 'Claude declined this description. Describe the part differently.', 'Odpowiedź wyszła za długa. Opisz prostszą część.': 'The answer came out too long. Describe a simpler part.',
   'Zapytanie zostało odrzucone.': 'The request was rejected.', 'Usługa Claude chwilowo nie odpowiada. Spróbuj później.': 'The Claude service is not responding right now. Try again later.',
+  // po recenzji
+  'Plik zostaje nietknięty — zapisz model pod nową nazwą.': 'The file is left untouched — save the model under a new name.',
+  'Tej części nie da się policzyć przy tych wymiarach — zmień je.': 'This part cannot be built at these sizes — change them.',
 };

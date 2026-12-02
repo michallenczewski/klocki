@@ -55,20 +55,23 @@ część nasadzana na oś), `mozeSam` (może zaczynać model), `kolkiWszedzie` (
 
 Wyrażenia liczy własny kalkulator (bez `eval`): liczby, napisy w apostrofach, nazwy z kontekstu (tylko własne, bez
 prototypu), + − * / %, porównania, && ||, ?:, funkcje min max floor ceil round abs sqrt sin cos, `pi`. Granice: `powtorz`
-do 256 razy (razem do 1024 brył), do 200 zaczepów na oś zakresu, walec 8–128 segmentów.
+do 256 razy, razem najwyżej 1024 bryły, do 200 zaczepów na oś zakresu, walec 8–128 segmentów; dodawać i odejmować
+można tylko liczby. Krok parametru liczy się od `min`.
 
 **Sprawdzian przepisu** (`sprawdzPrzepis`): przepis z zewnątrz (Claude, plik własnej części) jest obcymi danymi. Program
-bierze z niego tylko znane pola o znanych kształtach, liczy go przy wartościach domyślnych, skrajnych i każdej opcji list
+bierze z niego tylko znane pola o znanych kształtach, liczy go przy wartościach domyślnych, skrajnych, każdej opcji list
+i każdej wartości każdego suwaka
 (bryła niepusta, wymiary dodatnie, zaczepy w rastrze, mocowanie istnieje, rozmiar do 250 mm) i oddaje oczyszczoną kopię
 albo listę błędów zwykłymi słowami. Wbudowane części też go przechodzą (sprawdzian).
 
 Części na start: kadłub, koło, kabina, wieżyczka, skrzydła, antena, śmigło, chwytak, płetwa, korba (drukowane) oraz belka
-i zębatka (LEGO z pudła). Oś i kołki opisuje program (`LACZNIKI` w `model.js`), nie przepis.
+i zębatka (LEGO z pudła). Oś i kołki opisuje program (`LACZNIKI` w `model.js`), nie przepis; ich nazw część z katalogu
+mieć nie może. Przepis, którego przy jakichś wymiarach nie da się policzyć, nie wykłada modelu: część dostaje ostrzeżenie.
 
 ## Model i plik `.klocki`
 
 ```
-{ format: 'klocki', wersja: 1, polaczenia: [],
+{ format: 'klocki', wersja: 1, polaczenia: [], czesci?: [przepisy użytych części od Claude'a],
   elementy: [{ id, typ, parametry, rodzic, zaczep, zaczepRodzica, obrot, lustro, kat, strona?, para?, nalezy?, auto? }] }
 ```
 
@@ -81,10 +84,12 @@ i zębatka (LEGO z pudła). Oś i kołki opisuje program (`LACZNIKI` w `model.js
   odległość od środka osi w połówkach modułu (zmiana długości osi nie przesuwa części). Wolne miejsca (`wolneNaOsi`):
   boki części na granicach modułów licząc od boku rodzica, bez nachodzenia na inne części i na otwór, w którym oś siedzi.
   `lustro` przy części na osi znaczy „nasadzona drugą stroną” (lewe koło felgą na zewnątrz).
-- **Koła**: klik w otwór boku daje parę kół na osi dobranej na wymiar (`auto`: znika, gdy zdejmie się z niej wszystko);
+- **Koła**: klik w otwór boku daje parę kół na osi dobranej na wymiar (`auto`: znika, gdy usunie się albo przeniesie
+  z niej wszystko);
   klik w miejsce na istniejącej osi — jedno koło. `para` łączy dwie części: parametry zmieniają się razem.
 - **Kołki** wiszą na styku rodzica i należą (`nalezy`) do części, którą trzymają; powstają od nowa przy przypięciu,
-  obrocie i przeniesieniu (pierwszy otwór mocowania i najdalszy trafiony).
+  obrocie, przeniesieniu i zmianie wymiarów (pierwszy otwór mocowania i najdalszy trafiony; nie w otwór z osią ani cudzym
+  kołkiem). Lustro działa tylko dla części, które po drugiej stronie stają jak w lustrze (mocowanie na środku).
 - **Wolne miejsca** (`miejsca`): gniazda niezajęte i niezasłonięte bryłą innej części (pudełka prostych brył).
 - **Uwagi** (`uwagi`): kolizje z pudełek prostych brył (walec wzdłuż osi świata liczony jako koło; rodzic z dzieckiem
   i zębatki między sobą nie są kolizją) oraz część za duża na stół. **Ostrzeżenia** (`uklad`): zgubione miejsce, oś za
@@ -149,7 +154,9 @@ Claude oddaje wyłącznie dane w bloku JSON: **przepis części** albo **plan bu
 części, w tym miejscu”). Program sprawdza je (sprawdzian przepisu, prawdziwa bryła w jednym kawałku; plan — te same
 miejsca i kolizje co w oknie) i odsyła błędy zwykłymi słowami do poprawki, najwyżej trzy próby. Część trafia na półkę
 dopiero po decyzji człowieka; leży w `czesci/<id>.json` w danych programu i przy starcie przechodzi sprawdzian od nowa.
-Model z częścią, której nie ma na tym komputerze, wczytuje się bez niej (komunikat o pominiętych częściach).
+Plik modelu niesie przepisy użytych części od Claude'a (`czesci`), więc otwiera się na każdym komputerze; przepisy z pliku
+przechodzą sprawdzian i trafiają na półkę. Gdy mimo to jakiejś części nie da się wczytać, model otwiera się bez niej jako
+niezapisany i odpięty od pliku. „Losuj” też odpina otwarty plik (po pytaniu o zapis).
 Prawdziwego zapytania jeszcze nikt nie wysłał — rozmowę sprawdzają sprawdziany na udawanych odpowiedziach.
 
 ## Ikona, aktualizacje

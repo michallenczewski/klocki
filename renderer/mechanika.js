@@ -21,13 +21,14 @@ export class Mechanika {
   przelicz() {
     const m = this.model, u = m.uklad();
     this.wirniki = new Map(); this.zazebienia = []; this.konflikty = [];
-    const sztywne = id => {   // wszystko, co kręci się razem z elementem: części na krzyżu i to, co na nich siedzi
+    const sztywne = (id, byly = new Set()) => {   // wszystko, co kręci się razem z elementem: części na krzyżu i to, co na nich siedzi
+      if (byly.has(id)) return []; byly.add(id);   // uszkodzony plik może mieć pętlę rodziców
       const out = [id];
       for (const d of m.dzieci(id)) {
         const r = m.el(id), pz = m.zaczep(r, d.zaczepRodzica), cz = m.zaczep(d, d.zaczep), pr = pz && cz && K.para(m.kat, cz.typ, pz.typ);
         if (r.typ === 'os' && pr && pr.swoboda !== 'sztywno') continue;   // luźna część na osi (np. belka) nie kręci się z osią
         if (m.czesc(d).lacznik && d.typ !== 'os' && d.nalezy != null) continue;   // kołki należą do części, które trzymają
-        out.push(...sztywne(d.id));
+        out.push(...sztywne(d.id, byly));
       }
       for (const k of m.elementy) if (k.nalezy === id && m.czesc(k).lacznik && k.typ !== 'os') out.push(k.id);
       return out;

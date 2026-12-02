@@ -38,6 +38,8 @@ export function wykonaj(kat, plan) {
   });
   // kolizje i zgubione miejsca: wracają jako błędy do poprawki (program sam by tylko ostrzegł)
   const nazwij = id => { const e = m.el(id), k = [...znane].find(([, v]) => v === e); return (k ? '„' + k[0] + '” ' : '') + '(' + e.typ + ')'; };
+  const zgub = [...m.uklad()].filter(([id, u]) => u.ostrzezenia.length && !m.czesc(m.el(id)).lacznik).map(([id, u]) => nazwij(id) + ': ' + u.ostrzezenia.join(' '));
+  if (zgub.length) bledy.push('Części źle przypięte: ' + [...new Set(zgub)].slice(0, 8).join('; ') + '.');
   const koliz = [...m.uwagi()].filter(([id, t]) => t.length && !m.czesc(m.el(id)).lacznik).map(([id, t]) => nazwij(id) + ': ' + t.join(' '));
   if (koliz.length) bledy.push('Części wchodzą w siebie albo są za duże: ' + koliz.slice(0, 12).join('; ') + '. Przesuń je, zmniejsz albo usuń.');
   return { model: m, nazwa: plan && typeof plan.nazwa === 'string' ? plan.nazwa.slice(0, 40) : '', bledy, uwagi };
