@@ -1,0 +1,28 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "kabina", "nazwa": "Kabina", "pochodzenie": "wbudowana", "rola": "nadbudowa",
+  "ikona": [["rect", { "x": 6, "y": 8, "width": 16, "height": 13, "rx": 2 }], ["rect", { "x": 14, "y": 11, "width": 5, "height": 5, "rx": 1 }]],
+  "parametry": [
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "kostka", "nazwa": "Kostka" }, { "id": "kopula", "nazwa": "Kopuła" }, { "id": "wieza", "nazwa": "Wieża" }], "domyslnie": "kostka" },
+    { "id": "rozmiar", "nazwa": "Rozmiar", "typ": "moduly", "min": 2, "max": 6, "krok": 2, "domyslnie": 4 },
+    { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 1, "max": 4, "domyslnie": 2 }
+  ],
+  "zmienne": { "L": "rozmiar*M - LUZ", "S": "(rozmiar + 1)*M - LUZ", "H": "wys*M", "Rk": "rozmiar*M/2 - 1" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'kostka'", "srodek": [0, 0, "H/2"], "rozmiar": ["L", "S", "H - LUZ"] },
+    { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'kostka'", "srodek": ["L/2", 0, "H*0.58"], "rozmiar": [4, "S*0.62", "H*0.4"], "rola": "otwor" },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'kopula'", "os": "z", "srodek": [0, 0, "H/4 + 0.5"], "r": "Rk", "h": "H/2 - 1" },
+    { "ksztalt": "kula", "gdy": "ksztalt == 'kopula'", "srodek": [0, 0, "H/2"], "r": "Rk" },
+    { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'kopula'", "srodek": [0, 0, "-2*Rk"], "rozmiar": ["4*Rk", "4*Rk", "4*Rk + 2"], "rola": "otwor" },
+    { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'wieza'", "srodek": [0, 0, "H/4 + 0.5"], "rozmiar": ["L", "S", "H/2 - 1"] },
+    { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'wieza'", "srodek": [0, 0, "H*0.75 - 0.5"], "rozmiar": ["L - M", "S - M", "H/2 - 1"] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] },
+    { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "gdy": "ksztalt == 'kostka'", "i": [0, "rozmiar - 1"], "j": [0, "rozmiar"],
+      "p": ["(i + 0.5)*M - rozmiar*M/2", "(j + 0.5)*M - (rozmiar + 1)*M/2", "H"], "n": [0, 0, 1] },
+    { "grupa": "dach", "typ": "okragly", "rola": "gniazdo", "gdy": "ksztalt == 'wieza'", "i": [0, "rozmiar - 2"], "j": [0, "rozmiar - 1"],
+      "p": ["(i + 0.5)*M - (rozmiar - 1)*M/2", "(j + 0.5)*M - rozmiar*M/2", "H"], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["spod", 0], ["spod", 1]],
+  "druk": { "gora": [0, 0, 1] }
+}

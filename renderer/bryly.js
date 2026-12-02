@@ -16,8 +16,10 @@ function prosta(w, b, zwolnij, idy) {
   let s;
   if (b.ksztalt === 'prostopadloscian') s = z(Manifold.cube(b.rozmiar, true));
   else if (b.ksztalt === 'walec') {
-    s = z(Manifold.cylinder(b.h, b.r, b.r, b.segmenty, true));
-    if (b.os === 'y') s = z(s.rotate([90, 0, 0])); else if (b.os === 'x') s = z(s.rotate([0, 90, 0]));
+    s = z(Manifold.cylinder(b.h, b.r, b.r2 === undefined ? b.r : b.r2, b.segmenty, true));   // r przy początku osi, r2 przy końcu
+    if (b.os === 'y') s = z(s.rotate([-90, 0, 0])); else if (b.os === 'x') s = z(s.rotate([0, 90, 0]));
+  } else if (b.ksztalt === 'kula') {
+    s = z(Manifold.sphere(b.r, b.segmenty));
   } else if (b.ksztalt === 'profil') {
     let p = b.punkty.map(q => [q[0], q[1]]), pole = 0;
     for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length]; pole += a[0] * c[1] - c[0] * a[1]; }

@@ -1,0 +1,19 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "pletwa", "nazwa": "Płetwa", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M5 22h18L9 6c-1 6-2 11-4 16z" }]],
+  "parametry": [
+    { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 1, "max": 6, "domyslnie": 3 },
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 2, "max": 8, "krok": 2, "domyslnie": 4 }
+  ],
+  "zmienne": { "L": "dl*M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["L", "M - LUZ", "M - LUZ"] },
+    { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": 8,
+      "punkty": [["-L/2", "M - 2"], ["L/2", "M - 2"], ["-L/2 + M/2", "M - 1 + wys*M"], ["-L/2", "M - 1 + wys*M"]] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] }
+  ],
+  "mocowanie": [["spod", 0], ["spod", 1]],
+  "druk": { "gora": [0, 0, 1] }
+}

@@ -11,6 +11,7 @@ const M = 20;
 const LACZNIKI = {
   os: { id: 'os', nazwa: 'Oś', lacznik: true, parametry: [{ id: 'dlugosc', nazwa: 'Długość', typ: 'moduly', min: 2, max: 32, domyslnie: 4 }] },
   'kolek-tarcie': { id: 'kolek-tarcie', nazwa: 'Kołek z tarciem', lacznik: true, parametry: [] },
+  'kolek-bez-tarcia': { id: 'kolek-bez-tarcia', nazwa: 'Kołek bez tarcia', lacznik: true, parametry: [] },
 };
 function zaczepyLacznika(typ, par) {
   if (typ === 'os') {
@@ -40,12 +41,14 @@ export class Model {
   mocowanie(el) { const c = this.czesc(el); return c.lacznik ? [el.typ === 'os' ? 'poz:' + this.parametry(el).dlugosc : 'srodek'] : K.mocowanie(this.kat, c, this.parametry(el)); }
   bryla(el) { const c = this.czesc(el); return c.lacznik ? [] : K.bryla(this.kat, c, this.parametry(el)); }
   // pudełko elementu w świecie (elementy stoją pod kątami prostymi, więc pudełko jest dokładne dla prostopadłościanów)
-  pudlo(el) {
-    const b = K.pudelko(this.bryla(el)), m = this.uklad().get(el.id).m, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  pudlo(el, prymitywy = this.bryla(el)) {
+    const b = K.pudelko(prymitywy), m = this.uklad().get(el.id).m, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     if (b.min[0] === Infinity) return null;
     for (let k = 0; k < 8; k++) { const q = punkt(m, [k & 1 ? b.max[0] : b.min[0], k & 2 ? b.max[1] : b.min[1], k & 4 ? b.max[2] : b.min[2]]); for (let i = 0; i < 3; i++) { if (q[i] < min[i]) min[i] = q[i]; if (q[i] > max[i]) max[i] = q[i]; } }
     return { min, max };
   }
+  // pudełka poszczególnych prostych brył elementu w świecie (dokładniejsze niż jedno pudełko całości)
+  pudla(el) { return this.bryla(el).filter(b => b.rola !== 'otwor').map(b => this.pudlo(el, [b])).filter(Boolean); }
   el(id) { return this.elementy.find(e => e.id === id) || null; }
   dzieci(id) { return this.elementy.filter(e => e.rodzic === id); }
   zmiana() { this._uklad = null; }
@@ -97,7 +100,7 @@ export class Model {
   zajete() {
     const s = new Set(), u = this.uklad(), pudla = [];
     for (const e of this.elementy) if (e.rodzic != null) s.add(e.rodzic + '|' + e.zaczepRodzica);
-    for (const e of this.elementy) if (!this.czesc(e).lacznik) { const b = this.pudlo(e); if (b) pudla.push([e.id, b]); }
+    for (const e of this.elementy) if (!this.czesc(e).lacznik) for (const b of this.pudla(e)) pudla.push([e.id, b]);
     for (const e of this.elementy) {
       if (this.czesc(e).lacznik) continue;
       for (const z of this.zaczepy(e)) {
@@ -110,13 +113,13 @@ export class Model {
     return s;
   }
   // miejsca, w które pasuje część danego typu: [{ el, z }]
-  miejsca(typ) {
+  miejsca(typ, bez) {
     const zaj = this.zajete(), out = [];
     // koło przychodzi z osią: szukamy otworów przelotowych, w które wchodzi oś
     const pasuje = typ === 'kolo' ? z => z.przelotowy && K.para(this.kat, 'os', z.typ)
       : z => { const c = this.kat.czesci[typ], mz = c && K.zaczep(this.kat, c, K.domyslne(c), K.mocowanie(this.kat, c, K.domyslne(c))[0]); return mz && !z.przelotowy && K.para(this.kat, mz.typ, z.typ); };
     for (const e of this.elementy) {
-      if (this.czesc(e).lacznik) continue;
+      if (this.czesc(e).lacznik || (bez && bez.has(e.id))) continue;
       for (const z of this.zaczepy(e)) if (z.rola === 'gniazdo' && !z.poza && !zaj.has(e.id + '|' + z.id) && pasuje(z)) out.push({ el: e, z });
     }
     return out;
@@ -127,30 +130,68 @@ export class Model {
     const c = this.czesc({ typ }), e = { id: this.nast++, typ, parametry: K.domyslne(c), rodzic: null, zaczep: null, zaczepRodzica: null, obrot: 0, lustro: false, kat: 0, ...o };
     this.elementy.push(e); this.zmiana(); return e;
   }
-  // część przypięta do miejsca (albo pierwsza, gdy model jest pusty); oddaje nowy element
-  dodaj(typ, miejsce) {
-    if (typ === 'kolo') { if (!miejsce) throw new Error('koła przypina się do otworu na oś'); return this.dodajKola(miejsce.el, miejsce.z.id); }
-    const c = this.kat.czesci[typ];
-    if (!miejsce) return this.nowy(typ);
-    const mc = K.mocowanie(this.kat, c, K.domyslne(c));
-    const e = this.nowy(typ, { rodzic: miejsce.el.id, zaczep: mc[0], zaczepRodzica: miejsce.z.id });
-    // kołki: w każdy otwór rodzica, w który trafia zaczep mocowania
-    const r = miejsce.el, mr = this.uklad().get(r.id).m, me = this.uklad().get(e.id).m, otw = this.zaczepy(r);
-    for (const id of mc) {
-      const z = this.zaczep(e, id); if (!z) continue;
-      const q = punkt(me, z.p), t = otw.find(o => { const w = punkt(mr, o.p); return Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) < 0.5; });
-      if (t) this.nowy('kolek-tarcie', { rodzic: r.id, zaczep: 'srodek', zaczepRodzica: t.id, nalezy: e.id });
-    }
+  // część przypięta do miejsca (albo pierwsza, gdy model jest pusty); par: parametry inne niż domyślne (powielanie)
+  dodaj(typ, miejsce, par) {
+    if (typ === 'kolo') { if (!miejsce) throw new Error('koła przypina się do otworu na oś'); return this.dodajKola(miejsce.el, miejsce.z.id, par); }
+    const c = this.kat.czesci[typ], o = par ? { parametry: { ...K.domyslne(c), ...par } } : {};
+    if (!miejsce) return this.nowy(typ, o);
+    const e = this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczepRodzica: miejsce.z.id });
+    e.zaczep = this.mocowanie(e)[0]; this.zmiana();
+    this.kolki(e);
     return e;
   }
+  // kołki elementu od nowa: po jednym w każdy otwór rodzica, w który trafia zaczep mocowania
+  kolki(e) {
+    this.elementy = this.elementy.filter(x => !(x.nalezy === e.id && this.czesc(x).lacznik && x.typ !== 'os')); this.zmiana();
+    const r = e.rodzic != null && this.el(e.rodzic); if (!r || this.czesc(e).lacznik) return;
+    const mc = this.mocowanie(e), cz = this.zaczep(e, mc[0]); if (!cz || cz.typ !== 'okragly') return;
+    const mr = this.uklad().get(r.id).m, me = this.uklad().get(e.id).m, otw = this.zaczepy(r), typ = this.czesc(e).kolek === 'kolek-bez-tarcia' ? 'kolek-bez-tarcia' : 'kolek-tarcie';
+    for (const id of mc) {
+      const z = this.zaczep(e, id); if (!z) continue;
+      const q = punkt(me, z.p), t = otw.find(o => { const w = punkt(mr, o.p); return o.rola === 'gniazdo' && Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) < 0.5; });
+      if (t) this.nowy(typ, { rodzic: r.id, zaczep: 'srodek', zaczepRodzica: t.id, nalezy: e.id });
+    }
+  }
+  // czy element siedzi na kołkach (wtedy można go obracać co 90° i odbijać)
+  naKolkach(e) { const z = e.rodzic != null && e.zaczep && this.zaczep(e, e.zaczep); return !!z && z.typ === 'okragly' && !this.czesc(e).lacznik; }
+  obroc(e) { if (!this.naKolkach(e)) return false; e.obrot = ((e.obrot || 0) + 1) % 4; this.zmiana(); this.kolki(e); return true; }
+  // element, który naprawdę zmienia miejsce: dla koła jest nim jego oś
+  nosnik(e) { const r = e.rodzic != null && this.el(e.rodzic); return r && r.typ === 'os' ? r : e; }
+  // wszystko, co siedzi na elemencie (z nim samym)
+  galaz(id) {
+    const out = new Set([id]); let ile = 0;
+    while (ile !== out.size) { ile = out.size; for (const e of this.elementy) if ((e.rodzic != null && out.has(e.rodzic)) || (e.nalezy != null && out.has(e.nalezy))) out.add(e.id); }
+    return out;
+  }
+  przenies(e, miejsce) {
+    const n = this.nosnik(e);
+    if (this.galaz(n.id).has(miejsce.el.id)) return false;
+    n.rodzic = miejsce.el.id; n.zaczepRodzica = miejsce.z.id; this.zmiana();
+    if (n === e) this.kolki(e);
+    return true;
+  }
+  // Lustro: taka sama część po drugiej stronie rodzica (odbicie względem jego płaszczyzny XZ). Oddaje nowy element,
+  // null, gdy część stoi na środku, albo false, gdy po drugiej stronie nie ma wolnego otworu.
+  lustro(e) {
+    const n = this.nosnik(e), r = n.rodzic != null && this.el(n.rodzic); if (!r) return false;
+    const z = this.zaczep(r, n.zaczepRodzica); if (!z) return false;
+    if (n.typ === 'os') return null;   // para kół już jest po obu stronach
+    if (Math.abs(z.p[1]) < 0.5 && (n.obrot || 0) % 2 === 0) return null;
+    const zaj = this.zajete(), cel = this.zaczepy(r).find(o => o.rola === 'gniazdo' && o.typ === z.typ && Math.abs(o.p[0] - z.p[0]) < 0.5 && Math.abs(o.p[1] + z.p[1]) < 0.5 && Math.abs(o.p[2] - z.p[2]) < 0.5 && o.n.every((v, i) => Math.abs(v - (i === 1 ? -z.n[1] : z.n[i])) < 0.5));
+    if (!cel || zaj.has(r.id + '|' + cel.id)) return false;
+    const k = this.nowy(e.typ, { parametry: { ...e.parametry }, rodzic: r.id, zaczep: e.zaczep, zaczepRodzica: cel.id, obrot: (4 - (e.obrot || 0)) % 4 });
+    this.kolki(k);
+    if (e.para == null) { e.para = k.id; k.para = e.id; }
+    return k;
+  }
   // para kół na osi przez otwór przelotowy rodzica
-  dodajKola(r, zid) {
-    const z = this.zaczep(r, zid), kolo = this.kat.czesci.kolo, s = K.domyslne(kolo).szer;
+  dodajKola(r, zid, par) {
+    const z = this.zaczep(r, zid), kolo = this.kat.czesci.kolo, pk = { ...K.domyslne(kolo), ...(par || {}) }, s = pk.szer;
     const szer = Math.round(((z && z.dlugosc) || 0) / M + 0.1);   // przelot w modułach (dlugosc to wymiar minus luz)
     const dl = this.kat.polaczenia.laczniki.os.dlugosci, L = dl.find(x => x >= szer + 2 * s) || dl[dl.length - 1];
     const os = this.nowy('os', { parametry: { dlugosc: L }, rodzic: r.id, zaczep: 'poz:' + L, zaczepRodzica: zid });
-    const a = this.nowy('kolo', { rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.min(2 * L, L + szer + s) });
-    const b = this.nowy('kolo', { rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.max(0, L - szer - s), lustro: true });
+    const a = this.nowy('kolo', { parametry: { ...pk }, rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.min(2 * L, L + szer + s) });
+    const b = this.nowy('kolo', { parametry: { ...pk }, rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.max(0, L - szer - s), lustro: true });
     a.para = b.id; b.para = a.id;
     return a;
   }

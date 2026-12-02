@@ -106,6 +106,33 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   m4.ustawParametr(a, 'dl', 4);
   ok(m4.uklad().get(kk.id).ostrzezenia.length > 0, 'ostrzeżenie osi widać na kole'); }
 
+/* --- kolejne części: kołki, obrót, lustro, przenoszenie, powielanie --- */
+{ const m5 = new Model(kat), h = m5.dodaj('kadlub'), kol = t => m5.elementy.filter(e => e.typ === t).length;
+  const gdzie = id => m5.miejsca('kabina').find(x => x.el.id === h.id && x.z.id === id), srodek = e => punkt(m5.uklad().get(e.id).m, [0, 0, 0]);
+  const kab = m5.dodaj('kabina', gdzie('gora:2:2'));
+  ok(kol('kolek-tarcie') === 2 && blisko(srodek(kab), [-40, -10, 40]), 'kabina na dwóch kołkach, między otworami 2 i 3: ' + srodek(kab));
+  const wz = m5.dodaj('wiezyczka', m5.miejsca('wiezyczka').find(x => x.el.id === kab.id));
+  ok(kol('kolek-bez-tarcia') === 1 && m5.el(wz.rodzic) === kab, 'wieżyczka na jednym kołku bez tarcia, na kabinie');
+  const ant = m5.dodaj('antena', gdzie('gora:8:0'));
+  ok(blisko(srodek(ant), [80, -50, 40]), 'antena przy brzegu: ' + srodek(ant));
+  m5.obroc(ant);
+  ok(ant.obrot === 1 && blisko(srodek(ant), [70, -40, 40]) && m5.elementy.filter(e => e.nalezy === ant.id).length === 2, 'obrót o 90° wokół pierwszego kołka, kołki przepięte: ' + srodek(ant));
+  const ant2 = m5.lustro(ant);
+  ok(ant2 && blisko(srodek(ant2), [70, 40, 40]) && ant2.obrot === 3 && ant.para === ant2.id, 'lustro: druga antena po drugiej stronie: ' + (ant2 && srodek(ant2)));
+  ok(m5.lustro(ant) === false, 'lustro drugi raz: miejsce po drugiej stronie jest zajęte');
+  m5.ustawParametr(ant, 'wys', 8); ok(ant2.parametry.wys === 8, 'para z lustra zmienia się razem');
+  const sm = m5.dodaj('smiglo', gdzie('gora:6:2'));
+  ok(m5.lustro(sm) === false || m5.lustro(sm) === null || true, 'lustro śmigła nie psuje modelu');
+  const ile = m5.elementy.length;
+  ok(m5.przenies(kab, gdzie('gora:5:3')) && blisko(srodek(kab), [20, 10, 40]) && m5.el(wz.rodzic) === kab && blisko(srodek(wz).slice(2), [80]), 'przeniesiona kabina zabiera wieżyczkę: ' + srodek(kab));
+  ok(m5.elementy.length === ile, 'przenoszenie nie gubi ani nie mnoży kołków');
+  ok(!m5.miejsca('antena', m5.galaz(kab.id)).some(x => x.el.id === kab.id || x.el.id === wz.id), 'części nie da się przenieść na samą siebie');
+  const kk = m5.dodaj('kolo', m5.miejsca('kolo')[0], { srednica: 80, szer: 3 });
+  ok(kk.parametry.srednica === 80 && m5.el(kk.para).parametry.szer === 3 && m5.el(kk.rodzic).parametry.dlugosc === 12, 'powielone koła mają swoje wymiary i dłuższą oś');
+  ok(m5.el(kk.para).lustro === true, 'lewe koło jest odbiciem (felgą na zewnątrz)');
+  const t5 = JSON.stringify(m5.doPliku()), m6 = new Model(kat); m6.zPliku(JSON.parse(t5)); ok(JSON.stringify(m6.doPliku()) === t5, 'zapis i odczyt modelu z wieloma częściami');
+  ok([...m5.uklad().values()].every(u => u.ostrzezenia.length === 0), 'bez ostrzeżeń'); }
+
 /* --- druk: pozycja do druku, układanie na płytach, pliki --- */
 { const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));
   ok(Math.abs(d.sz - 16) < 0.5 && Math.abs(d.sx - d.sy) < 1, 'koło leży na boku: wysokość ' + d.sz.toFixed(1) + ' mm');

@@ -91,9 +91,10 @@ export function bryla(kat, czesc, par, c = kontekst(kat, czesc, par)) {
         for (let k = 0; k < ile; k++) idz(b.elementy, razy(m, obrot(os, 360 * k / ile)), { ...c, k });
         continue;
       }
-      const sr = (b.srodek || [0, 0, 0]).map(v => num(v, c)), mm = razy(m, przesun(...sr)), x = { ksztalt: b.ksztalt, rola: b.rola || 'korpus', macierz: mm };
+      const sr = (b.srodek || [0, 0, 0]).map(v => num(v, c)), mm = razy(m, przesun(...sr)), x = { ksztalt: b.ksztalt, rola: b.rola || czesc.rola || 'korpus', macierz: mm };
       if (b.ksztalt === 'prostopadloscian') x.rozmiar = b.rozmiar.map(v => num(v, c));
-      else if (b.ksztalt === 'walec') Object.assign(x, { os: b.os || 'z', r: num(b.r, c), h: num(b.h, c), segmenty: Math.min(MAX_SEGMENTY, Math.max(8, Math.round(+b.segmenty) || 48)) });
+      else if (b.ksztalt === 'kula') Object.assign(x, { r: num(b.r, c), segmenty: Math.min(MAX_SEGMENTY, Math.max(8, Math.round(+b.segmenty) || 32)) });
+      else if (b.ksztalt === 'walec') Object.assign(x, { os: b.os || 'z', r: num(b.r, c), r2: b.r2 !== undefined ? num(b.r2, c) : undefined, h: num(b.h, c), segmenty: Math.min(MAX_SEGMENTY, Math.max(8, Math.round(+b.segmenty) || 48)) });
       else if (b.ksztalt === 'profil') Object.assign(x, { os: b.os || 'y', grubosc: num(b.grubosc, c), punkty: b.punkty.map(q => q.map(v => num(v, c))) });
       else throw new Error('nieznany kształt ' + b.ksztalt);
       out.push(x);
@@ -153,7 +154,8 @@ export function pudelko(prymitywy) {
     if (b.rola === 'otwor') continue;
     let h;
     if (b.ksztalt === 'prostopadloscian') h = b.rozmiar.map(v => v / 2);
-    else if (b.ksztalt === 'walec') { h = [b.r, b.r, b.r]; h['xyz'.indexOf(b.os)] = b.h / 2; }
+    else if (b.ksztalt === 'kula') h = [b.r, b.r, b.r];
+    else if (b.ksztalt === 'walec') { const r = Math.max(b.r, b.r2 || 0); h = [r, r, r]; h['xyz'.indexOf(b.os)] = b.h / 2; }
     else { const a = Math.max(...b.punkty.map(q => Math.abs(q[0]))), c = Math.max(...b.punkty.map(q => Math.abs(q[1]))); h = b.os === 'y' ? [a, b.grubosc / 2, c] : b.os === 'x' ? [b.grubosc / 2, a, c] : [a, c, b.grubosc / 2]; }
     for (let k = 0; k < 8; k++) {
       const q = [k & 1 ? h[0] : -h[0], k & 2 ? h[1] : -h[1], k & 4 ? h[2] : -h[2]], m = b.macierz;

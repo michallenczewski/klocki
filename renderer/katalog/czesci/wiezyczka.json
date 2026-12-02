@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "wiezyczka", "nazwa": "Wieżyczka", "pochodzenie": "wbudowana", "rola": "nadbudowa",
+  "ikona": [["circle", { "cx": 11, "cy": 16, "r": 6 }], ["path", { "d": "M16 14h9M16 18h9" }]],
+  "parametry": [
+    { "id": "srednica", "nazwa": "Średnica", "typ": "moduly", "min": 2, "max": 6, "domyslnie": 3 },
+    { "id": "lufy", "nazwa": "Lufy", "typ": "lista", "opcje": [{ "id": "jedna", "nazwa": "Jedna" }, { "id": "dwie", "nazwa": "Dwie" }], "domyslnie": "jedna" },
+    { "id": "dl", "nazwa": "Długość lufy", "typ": "moduly", "min": 1, "max": 6, "domyslnie": 3 }
+  ],
+  "zmienne": { "R": "srednica*M/2 - 1", "X": "R*0.6 + dl*M/2", "Y": "min(R*0.45, 9)" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "z", "srodek": [0, 0, "M/2"], "r": "R", "h": "M - LUZ" },
+    { "ksztalt": "walec", "os": "z", "srodek": [0, 0, "M*1.25 - 1"], "r": "R*0.72", "r2": "R*0.5", "h": "M/2" },
+    { "ksztalt": "profil", "gdy": "lufy == 'jedna'", "os": "x", "srodek": ["X", 0, "M/2"], "grubosc": "dl*M", "punkty": [[0, -6], [6, 0], [0, 6], [-6, 0]] },
+    { "ksztalt": "profil", "gdy": "lufy == 'dwie'", "os": "x", "srodek": ["X", "Y", "M/2"], "grubosc": "dl*M", "punkty": [[0, -5], [5, 0], [0, 5], [-5, 0]] },
+    { "ksztalt": "profil", "gdy": "lufy == 'dwie'", "os": "x", "srodek": ["X", "-Y", "M/2"], "grubosc": "dl*M", "punkty": [[0, -5], [5, 0], [0, 5], [-5, 0]] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "p": [0, 0, 0], "n": [0, 0, -1] }
+  ],
+  "mocowanie": [["spod"]],
+  "kolek": "kolek-bez-tarcia",
+  "druk": { "gora": [0, 0, 1] }
+}

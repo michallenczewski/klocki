@@ -1,0 +1,22 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "antena", "nazwa": "Antena", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M14 24V9" }], ["circle", { "cx": 14, "cy": 6, "r": 2.5 }], ["path", { "d": "M9 24h10" }]],
+  "parametry": [
+    { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 2, "max": 10, "domyslnie": 5 },
+    { "id": "czubek", "nazwa": "Czubek", "typ": "lista", "opcje": [{ "id": "kulka", "nazwa": "Kulka" }, { "id": "talerz", "nazwa": "Talerz" }, { "id": "gwiazdka", "nazwa": "Gwiazdka" }], "domyslnie": "kulka" }
+  ],
+  "zmienne": { "Z": "M + wys*M" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["2*M - LUZ", "M - LUZ", "M - LUZ"] },
+    { "ksztalt": "walec", "os": "z", "srodek": [0, 0, "M + wys*M/2 - 1"], "r": 5, "h": "wys*M", "segmenty": 24 },
+    { "ksztalt": "kula", "gdy": "czubek == 'kulka'", "srodek": [0, 0, "Z"], "r": 10 },
+    { "ksztalt": "walec", "gdy": "czubek == 'talerz'", "os": "z", "srodek": [0, 0, "Z"], "r": 5, "r2": 18, "h": 12 },
+    { "ksztalt": "profil", "gdy": "czubek == 'gwiazdka'", "os": "y", "srodek": [0, 0, "Z + 4"], "grubosc": 8,
+      "punkty": [[0, 16], [3.8, 5.2], [15.2, 4.9], [6.1, -2], [9.4, -12.9], [0, -6.4], [-9.4, -12.9], [-6.1, -2], [-15.2, 4.9], [-3.8, 5.2]] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] }
+  ],
+  "mocowanie": [["spod", 0], ["spod", 1]],
+  "druk": { "gora": [0, 0, 1] }
+}

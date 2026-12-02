@@ -10,12 +10,11 @@ const PAD_ROT = 0.6, WHEEL = 0.0018, PINCH = 0.0072;
 const AKCENT = '#ff6b1a';
 // kolory makiety „Hala”
 const COL = {
-  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', korpus: '#8a8a92', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
+  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', korpus: '#7d7d85', nadbudowa: '#a3a3ab', dodatek: '#c9c9cf', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
     'lacznik-ciemny': '#2a2a2e', 'lacznik-jasny': '#9a9aa2', krawedz: '#0d0d0e', ostrz: '#ff4d3d', plyta: '#18181b' },
-  light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', korpus: '#b9b9c0', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
+  light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', korpus: '#a9a9b1', nadbudowa: '#c6c6cc', dodatek: '#e4e4e8', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
     'lacznik-ciemny': '#38383d', 'lacznik-jasny': '#a2a2aa', krawedz: '#2a2a2e', ostrz: '#e5483a', plyta: '#fbfbfa' },
 };
-const ROLE = ['korpus', 'opona', 'felga', 'otwor', 'lacznik-ciemny', 'lacznik-jasny'];
 
 export class Viewer {
   constructor(canvas) {
@@ -99,7 +98,7 @@ export class Viewer {
     const C = COL[this.motyw], { rola, stan } = m.userData;
     if (rola === 'krawedz') m.color.set(stan === 'zaznaczony' ? AKCENT : stan === 'ostrzezenie' ? C.ostrz : C.krawedz);
     else if (rola === 'otwor') m.color.set(C.otwor);
-    else { m.color.set(C[rola]); m.emissive.set(stan === 'zaznaczony' ? '#6b2a06' : stan === 'ostrzezenie' ? '#5a0f0a' : '#000000'); }
+    else { m.color.set(C[rola] || C.korpus); m.emissive.set(stan === 'zaznaczony' ? '#6b2a06' : stan === 'ostrzezenie' ? '#5a0f0a' : '#000000'); }
   }
   theme(name) {
     this.motyw = name; const C = COL[name];
@@ -115,8 +114,9 @@ export class Viewer {
     let g;
     if (b.ksztalt === 'prostopadloscian') g = new THREE.BoxGeometry(...b.rozmiar);
     else if (b.ksztalt === 'walec') {
-      g = new THREE.CylinderGeometry(b.r, b.r, b.h, b.segmenty);
-      if (b.os === 'z') g.rotateX(Math.PI / 2); else if (b.os === 'x') g.rotateZ(Math.PI / 2);
+      g = new THREE.CylinderGeometry(b.r2 === undefined ? b.r : b.r2, b.r, b.h, b.segmenty);
+      if (b.os === 'z') g.rotateX(Math.PI / 2); else if (b.os === 'x') g.rotateZ(-Math.PI / 2);
+    } else if (b.ksztalt === 'kula') { g = new THREE.SphereGeometry(b.r, b.segmenty, Math.round(b.segmenty / 2));
     } else if (b.ksztalt === 'profil') g = profil(b.punkty, b.grubosc, b.os);
     g.applyMatrix4(new THREE.Matrix4().fromArray(b.macierz));
     return g;
@@ -143,10 +143,11 @@ export class Viewer {
       const a = 6, t = 2.25; s.moveTo(-a, -t); s.lineTo(-t, -t); s.lineTo(-t, -a); s.lineTo(t, -a); s.lineTo(t, -t); s.lineTo(a, -t); s.lineTo(a, t); s.lineTo(t, t); s.lineTo(t, a); s.lineTo(-t, a); s.lineTo(-t, t); s.lineTo(-a, t);
       const g = new THREE.ExtrudeGeometry(s, { depth: L, bevelEnabled: false }); g.translate(0, 0, -L / 2); g.rotateX(Math.PI / 2);
       out.push({ geo: g, rola: 'lacznik-jasny' });
-    } else if (el.typ === 'kolek-tarcie') {
+    } else if (el.typ === 'kolek-tarcie' || el.typ === 'kolek-bez-tarcia') {
       const g = new THREE.CylinderGeometry(6, 6, 39, 24); g.rotateX(Math.PI / 2);
       const k = new THREE.CylinderGeometry(7.75, 7.75, 1.6, 24); k.rotateX(Math.PI / 2);
-      out.push({ geo: g, rola: 'lacznik-ciemny' }, { geo: k, rola: 'lacznik-ciemny' });
+      const rola = el.typ === 'kolek-tarcie' ? 'lacznik-ciemny' : 'lacznik-jasny';
+      out.push({ geo: g, rola }, { geo: k, rola });
     } else {
       for (const b of model.bryla(el)) { const g = this.prosta(b); out.push({ geo: g, rola: b.rola, krawedzie: b.rola !== 'otwor' }); }
       const o = otwory(model.zaczepy(el)); if (o) out.push({ geo: o, rola: 'otwor' });

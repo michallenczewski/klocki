@@ -62,4 +62,14 @@ window.KLOCKI_EN = {
   'Dopasowanie otworów…': 'Hole fit…', 'Dopasowanie otworów': 'Hole fit', 'Otwór na kołek i oś': 'Pin and axle hole', 'Otwór krzyżowy': 'Cross hole', 'nr': 'no.',
   'Wydrukuj próbkę i sprawdź prawdziwym kołkiem i osią, który otwór pasuje: kołek ma kliknąć, ale dać się wyjąć. Otwory liczy się od ściętego rogu — siedem okrągłych, potem cztery krzyżowe.': 'Print the sample and try a real pin and axle to see which hole fits: the pin should click in but still come out. Count the holes from the cut corner — seven round ones, then four cross holes.',
   'Zapisz próbkę Technic': 'Save the Technic sample', 'Próbka Technic': 'Technic sample', 'Nie udało się przygotować próbki': 'Could not prepare the sample',
+  // części i czynności
+  'Obróć o 90°': 'Rotate 90°', 'Lustro': 'Mirror', 'Powiel': 'Duplicate', 'Przenieś': 'Move',
+  'Koła są już po obu stronach': 'The wheels are already on both sides', 'Ta część stoi na środku — nie ma drugiej strony': 'This part sits in the middle — there is no other side',
+  'Po drugiej stronie nie ma wolnego miejsca': 'There is no free spot on the other side', 'Kołek bez tarcia': 'Frictionless pin',
+  'Kabina': 'Cabin', 'Kostka': 'Box', 'Kopuła': 'Dome', 'Wieża': 'Tower', 'Rozmiar': 'Size',
+  'Wieżyczka': 'Turret', 'Lufy': 'Barrels', 'Jedna': 'One', 'Dwie': 'Two', 'Długość lufy': 'Barrel length',
+  'Skrzydła': 'Wings', 'Proste': 'Straight', 'Strzała': 'Swept', 'Okrągłe': 'Rounded', 'Rozpiętość': 'Span', 'Głębokość': 'Depth',
+  'Antena': 'Antenna', 'Czubek': 'Tip', 'Kulka': 'Ball', 'Talerz': 'Dish', 'Gwiazdka': 'Star',
+  'Śmigło': 'Propeller', 'Łopaty': 'Blades', 'Długość łopaty': 'Blade length', 'Maszt': 'Mast',
+  'Chwytak': 'Gripper', 'Rodzaj': 'Kind', 'Szczypce': 'Pincers', 'Widły': 'Fork', 'Hak': 'Hook', 'Płetwa': 'Fin',
 };

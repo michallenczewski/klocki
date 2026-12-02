@@ -30,6 +30,7 @@ const bryly = new Bryly((klucz, blad) => { if (blad) errors.push('bryła: ' + bl
 if (viewer) viewer.bryly = bryly;
 const model = new Model(kat);
 let zaz = null, reka = null;            // zaznaczony element (id) i część „w ręce” (typ)
+let rekaPar = null, rekaPrzenies = null; // w ręce: kopia z tymi parametrami (powielanie) albo istniejący element (przenoszenie)
 let plik = null, zapisany = true;       // plik: { path, name, odcisk }
 let cofnij = [], ponow = [];
 
@@ -78,9 +79,15 @@ function wezDoReki(typ, b) {
   if (!model.miejsca(typ).length) { zagraj(b, 'nie'); toast(_t(typ === 'kolo' ? 'Nie ma już wolnego otworu na oś' : 'Nie ma wolnego miejsca dla tej części')); return; }
   ustawReke(typ);
 }
-function ustawReke(typ) {
-  reka = typ;
-  for (const b of $('#polka').children) { b.classList.toggle('on', b.dataset.typ === typ); b.setAttribute('aria-pressed', String(b.dataset.typ === typ)); }
+// wolne miejsca dla tego, co jest w ręce
+function miejscaReki() {
+  if (!reka) return [];
+  const e = rekaPrzenies != null && model.el(rekaPrzenies);
+  return e ? model.miejsca(reka, model.galaz(model.nosnik(e).id)) : model.miejsca(reka);
+}
+function ustawReke(typ, par = null, przenies = null) {
+  reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null;
+  for (const b of $('#polka').children) { const on = b.dataset.typ === typ && !przenies; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
   $('#reka').hidden = !typ;
   if (typ) {
     $('#rekaNazwa').textContent = _t(kat.czesci[typ].nazwa);
@@ -112,7 +119,7 @@ function sesja() { store.set('sesja', JSON.stringify({ plik, zapisany, model: mo
 
 /* ---------- widok, panel, napisy ---------- */
 const czesciowe = () => model.elementy.filter(e => !model.czesc(e).lacznik);
-function pokaz() { if (viewer && tryb === 'buduj') viewer.pokaz(model, zaz, reka ? model.miejsca(reka) : []); }
+function pokaz() { if (viewer && tryb === 'buduj') viewer.pokaz(model, zaz, miejscaReki()); }
 
 /* ---------- tryby: Buduj i Do druku ---------- */
 let tryb = 'buduj';
@@ -138,7 +145,7 @@ function ustawTryb(m) {
 $('#tryby').onclick = e => { const b = e.target.closest('button'); if (b) ustawTryb(b.dataset.m); };
 function odswiez() {
   if (zaz != null && !model.el(zaz)) zaz = null;
-  if (reka && model.elementy.length && !model.miejsca(reka).length) { reka = null; ustawReke(null); return odswiezReszte(); }
+  if (reka && model.elementy.length && !miejscaReki().length) { reka = null; ustawReke(null); return odswiezReszte(); }
   pokaz(); odswiezReszte();
 }
 function odswiezReszte() {
@@ -182,7 +189,11 @@ function panel() {
     r1.className = 'r1'; lab.className = 'lab'; val.className = 'val'; lab.textContent = _t(p.nazwa); val.textContent = wartosc(p, par[p.id]); r1.append(lab, val);
     w.append(r1, paski(el, p, par[p.id], val)); pp.append(w);
   }
-  $('#usunKey').textContent = keyText('Backspace');
+  const pa = $('#pActs'); pa.textContent = '';
+  for (const [t, k, f] of czynnosci(el)) {
+    const b = document.createElement('button'), s = document.createElement('span'), kb = document.createElement('kbd');
+    b.className = 'act'; s.textContent = _t(t); kb.className = 'mono'; kb.textContent = keyText(k); b.append(s, kb); b.onclick = f; pa.append(b);
+  }
 }
 // suwak jako pasek segmentów (jak wskaźnik w urządzeniu); o: { min, max, krok, v, nazwa, opis(x), zmiana(x), start(), koniec() }
 function pasek(o) {
@@ -231,9 +242,9 @@ function zaznacz(id) {
 if (viewer) viewer.onPick = t => {
   closeMenu();
   if (reka && t && t.miejsce !== undefined) {
-    const m = model.miejsca(reka)[t.miejsce]; if (!m) return;
-    const typ = reka; reka = null; ustawReke(null);
-    zmien(() => { zaz = model.dodaj(typ, m).id; });
+    const m = miejscaReki()[t.miejsce]; if (!m) return;
+    const typ = reka, par = rekaPar, prz = rekaPrzenies != null && model.el(rekaPrzenies); reka = null; ustawReke(null);
+    zmien(() => { if (prz) model.przenies(prz, m); else zaz = model.dodaj(typ, m, par).id; });
     return;
   }
   if (reka) { ustawReke(null); return; }
@@ -243,7 +254,30 @@ function usun() {
   if (zaz == null) return;
   zmien(() => { model.usun(zaz); zaz = null; });
 }
-$('#usunBtn').onclick = usun;
+// czynności zaznaczonej części: [napis, skrót, funkcja, czy dostępna]
+function czynnosci(el) {
+  const przypiety = el.rodzic != null;
+  return [
+    ['Obróć o 90°', 'R', obroc, model.naKolkach(el)],
+    ['Lustro', 'M', lustro, przypiety],
+    ['Powiel', 'D', powiel, przypiety],
+    ['Przenieś', 'G', przenies, przypiety],
+    ['Usuń', 'Backspace', usun, true],
+  ].filter(c => c[3]);
+}
+function obroc() { const el = zaz != null && model.el(zaz); if (el && model.naKolkach(el)) zmien(() => model.obroc(el)); }
+function lustro() {
+  const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
+  let w; zmien(() => { w = model.lustro(el); });
+  if (w === null) toast(_t(el.typ === 'kolo' ? 'Koła są już po obu stronach' : 'Ta część stoi na środku — nie ma drugiej strony'));
+  else if (w === false) toast(_t('Po drugiej stronie nie ma wolnego miejsca'));
+}
+function powiel() { const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return; if (!model.miejsca(el.typ).length) { toast(_t('Nie ma wolnego miejsca dla tej części')); return; } ustawReke(el.typ, model.parametry(el)); }
+function przenies() {
+  const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
+  if (!model.miejsca(el.typ, model.galaz(model.nosnik(el).id)).length) { toast(_t('Nie ma wolnego miejsca dla tej części')); return; }
+  ustawReke(el.typ, null, el.id);
+}
 
 /* ---------- pliki ---------- */
 let kolejka = Promise.resolve();
@@ -405,7 +439,7 @@ function keysFill() {
   const drag = isMac ? '⇧ ' : 'Shift + ';
   const groups = [
     [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
-    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
+    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
     [_t('Widok'), [[[_t('Buduj'), _t('Do druku')].join(', '), '1, 2'], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
     [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
     [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
@@ -447,6 +481,7 @@ addEventListener('keydown', e => {
   else if (k === '1') ustawTryb('buduj'); else if (k === '2') ustawTryb('druk');
   else if (tryb === 'druk') return;
   else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
+  else if (zaz != null && k === 'r') obroc(); else if (zaz != null && k === 'm') lustro(); else if (zaz != null && k === 'd') powiel(); else if (zaz != null && k === 'g') przenies();
 });
 
 /* ---------- start ---------- */
@@ -474,7 +509,8 @@ window.klockiTest = {
     theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
   model, kat, viewer, bryly, druk, tryb: ustawTryb,
   wez: typ => wezDoReki(typ, $('#polka').querySelector(`[data-typ="${typ}"]`)),
-  miejsca: () => (reka ? model.miejsca(reka).map(x => x.el.id + '|' + x.z.id) : []),
+  miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id),
+  obroc, lustro, powiel, przenies,
   przypnij: i => viewer.onPick({ miejsce: i }),
   kliknij: el => viewer.onPick(el == null ? null : { el }),
   parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },
