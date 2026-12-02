@@ -1,0 +1,23 @@
+{
+  "format": "klocki-polaczenia",
+  "wersja": 1,
+  "opis": "System połączeń LEGO Technic. Jednostki LDraw: 1 = 0,4 mm, moduł M = 20 (8 mm). Wymiary z pamięci — potwierdzi je próbka.",
+  "stale": { "M": 20, "LUZ": 2, "MM": 2.5 },
+  "zaczepy": {
+    "okragly": { "nazwa": "Otwór okrągły", "srednica": 12, "kolnierz": { "srednica": 15.5, "glebokosc": 2 }, "opis": "Otwór Ø4,8 mm na kołek albo na oś, która ma się w nim obracać." },
+    "krzyzowy": { "nazwa": "Otwór krzyżowy", "ramie": 12, "grubosc": 4.5, "opis": "Krzyż na oś: element kręci się razem z osią." },
+    "os": { "nazwa": "Miejsce na osi", "opis": "Punkt na osi co pół modułu; nasadza się tu element z otworem." }
+  },
+  "laczniki": {
+    "kolek-tarcie": { "nazwa": "Kołek z tarciem", "rodzaj": "kolek", "dlugosc": 2, "kolor": "lacznik-ciemny", "swoboda": "obrot-z-tarciem" },
+    "kolek-bez-tarcia": { "nazwa": "Kołek bez tarcia", "rodzaj": "kolek", "dlugosc": 2, "kolor": "lacznik-jasny", "swoboda": "obrot" },
+    "os": { "nazwa": "Oś", "rodzaj": "os", "dlugosci": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 32], "kolor": "lacznik-jasny" }
+  },
+  "pary": [
+    { "element": "os", "w": "okragly", "ustawienie": "wspolosiowo", "swoboda": "obrot", "opis": "Oś w okrągłym otworze obraca się swobodnie." },
+    { "element": "krzyzowy", "w": "os", "ustawienie": "wspolosiowo", "swoboda": "sztywno", "opis": "Element z otworem krzyżowym kręci się razem z osią." },
+    { "element": "okragly", "w": "os", "ustawienie": "wspolosiowo", "swoboda": "obrot", "opis": "Element z okrągłym otworem obraca się na osi." },
+    { "element": "kolek", "w": "okragly", "ustawienie": "wspolosiowo", "swoboda": "sztywno", "opis": "Kołek siedzi połową w otworze." },
+    { "element": "okragly", "w": "okragly", "ustawienie": "naprzeciw", "lacznik": "kolek-tarcie", "swoboda": "sztywno", "opis": "Dwa otwory naprzeciw siebie łączy kołek. Dwa kołki — sztywno; jeden kołek bez tarcia — obrót." }
+  ]
+}

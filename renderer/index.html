@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pl" class="frame-web">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'">
+<title>Klocki</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="view">
+  <canvas id="gl" role="img" data-tip="Widok 3D"></canvas>
+  <div id="pusto" hidden><span data-t="Zacznij od kadłuba z półki po lewej"></span></div>
+</main>
+<header>
+  <button id="nazwaBtn" class="tb" aria-haspopup="menu"><span id="nazwa"></span><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+  <span id="stan" class="mono"></span>
+  <div class="gap"></div>
+  <button id="setBtn" class="ib" data-tip="Ustawienia" aria-haspopup="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M2.5 5.5h11M2.5 10.5h11"/><circle cx="6" cy="5.5" r="1.8" fill="var(--bg)"/><circle cx="10.5" cy="10.5" r="1.8" fill="var(--bg)"/></svg></button>
+</header>
+<nav id="polka" class="karta" aria-label="Półka" data-tip="Półka"></nav>
+<div id="reka" role="status" hidden><span id="rekaNazwa"></span><span class="mono" id="rekaRada"></span></div>
+<aside id="panel" class="karta" aria-label="Zaznaczony element" hidden>
+  <div class="phead"><span id="pNazwa"></span><span id="pNr" class="mono"></span></div>
+  <div id="pOstrz"></div>
+  <div id="pParam"></div>
+  <div class="pacts"><button class="act" id="usunBtn"><span data-t="Usuń"></span><kbd class="mono" id="usunKey"></kbd></button></div>
+</aside>
+<div id="licznik" class="mono"></div>
+<div id="keysModal" hidden>
+  <div class="scrim"></div>
+  <div class="modal karta" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+    <div class="mhead"><span id="keysTitle" data-t="Skróty klawiszowe"></span><button id="keysClose" class="ib" data-tip="Zamknij" data-key="Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div id="keysList"></div>
+  </div>
+</div>
+<div id="menu" class="menu" role="menu" hidden></div>
+<div id="hint" role="tooltip"></div>
+<div id="toast" role="status"></div>
+<script src="web-api.js"></script>
+<script src="lang/en.js"></script>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

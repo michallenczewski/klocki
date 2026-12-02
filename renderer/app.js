@@ -1,0 +1,389 @@
+// Klocki — okno: półka, „część w ręce”, zaznaczenie i parametry, pliki, cofanie, motyw, język, ustawienia, skróty,
+// aktualizacje i polecenia testowe (window.klockiTest).
+import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
+import { Viewer } from './viewer.js';
+import { wczytajKatalog } from './katalog.js';
+import { Model } from './model.js';
+
+const api = window.api, root = document.documentElement, errors = [];
+addEventListener('error', e => errors.push(e.message));
+addEventListener('unhandledrejection', e => errors.push(String(e.reason && e.reason.message || e.reason)));
+root.classList.remove('frame-web');
+root.classList.add(api.web ? 'frame-web' : isMac ? 'frame-mac' : 'frame-win');
+api.onFullscreen(v => root.classList.toggle('fs', v));
+const store = {
+  get(k, d) { try { return localStorage.getItem('klocki.' + k) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('klocki.' + k, v); } catch (e) {} },
+};
+
+/* ---------- widok i katalog ---------- */
+let viewer = null;
+try { viewer = new Viewer($('#gl')); } catch (e) { errors.push(e.message); toast(_t('Nie udało się uruchomić widoku 3D')); }
+const kat = await wczytajKatalog();
+const model = new Model(kat);
+let zaz = null, reka = null;            // zaznaczony element (id) i część „w ręce” (typ)
+let plik = null, zapisany = true;       // plik: { path, name, odcisk }
+let cofnij = [], ponow = [];
+
+/* ---------- motyw i język ---------- */
+const sysDark = matchMedia('(prefers-color-scheme: dark)');
+let themeMode = store.get('theme', 'system');
+function applyTheme() {
+  const t = themeMode === 'system' ? (sysDark.matches ? 'dark' : 'light') : themeMode;
+  root.dataset.theme = t;
+  if (viewer) viewer.theme(t);
+  const cs = getComputedStyle(root);
+  api.chromeColors(cs.getPropertyValue('--bg').trim(), cs.getPropertyValue('--muted').trim());
+}
+function setTheme(m) { themeMode = m; store.set('theme', m); applyTheme(); }
+sysDark.addEventListener('change', applyTheme);
+function changeLang(l) { setLang(l); api.lang(_lang); updShow(upd); if (!$('#keysModal').hidden) keysFill(); polka(); odswiez(); }
+
+/* ---------- półka ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg', IKONA_ATR = /^(x|y|width|height|rx|ry|cx|cy|r|d|x1|y1|x2|y2|points)$/;
+// ikona części to dane ([znacznik, atrybuty]); budujemy ją sami, żeby przepis nie mógł wstawić niczego innego
+function ikona(dane) {
+  const s = document.createElementNS(SVGNS, 'svg');
+  for (const [k, v] of [['viewBox', '0 0 28 28'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.5'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true']]) s.setAttribute(k, v);
+  for (const [tag, atr] of dane || []) {
+    if (!/^(rect|circle|path|line|polyline|polygon|ellipse)$/.test(tag)) continue;
+    const e = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(atr || {})) if (IKONA_ATR.test(k) && (typeof v === 'number' || /^[\d\s.,MmLlHhVvCcSsQqTtAaZz-]*$/.test(v))) e.setAttribute(k, v);
+    s.append(e);
+  }
+  return s;
+}
+function polka() {
+  const n = $('#polka'); n.textContent = '';
+  for (const [id, c] of Object.entries(kat.czesci)) {
+    const b = document.createElement('button'); b.className = 'pk' + (reka === id ? ' on' : ''); b.dataset.tip = c.nazwa; b.dataset.typ = id;
+    b.setAttribute('aria-label', _t(c.nazwa)); b.setAttribute('aria-pressed', String(reka === id));
+    b.append(ikona(c.ikona)); b.onclick = () => wezDoReki(id, b); n.append(b);
+  }
+}
+function wezDoReki(typ, b) {
+  if (reka === typ) { ustawReke(null); return; }
+  if (!model.elementy.length) {
+    if (typ === 'kolo') { zagraj(b, 'nie'); toast(_t('Koła przypina się do kadłuba — zacznij od kadłuba')); return; }
+    zmien(() => { zaz = model.dodaj(typ).id; }); return;
+  }
+  if (!model.miejsca(typ).length) { zagraj(b, 'nie'); toast(_t(typ === 'kolo' ? 'Nie ma już wolnego otworu na oś' : 'Nie ma wolnego miejsca dla tej części')); return; }
+  ustawReke(typ);
+}
+function ustawReke(typ) {
+  reka = typ;
+  for (const b of $('#polka').children) { b.classList.toggle('on', b.dataset.typ === typ); b.setAttribute('aria-pressed', String(b.dataset.typ === typ)); }
+  $('#reka').hidden = !typ;
+  if (typ) {
+    $('#rekaNazwa').textContent = _t(kat.czesci[typ].nazwa);
+    $('#rekaRada').textContent = _t('kliknij pomarańczową kropkę');
+    const b = $('#polka').querySelector(`[data-typ="${typ}"]`), r = b.getBoundingClientRect();
+    $('#reka').style.top = (r.top + r.height / 2) + 'px';
+  }
+  pokaz();
+}
+
+/* ---------- zmiany, cofanie, sesja ---------- */
+const stanModelu = () => JSON.stringify(model.doPliku());
+function zmien(f) {
+  const przed = stanModelu();
+  f();
+  if (stanModelu() === przed) { odswiez(); return; }
+  cofnij.push(przed); if (cofnij.length > 200) cofnij.shift(); ponow = [];
+  zapisany = false; odswiez(); sesja();
+}
+function historia(wstecz) {
+  const z = wstecz ? cofnij : ponow, do_ = wstecz ? ponow : cofnij;
+  if (!z.length) { toast(_t(wstecz ? 'Nie ma czego cofnąć' : 'Nie ma czego ponowić')); return; }
+  do_.push(stanModelu()); model.zPliku(JSON.parse(z.pop()));
+  if (zaz != null && !model.el(zaz)) zaz = null;
+  zapisany = false; odswiez(); sesja();
+}
+let sesjaT = 0;
+function sesja() { clearTimeout(sesjaT); sesjaT = setTimeout(() => store.set('sesja', JSON.stringify({ plik, zapisany, model: model.doPliku() })), 300); }
+
+/* ---------- widok, panel, napisy ---------- */
+const czesciowe = () => model.elementy.filter(e => !model.czesc(e).lacznik);
+function pokaz() { if (viewer) viewer.pokaz(model, zaz, reka ? model.miejsca(reka) : []); }
+function odswiez() {
+  if (zaz != null && !model.el(zaz)) zaz = null;
+  if (reka && model.elementy.length && !model.miejsca(reka).length) { reka = null; ustawReke(null); return odswiezReszte(); }
+  pokaz(); odswiezReszte();
+}
+function odswiezReszte() {
+  panel(); tytul();
+  $('#pusto').hidden = model.elementy.length > 0;
+  const n = czesciowe().length, l = model.elementy.length - n;
+  $('#licznik').textContent = n ? _ile(n, 'element', 'elementy', 'elementów') + (l ? ' · ' + _ile(l, 'łącznik', 'łączniki', 'łączników') : '') : '';
+}
+function tytul() {
+  const n = plik ? plik.name.replace(/\.klocki$/i, '') : _t('Nowy model');
+  $('#nazwa').textContent = n; document.title = n + ' — Klocki';
+  $('#stan').textContent = !model.elementy.length && !plik ? '' : _t(zapisany ? 'zapisany' : 'niezapisany');
+}
+const wartosc = (p, v) => (p.typ === 'moduly' ? (v * 8) + ' mm' : p.typ === 'mm' ? v + ' mm' : String(v));
+function panel() {
+  const el = zaz != null && model.el(zaz), pan = $('#panel');
+  pan.hidden = !el; if (!el) return;
+  const c = model.czesc(el), lista = czesciowe();
+  $('#pNazwa').textContent = _t(c.nazwa) + (el.para != null ? ' ×2' : '');
+  $('#pNr').textContent = String(lista.indexOf(el) + 1).padStart(2, '0') + ' / ' + String(lista.length).padStart(2, '0');
+  const o = $('#pOstrz'); o.textContent = '';
+  for (const t of model.uklad().get(el.id).ostrzezenia) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); }
+  const pp = $('#pParam'); pp.textContent = '';
+  const par = model.parametry(el);
+  for (const p of c.parametry) {
+    const w = document.createElement('div'); w.className = 'prm';
+    if (p.typ === 'lista') {
+      const r1 = document.createElement('div'), lab = document.createElement('span'); r1.className = 'r1'; lab.className = 'lab'; lab.textContent = _t(p.nazwa); r1.append(lab);
+      const s = document.createElement('div'); s.className = 'seg'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', _t(p.nazwa));
+      for (const op of p.opcje) {
+        const b = document.createElement('button'); b.textContent = _t(op.nazwa); b.classList.toggle('on', par[p.id] === op.id); b.setAttribute('aria-pressed', String(par[p.id] === op.id));
+        b.onclick = () => zmien(() => model.ustawParametr(el, p.id, op.id)); s.append(b);
+      }
+      w.append(r1, s); pp.append(w); segInit(s); continue;
+    }
+    const r1 = document.createElement('div'), lab = document.createElement('span'), val = document.createElement('span');
+    r1.className = 'r1'; lab.className = 'lab'; val.className = 'val'; lab.textContent = _t(p.nazwa); val.textContent = wartosc(p, par[p.id]); r1.append(lab, val);
+    w.append(r1, paski(el, p, par[p.id], val)); pp.append(w);
+  }
+  $('#usunKey').textContent = keyText('Backspace');
+}
+// suwak jako pasek segmentów (jak wskaźnik w urządzeniu); przeciągnięcie to jeden krok cofania
+function paski(el, p, v, val) {
+  const k = p.krok || 1, n = Math.round((p.max - p.min) / k) + 1, d = document.createElement('div');
+  d.className = 'paski'; d.tabIndex = 0; d.setAttribute('role', 'slider'); d.setAttribute('aria-label', _t(p.nazwa));
+  d.setAttribute('aria-valuemin', p.min); d.setAttribute('aria-valuemax', p.max);
+  for (let i = 0; i < n; i++) d.append(document.createElement('span'));
+  const pokazW = x => { [...d.children].forEach((s, i) => s.classList.toggle('on', i <= Math.round((x - p.min) / k))); d.setAttribute('aria-valuenow', x); val.textContent = wartosc(p, x); };
+  pokazW(v);
+  let teraz = v, przed = null;
+  const ustaw = x => { x = Math.min(p.max, Math.max(p.min, x)); if (x === teraz) return; teraz = x; model.ustawParametr(el, p.id, x); pokazW(x); pokaz(); odswiezReszte2(); };
+  const zX = e => { const r = d.getBoundingClientRect(); return p.min + Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) * k; };
+  d.addEventListener('pointerdown', e => { if (e.button) return; przed = stanModelu(); d.setPointerCapture(e.pointerId); ustaw(zX(e)); });
+  d.addEventListener('pointermove', e => { if (przed !== null) ustaw(zX(e)); });
+  const koniec = () => { if (przed === null) return; const p0 = przed; przed = null; if (stanModelu() !== p0) { cofnij.push(p0); ponow = []; zapisany = false; tytul(); sesja(); } };
+  d.addEventListener('pointerup', koniec); d.addEventListener('pointercancel', koniec);
+  d.addEventListener('keydown', e => {
+    const s = { ArrowRight: k, ArrowUp: k, ArrowLeft: -k, ArrowDown: -k }[e.key]; if (!s) return;
+    e.preventDefault(); e.stopPropagation(); const p0 = stanModelu(); ustaw(teraz + s); if (stanModelu() !== p0) { cofnij.push(p0); ponow = []; zapisany = false; tytul(); sesja(); }
+  });
+  return d;
+}
+// w trakcie przeciągania odświeżamy tylko ostrzeżenia i licznik, żeby nie przebudować suwaka pod palcem
+function odswiezReszte2() {
+  const el = zaz != null && model.el(zaz); if (!el) return;
+  const o = $('#pOstrz'); o.textContent = '';
+  for (const t of model.uklad().get(el.id).ostrzezenia) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); }
+}
+
+/* ---------- klikanie w widoku ---------- */
+function zaznacz(id) {
+  let e = id != null && model.el(id);
+  // łączniki wybiera się przez to, co łączą: oś → jej koło, kołek → jego kadłub
+  if (e && e.typ === 'os') e = model.dzieci(e.id)[0] || null;
+  else if (e && e.nalezy != null) e = model.el(e.nalezy);
+  zaz = e ? e.id : null; odswiez();
+}
+if (viewer) viewer.onPick = t => {
+  closeMenu();
+  if (reka && t && t.miejsce !== undefined) {
+    const m = model.miejsca(reka)[t.miejsce]; if (!m) return;
+    const typ = reka; reka = null; ustawReke(null);
+    zmien(() => { zaz = model.dodaj(typ, m).id; });
+    return;
+  }
+  if (reka) { ustawReke(null); return; }
+  zaznacz(t && t.el !== undefined ? t.el : null);
+};
+function usun() {
+  if (zaz == null) return;
+  zmien(() => { model.usun(zaz); zaz = null; });
+}
+$('#usunBtn').onclick = usun;
+
+/* ---------- pliki ---------- */
+let kolejka = Promise.resolve();
+const kolej = f => (kolejka = kolejka.then(f, f));
+async function pytaj() {
+  if (zapisany || !model.elementy.length) return true;
+  const r = await api.askSave(plik ? plik.name : _t('Nowy model'));
+  if (r === 'cancel') return false;
+  if (r === 'save') return zapisz(false);
+  return true;
+}
+function wczytaj(text, p) {
+  let d; try { d = JSON.parse(text); } catch (e) { toast(_t('To nie jest model Klocków')); return false; }
+  const m2 = new Model(kat); let w;
+  try { w = m2.zPliku(d); } catch (e) { toast(_t(/nowszej/.test(e.message) ? 'Ten model jest z nowszej wersji programu' : 'To nie jest model Klocków')); return false; }
+  model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = [];
+  plik = p; zapisany = true;
+  if (viewer) viewer.moved = false;
+  if (w.pominiete) toast(_t('Pominięto nieznane części') + ': ' + w.pominiete);
+  odswiez(); sesja(); if (p) api.fileCurrent(p.path);
+  return true;
+}
+const otworz = () => kolej(async () => {
+  if (!(await pytaj())) return;
+  const r = await api.fileOpen(); if (!r) return;
+  if (r.error) { toast(_t('Nie udało się otworzyć pliku')); return; }
+  wczytaj(r.text, { path: r.path, name: r.name, odcisk: r.odcisk });
+});
+const otworzSciezke = f => kolej(async () => {
+  if (!(await pytaj())) return;
+  const r = await api.fileRead(f);
+  if (r.error) { toast(_t(r.missing ? 'Nie ma już tego pliku' : 'Nie udało się otworzyć pliku')); return; }
+  wczytaj(r.text, { path: r.path, name: r.name, odcisk: r.odcisk });
+});
+async function zapisz(jako) {
+  const text = JSON.stringify(model.doPliku(), null, 1);
+  const r = !jako && plik ? await api.fileSave(plik.path, text, plik.odcisk) : await api.fileSaveAs(plik ? plik.name.replace(/\.klocki$/i, '') : _t('Nowy model'), text);
+  if (!r) return false;
+  if (r.error) { toast(_t('Nie udało się zapisać pliku')); return false; }
+  plik = { path: r.path, name: r.name, odcisk: r.odcisk }; zapisany = true; tytul(); sesja(); api.fileCurrent(r.path);
+  toast(_t('Zapisano') + ': ' + r.name); return true;
+}
+const zapiszPlik = jako => kolej(() => zapisz(jako));
+const nowy = () => kolej(async () => {
+  if (!(await pytaj())) return;
+  model.zPliku({ format: 'klocki', wersja: 1, elementy: [] }); plik = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
+  if (viewer) { viewer.moved = false; viewer.fitted = false; }
+  odswiez(); sesja();
+});
+async function plikMenu(e) {
+  const ost = await api.recents(), rows = [
+    { t: _t('Nowy model'), k: 'mod+N', f: nowy }, { t: _t('Otwórz…'), k: 'mod+O', f: otworz }, '-',
+    { t: _t('Zapisz'), k: 'mod+S', f: () => zapiszPlik(false) }, { t: _t('Zapisz jako…'), k: 'mod+shift+S', f: () => zapiszPlik(true) },
+  ];
+  const inne = ost.filter(x => !plik || x.path !== plik.path).slice(0, 6);
+  if (inne.length) { rows.push('-', { info: _t('Ostatnie') }); for (const x of inne) rows.push({ t: x.name.replace(/\.klocki$/i, ''), f: () => otworzSciezke(x.path) }); }
+  toggleMenu($('#nazwaBtn'), rows, e.detail === 0);
+}
+$('#nazwaBtn').onclick = plikMenu;
+// plik upuszczony na okno
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => {
+  e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return;
+  const p = await api.fileDropped(f); if (p) otworzSciezke(p); else toast(_t('Klocki otwierają tylko pliki .klocki'));
+});
+const POLECENIA = { new: nowy, open: otworz, save: () => zapiszPlik(false), 'save-as': () => zapiszPlik(true), undo: () => historia(true), redo: () => historia(false) };
+const modal = () => !$('#keysModal').hidden;
+api.onMenuCmd(c => { if (POLECENIA[c] && !modal()) { closeMenu(); POLECENIA[c](); } });
+api.onOpenPath(f => otworzSciezke(f));
+
+/* ---------- aktualizacje ---------- */
+let upd = { state: 'idle' };
+const UPDERR = { network: 'brak połączenia', incomplete: 'pobrany plik jest niepełny', checksum: 'pobrany plik jest uszkodzony', disk: 'nie udało się zapisać pliku' };
+function updShow(s) {
+  upd = { ...s };
+  const b = $('#setBtn'), on = /^(available|downloading|ready|opened)$/.test(upd.state);
+  b.classList.toggle('upd', on);
+  if (on) b.dataset.tip2 = _t('Nowa wersja') + ' ' + upd.version; else delete b.dataset.tip2;
+  refreshMenu(b, settingsRows());
+}
+async function checkUpdates() {
+  toast(_t('Sprawdzam aktualizacje…'));
+  let s; try { s = await api.updateCheck(); } catch (e) { s = { state: 'error' }; }
+  updShow({ ...upd, ...s });
+  if (s.state === 'available') toast(_t('Dostępna wersja') + ' ' + s.version + ', ' + _t('zainstalujesz ją w ustawieniach'));
+  else if (s.state === 'none') toast(_t('Nie ma nowszej wersji'));
+  else if (s.state === 'error') toast(_t('Nie udało się sprawdzić aktualizacji'));
+}
+api.onUpdateStatus(s => {
+  const failed = s.error && /^(downloading|ready)$/.test(upd.state);
+  updShow(s);
+  if (failed) toast(_t('Nie udało się pobrać aktualizacji') + ': ' + _t(UPDERR[s.error] || UPDERR.network));
+});
+api.updateGet().then(updShow);
+
+/* ---------- ustawienia ---------- */
+function settingsRows() {
+  const theme = (t, m) => ({ t, on: themeMode === m, f: () => setTheme(m) });
+  const rows = [
+    theme(_t('Jasny motyw'), 'light'), theme(_t('Ciemny motyw'), 'dark'), theme(_t('Motyw jak w systemie'), 'system'), '-',
+    { t: _t('Skróty klawiszowe'), k: '?', f: () => toggleKeys(true) }, '-',
+    { t: 'Polski', on: _lang === 'pl', f: () => changeLang('pl') }, { t: 'English', on: _lang === 'en', f: () => changeLang('en') }, '-',
+    { info: 'Klocki ' + (upd.current || '') },
+  ];
+  const inst = () => api.updateInstall();
+  if (upd.state === 'available') rows.push({ t: _t('Zainstaluj wersję') + ' ' + upd.version, acc: true, f: inst });
+  else if (upd.state === 'downloading') rows.push({ info: _t('Pobieram wersję') + ' ' + upd.version + (upd.size ? ': ' + Math.min(100, Math.round((upd.got || 0) / upd.size * 100)) + '%' : '') });
+  else if (upd.state === 'ready') rows.push({ info: _t('Instaluję…') });
+  else if (upd.state === 'opened') rows.push({ t: _t('Przeciągnij Klocki do Programów'), acc: true, f: inst });
+  else rows.push({ t: _t('Sprawdź aktualizacje'), f: checkUpdates });
+  return rows;
+}
+$('#setBtn').onclick = e => { zagraj($('#setBtn'), 'tak'); toggleMenu($('#setBtn'), settingsRows(), e.detail === 0); };
+
+/* ---------- skróty ---------- */
+function keysFill() {
+  const drag = isMac ? '⇧ ' : 'Shift + ';
+  const groups = [
+    [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
+    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
+    [_t('Widok'), [[_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
+    [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
+    [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
+  ];
+  const list = $('#keysList'); list.textContent = '';
+  for (const [name, rows] of groups) {
+    const h = document.createElement('div'); h.className = 'gh'; h.textContent = name; list.append(h);
+    for (const [t, k] of rows) { const r = document.createElement('div'), s = document.createElement('span'), kb = document.createElement('kbd'); r.className = 'k'; s.textContent = t; kb.textContent = k; r.append(s, kb); list.append(r); }
+  }
+}
+let keysBack = null;
+function toggleKeys(v) {
+  const m = $('#keysModal'); if (v === !m.hidden) return;
+  if (v) { closeMenu(); keysBack = document.activeElement; keysFill(); m.hidden = false; $('#keysClose').focus({ focusVisible: false }); }
+  else { m.hidden = true; if (keysBack && keysBack !== document.body) keysBack.focus({ focusVisible: false }); else document.activeElement.blur(); keysBack = null; }
+}
+$('#keysClose').onclick = () => toggleKeys(false);
+$('#keysModal .scrim').onclick = () => toggleKeys(false);
+addEventListener('keydown', e => {
+  const keys = !$('#keysModal').hidden, t = e.target instanceof Element ? e.target : document.body;
+  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (reka) ustawReke(null); else if (zaz != null) zaznacz(null); return; }
+  if (keys && e.key === 'Tab') { e.preventDefault(); $('#keysClose').focus(); return; }
+  const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey, k = e.key.toLowerCase();
+  if (mod && !e.altKey) {
+    const c = k === 'n' && !e.shiftKey ? 'new' : k === 'o' && !e.shiftKey ? 'open' : k === 's' ? (e.shiftKey ? 'save-as' : 'save') : null;
+    const h = k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : k === 'y' && !isMac && !e.shiftKey ? 'redo' : null;
+    if (c) { e.preventDefault(); if (!e.repeat && !modal()) { closeMenu(); POLECENIA[c](); } }
+    if (h) { e.preventDefault(); if (!modal()) { closeMenu(); POLECENIA[h](); } }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || t.matches('input')) return;
+  if (e.key === '?') { toggleKeys(!keys); e.preventDefault(); return; }
+  if (keys || menuOpen() || !viewer) return;
+  if (k === 'z') viewer.fit();
+  else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
+});
+
+/* ---------- start ---------- */
+translateDom(); api.lang(_lang); applyTheme(); polka();
+async function start() {
+  const r = await api.ready();
+  if (r.open) { await otworzSciezke(r.open); return; }
+  // powrót do ostatniej pracy: model z sesji, a plik tylko wtedy, gdy wolno go dalej zapisywać
+  let s = null; try { s = JSON.parse(store.get('sesja', 'null')); } catch (e) {}
+  if (s && s.model) {
+    try { model.zPliku(s.model); } catch (e) { model.zPliku({ format: 'klocki', wersja: 1, elementy: [] }); }
+    plik = s.plik && s.plik.path && (await api.allowRecent(s.plik.path)) ? s.plik : null;
+    zapisany = !!(s.zapisany && plik);
+  }
+  odswiez();
+}
+await kolej(start);
+
+/* ---------- polecenia testowe ---------- */
+window.klockiTest = {
+  state: () => ({ elementy: model.elementy.length, czesci: czesciowe().length, zaz, reka, plik, zapisany, cofnij: cofnij.length, ponow: ponow.length,
+    theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
+  model, kat, viewer,
+  wez: typ => wezDoReki(typ, $('#polka').querySelector(`[data-typ="${typ}"]`)),
+  miejsca: () => (reka ? model.miejsca(reka).map(x => x.el.id + '|' + x.z.id) : []),
+  przypnij: i => viewer.onPick({ miejsce: i }),
+  kliknij: el => viewer.onPick(el == null ? null : { el }),
+  parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },
+  usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
+  theme: setTheme, lang: changeLang, keys: toggleKeys, settings: () => toggleMenu($('#setBtn'), settingsRows()),
+};

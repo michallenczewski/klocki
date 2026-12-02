@@ -1,0 +1,35 @@
+{
+  "format": "klocki-czesc",
+  "wersja": 1,
+  "id": "kadlub",
+  "nazwa": "Kadłub",
+  "pochodzenie": "wbudowana",
+  "ikona": [["rect", { "x": 3, "y": 9, "width": 22, "height": 11, "rx": 2 }], ["path", { "d": "M3 13h22" }]],
+  "parametry": [
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "skrzynia", "nazwa": "Skrzynia" }, { "id": "klin", "nazwa": "Klin" }], "domyslnie": "skrzynia" },
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 4, "max": 20, "domyslnie": 10 },
+    { "id": "sz", "nazwa": "Szerokość", "typ": "moduly", "min": 3, "max": 12, "domyslnie": 6 },
+    { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 2, "max": 6, "domyslnie": 2 }
+  ],
+  "zmienne": {
+    "L": "dl*M - LUZ",
+    "S": "sz*M - LUZ",
+    "gora": "wys*M - LUZ/2",
+    "dol": "LUZ/2",
+    "ostatni": "ksztalt == 'klin' ? dl - 3 : dl - 1"
+  },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'skrzynia'", "srodek": [0, 0, "wys*M/2"], "rozmiar": ["L", "S", "wys*M - LUZ"], "rola": "korpus" },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'klin'", "os": "y", "grubosc": "S", "rola": "korpus",
+      "punkty": [["-L/2", "dol"], ["L/2", "dol"], ["L/2", "M - LUZ/2"], ["L/2 - 2*M", "gora"], ["-L/2", "gora"]] }
+  ],
+  "zaczepy": [
+    { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "i": [0, "ostatni"], "j": [0, "sz - 1"],
+      "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", "wys*M"], "n": [0, 0, 1] },
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, "dl - 1"], "j": [0, "sz - 1"],
+      "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", 0], "n": [0, 0, -1] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, "dl - 1"],
+      "p": ["(i + 0.5)*M - dl*M/2", 0, "M/2"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["spod", "floor((dl - 2)/2)", "floor((sz - 1)/2)"], ["spod", "floor((dl - 2)/2) + 1", "floor((sz - 1)/2)"]]
+}

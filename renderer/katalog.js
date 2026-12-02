@@ -1,0 +1,139 @@
+// Katalog: połączenia i części jako dane. Przepis na bryłę to dane z wyrażeniami na parametrach, nigdy kod —
+// wyrażenia liczy własny, mały kalkulator (bez eval), więc przepis od Claude'a nie może niczego uruchomić.
+// Jednostki LDraw: 1 = 0,4 mm, moduł M = 20. Osie: Z w górę. Szczegóły w ARCHITEKTURA.md.
+import { JEDN, razy, przesun, obrot, OSIE } from './macierze.js';
+
+/* ---------- kalkulator wyrażeń ---------- */
+const FUN = { min: Math.min, max: Math.max, floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs, sqrt: Math.sqrt,
+  sin: x => Math.sin(x * Math.PI / 180), cos: x => Math.cos(x * Math.PI / 180) };
+function tokeny(s) {
+  const t = [], re = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_]\w*)|'([^']*)'|(==|!=|<=|>=|&&|\|\||[-+*/%()?:,<>!]))/y;
+  let m; re.lastIndex = 0;
+  while (re.lastIndex < s.length) {
+    if (/^\s*$/.test(s.slice(re.lastIndex))) break;
+    const at = re.lastIndex; m = re.exec(s);
+    if (!m) throw new Error('nieznany znak w „' + s + '” przy ' + at);
+    t.push(m[1] !== undefined ? { n: +m[1] } : m[2] !== undefined ? { id: m[2] } : m[3] !== undefined ? { s: m[3] } : { op: m[4] });
+  }
+  return t;
+}
+const cache = new Map();
+// zwraca funkcję ctx → wartość (liczba albo napis)
+export function wyrazenie(src) {
+  if (cache.has(src)) return cache.get(src);
+  const t = tokeny(src); let i = 0;
+  const jest = op => t[i] && t[i].op === op, wez = op => { if (!jest(op)) throw new Error('oczekiwano „' + op + '” w „' + src + '”'); i++; };
+  const bin = (dalej, ops, f) => () => { let a = dalej(); while (t[i] && ops.includes(t[i].op)) { const op = t[i++].op, b = dalej(), l = a; a = c => f(op, l(c), b(c)); } return a; };
+  const prim = () => {
+    const x = t[i++]; if (!x) throw new Error('niepełne wyrażenie „' + src + '”');
+    if (x.n !== undefined) return () => x.n;
+    if (x.s !== undefined) return () => x.s;
+    if (x.op === '(') { const e = tern(); wez(')'); return e; }
+    if (x.op === '-') { const e = prim(); return c => -e(c); }
+    if (x.op === '!') { const e = prim(); return c => !e(c); }
+    if (x.id) {
+      if (jest('(')) {
+        i++; const f = FUN[x.id]; if (!f) throw new Error('nieznana funkcja ' + x.id);
+        const a = []; if (!jest(')')) { a.push(tern()); while (jest(',')) { i++; a.push(tern()); } } wez(')');
+        return c => f(...a.map(e => e(c)));
+      }
+      if (x.id === 'pi') return () => Math.PI;
+      return c => { if (!(x.id in c)) throw new Error('nieznana nazwa ' + x.id); return c[x.id]; };
+    }
+    throw new Error('nieoczekiwane „' + x.op + '” w „' + src + '”');
+  };
+  const mul = bin(prim, ['*', '/', '%'], (o, a, b) => (o === '*' ? a * b : o === '/' ? a / b : a % b));
+  const add = bin(mul, ['+', '-'], (o, a, b) => (o === '+' ? a + b : a - b));
+  const cmp = bin(add, ['==', '!=', '<', '>', '<=', '>='], (o, a, b) => ({ '==': a === b, '!=': a !== b, '<': a < b, '>': a > b, '<=': a <= b, '>=': a >= b })[o]);
+  const and = bin(cmp, ['&&'], (o, a, b) => a && b), or = bin(and, ['||'], (o, a, b) => a || b);
+  function tern() { const w = or(); if (!jest('?')) return w; i++; const a = tern(); wez(':'); const b = tern(); return c => (w(c) ? a(c) : b(c)); }
+  const e = tern(); if (i < t.length) throw new Error('nadmiar w „' + src + '”');
+  cache.set(src, e); return e;
+}
+const licz = (v, c) => (typeof v === 'number' ? v : wyrazenie(String(v))(c));
+function num(v, c) { const x = licz(v, c); if (typeof x !== 'number' || !Number.isFinite(x)) throw new Error('to nie liczba: ' + v); return x; }
+
+/* ---------- wczytanie ---------- */
+export async function wczytajKatalog(pobierz = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); })) {
+  const polaczenia = await pobierz('katalog/polaczenia.json'), spis = await pobierz('katalog/czesci/spis.json');
+  const czesci = {};
+  for (const id of spis) czesci[id] = await pobierz('katalog/czesci/' + id + '.json');
+  return { polaczenia, czesci, stale: polaczenia.stale };
+}
+
+export function domyslne(czesc) { const o = {}; for (const p of czesc.parametry) o[p.id] = p.domyslnie; return o; }
+// wartość dozwolona dla parametru (spoza listy albo zakresu → najbliższa dozwolona)
+export function popraw(p, v) {
+  if (p.typ === 'lista') return p.opcje.some(o => o.id === v) ? v : p.domyslnie;
+  const k = p.krok || 1, x = Math.round((Number.isFinite(+v) ? +v : p.domyslnie) / k) * k;
+  return Math.min(p.max, Math.max(p.min, x));
+}
+export function kontekst(kat, czesc, par) {
+  const c = { ...kat.stale };
+  for (const p of czesc.parametry) c[p.id] = popraw(p, par[p.id]);
+  for (const [k, v] of Object.entries(czesc.zmienne || {})) c[k] = licz(v, c);
+  return c;
+}
+
+/* ---------- bryła ---------- */
+// wynik: lista prostych brył z liczbami i macierzą położenia (w jednostkach LDraw, w układzie części)
+export function bryla(kat, czesc, par, c = kontekst(kat, czesc, par)) {
+  const out = [];
+  const idz = (lista, m, c) => {
+    for (const b of lista) {
+      if (b.gdy !== undefined && !licz(b.gdy, c)) continue;
+      if (b.ksztalt === 'powtorz') {
+        const ile = Math.round(num(b.ile, c)), os = OSIE[b.os];
+        for (let k = 0; k < ile; k++) idz(b.elementy, razy(m, obrot(os, 360 * k / ile)), { ...c, k });
+        continue;
+      }
+      const sr = (b.srodek || [0, 0, 0]).map(v => num(v, c)), mm = razy(m, przesun(...sr)), x = { ksztalt: b.ksztalt, rola: b.rola || 'korpus', macierz: mm };
+      if (b.ksztalt === 'prostopadloscian') x.rozmiar = b.rozmiar.map(v => num(v, c));
+      else if (b.ksztalt === 'walec') Object.assign(x, { os: b.os || 'z', r: num(b.r, c), h: num(b.h, c), segmenty: b.segmenty || 48 });
+      else if (b.ksztalt === 'profil') Object.assign(x, { os: b.os || 'y', grubosc: num(b.grubosc, c), punkty: b.punkty.map(q => q.map(v => num(v, c))) });
+      else throw new Error('nieznany kształt ' + b.ksztalt);
+      out.push(x);
+    }
+  };
+  idz(czesc.bryla, JEDN, c);
+  return out;
+}
+
+/* ---------- zaczepy ---------- */
+const zakres = (r, c) => (r ? [Math.round(num(r[0], c)), Math.round(num(r[1], c))] : null);
+function jeden(d, c, i, j, poza) {
+  const cc = { ...c, i, j };
+  return { id: [d.grupa, i, j].filter(v => v !== undefined).join(':'), grupa: d.grupa, typ: d.typ, rola: d.rola || 'gniazdo',
+    przelotowy: !!d.przelotowy, dlugosc: d.dlugosc !== undefined ? num(d.dlugosc, cc) : 0,
+    p: d.p.map(v => num(v, cc)), n: d.n.slice(), poza: !!poza };
+}
+// wszystkie zaczepy części przy tych parametrach
+export function zaczepy(kat, czesc, par, c = kontekst(kat, czesc, par)) {
+  const out = [];
+  for (const d of czesc.zaczepy) {
+    if (d.gdy !== undefined && !licz(d.gdy, c)) continue;
+    const ri = zakres(d.i, c), rj = zakres(d.j, c);
+    if (!ri) { out.push(jeden(d, c)); continue; }
+    for (let i = ri[0]; i <= ri[1]; i++) {
+      if (!rj) { out.push(jeden(d, c, i)); continue; }
+      for (let j = rj[0]; j <= rj[1]; j++) out.push(jeden(d, c, i, j));
+    }
+  }
+  return out;
+}
+// jeden zaczep po nazwie, także taki, którego przy obecnych parametrach już nie ma (poza: true) —
+// element na nim nadal stoi, a program tylko ostrzega
+export function zaczep(kat, czesc, par, id, c = kontekst(kat, czesc, par)) {
+  const [g, ...ix] = String(id).split(':'), d = czesc.zaczepy.find(z => z.grupa === g);
+  if (!d) return null;
+  const i = ix[0] !== undefined ? +ix[0] : undefined, j = ix[1] !== undefined ? +ix[1] : undefined;
+  if ((d.i && !Number.isInteger(i)) || (d.j && !Number.isInteger(j))) return null;
+  const ri = zakres(d.i, c), rj = zakres(d.j, c), wylaczony = d.gdy !== undefined && !licz(d.gdy, c);
+  const poza = wylaczony || (ri && (i < ri[0] || i > ri[1])) || (rj && (j < rj[0] || j > rj[1]));
+  return jeden(d, c, i, j, poza);
+}
+// nazwy zaczepów, którymi część przypina się do rodzica (pierwszy wyznacza położenie)
+export function mocowanie(kat, czesc, par, c = kontekst(kat, czesc, par)) {
+  return (czesc.mocowanie || []).map(([g, ...ix]) => [g, ...ix.map(v => Math.round(num(v, c)))].join(':'));
+}
+export function para(kat, element, w) { return kat.polaczenia.pary.find(p => p.element === element && p.w === w) || null; }

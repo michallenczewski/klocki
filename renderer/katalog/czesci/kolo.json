@@ -1,0 +1,34 @@
+{
+  "format": "klocki-czesc",
+  "wersja": 1,
+  "id": "kolo",
+  "nazwa": "Koło",
+  "pochodzenie": "wbudowana",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 10 }], ["circle", { "cx": 14, "cy": 14, "r": 4.5 }]],
+  "parametry": [
+    { "id": "srednica", "nazwa": "Średnica", "typ": "mm", "min": 32, "max": 96, "krok": 4, "domyslnie": 56 },
+    { "id": "szer", "nazwa": "Szerokość", "typ": "moduly", "min": 1, "max": 4, "domyslnie": 2 },
+    { "id": "opona", "nazwa": "Opona", "typ": "lista", "opcje": [{ "id": "gladka", "nazwa": "Gładka" }, { "id": "terenowa", "nazwa": "Terenowa" }], "domyslnie": "terenowa" },
+    { "id": "felga", "nazwa": "Felga", "typ": "lista", "opcje": [{ "id": "pelna", "nazwa": "Pełna" }, { "id": "dziurki", "nazwa": "Dziurki" }], "domyslnie": "dziurki" }
+  ],
+  "zmienne": {
+    "R": "srednica*MM/2",
+    "W": "szer*M - LUZ",
+    "Rf": "R*0.62"
+  },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R", "h": "W", "rola": "opona" },
+    { "ksztalt": "powtorz", "gdy": "opona == 'terenowa'", "os": "y", "ile": 18, "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": [0, 0, "R + 1"], "rozmiar": ["pi*R/18", "W*0.86", 8], "rola": "opona" }
+    ] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rf", "h": "W + 2", "rola": "felga" },
+    { "ksztalt": "powtorz", "gdy": "felga == 'dziurki'", "os": "y", "ile": 5, "elementy": [
+      { "ksztalt": "walec", "os": "y", "srodek": [0, 0, "Rf*0.58"], "r": "Rf*0.2", "h": "W + 3", "rola": "otwor" }
+    ] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "M*0.55", "h": "W + 4", "rola": "felga" }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W + 4", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]]
+}

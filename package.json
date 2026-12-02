@@ -1,0 +1,81 @@
+{
+  "name": "klocki",
+  "productName": "Klocki",
+  "version": "0.1.0",
+  "description": "Klocki — pojazdy i mechanizmy z drukowanych części i LEGO Technic",
+  "author": "Michał Lenczewski",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node scripts/serve.mjs",
+    "tlumaczenia": "node scripts/tlumaczenia.mjs",
+    "sprawdzian": "node scripts/sprawdzian-katalog.mjs",
+    "ikony": "electron scripts/ikony.js",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^42.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "pl.lenczewski.klocki",
+    "productName": "Klocki",
+    "artifactName": "Klocki-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "identity": null
+    },
+    "dmg": {
+      "title": "Klocki ${version}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon-win.png",
+      "executableName": "Klocki"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Klocki"
+    },
+    "afterSign": "build/adhoc.js",
+    "fileAssociations": [
+      {
+        "ext": "klocki",
+        "name": "Model Klocków",
+        "description": "Model Klocków",
+        "mimeType": "application/x-klocki",
+        "role": "Editor",
+        "rank": "Owner"
+      }
+    ]
+  }
+}

@@ -1,0 +1,315 @@
+// Klocki — widok 3D: scena three.js, stół warsztatowy, elementy modelu, kropki wolnych miejsc i nawigacja.
+// Widok w milimetrach, oś Z w górę; model jest w jednostkach LDraw (×0,4). Rysuje tylko po zmianie (redraw).
+// Nawigacja i kamera z Majstra (MIT); tabela ruchów w ARCHITEKTURA.md.
+import * as THREE from './vendor/three.module.js';
+
+const LDU = 0.4, FOV = 35, ROT = 0.006, LIM = 1.55, NEAREST = 8;
+const PAD_ROT = 0.6, WHEEL = 0.0018, PINCH = 0.0072;
+const AKCENT = '#ff6b1a';
+// kolory makiety „Hala”
+const COL = {
+  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', korpus: '#8a8a92', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
+    'lacznik-ciemny': '#2a2a2e', 'lacznik-jasny': '#9a9aa2', krawedz: '#0d0d0e', ostrz: '#ff4d3d' },
+  light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', korpus: '#b9b9c0', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
+    'lacznik-ciemny': '#38383d', 'lacznik-jasny': '#a2a2aa', krawedz: '#2a2a2e', ostrz: '#e5483a' },
+};
+const ROLE = ['korpus', 'opona', 'felga', 'otwor', 'lacznik-ciemny', 'lacznik-jasny'];
+
+export class Viewer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.scene = new THREE.Scene();
+    this.cam = new THREE.PerspectiveCamera(FOV, 1, 1, 8000);
+    this.cam.up.set(0, 0, 1);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9aa2, 1.9));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.45, -0.6, 0.85); this.scene.add(sun);
+    this.content = new THREE.Group(); this.content.scale.setScalar(LDU); this.scene.add(this.content);
+    this.znaczniki = new THREE.Group(); this.content.add(this.znaczniki);
+    this.motyw = 'dark'; this.mat = {}; this.geo = new Map(); this.siatki = []; this.miejsca = []; this.najechane = -1;
+    this.stol = this.zrobStol(); this.scene.add(this.stol);
+    this.ray = new THREE.Raycaster();
+    this.pending = false; this.frames = 0; this.fitted = false; this.moved = false; this.zoomAim = null; this.onPick = null; this.onHover = null;
+    this.theme('dark');
+    this.bindInput();
+    new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+    this.resize();
+    const watch = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { this.resize(); watch(); }, { once: true });
+    watch();
+    canvas.addEventListener('webglcontextrestored', () => this.redraw());
+  }
+
+  /* ---------- stół i materiały ---------- */
+  zrobStol() {
+    const g = new THREE.Group(), h = 512, a = [], b = [];
+    for (let i = -h; i <= h; i += 8) (i % 32 ? a : b).push(i, -h, 0, i, h, 0, -h, i, 0, h, i, 0);
+    for (const [pts, k] of [[a, 'siatka'], [b, 'siatka2']]) {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ depthWrite: false })); l.userData.kolor = k; l.renderOrder = -1; g.add(l);
+    }
+    return g;
+  }
+  material(rola, stan) {
+    const k = rola + '|' + stan;
+    if (!this.mat[k]) {
+      this.mat[k] = rola === 'krawedz' ? new THREE.LineBasicMaterial({ transparent: true, opacity: stan === 'zwykly' ? 0.5 : 1 })
+        : rola === 'otwor' ? new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+        : new THREE.MeshLambertMaterial({ flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      this.mat[k].userData = { rola, stan };
+      this.kolory(this.mat[k]);
+    }
+    return this.mat[k];
+  }
+  kolory(m) {
+    const C = COL[this.motyw], { rola, stan } = m.userData;
+    if (rola === 'krawedz') m.color.set(stan === 'zaznaczony' ? AKCENT : stan === 'ostrzezenie' ? C.ostrz : C.krawedz);
+    else if (rola === 'otwor') m.color.set(C.otwor);
+    else { m.color.set(C[rola]); m.emissive.set(stan === 'zaznaczony' ? '#6b2a06' : stan === 'ostrzezenie' ? '#5a0f0a' : '#000000'); }
+  }
+  theme(name) {
+    this.motyw = name; const C = COL[name];
+    this.scene.background = new THREE.Color(C.tlo);
+    for (const l of this.stol.children) l.material.color.set(C[l.userData.kolor]);
+    for (const m of Object.values(this.mat)) this.kolory(m);
+    this.redraw();
+  }
+
+  /* ---------- bryły ---------- */
+  // geometria jednej prostej bryły (jednostki LDraw, układ części)
+  prosta(b) {
+    let g;
+    if (b.ksztalt === 'prostopadloscian') g = new THREE.BoxGeometry(...b.rozmiar);
+    else if (b.ksztalt === 'walec') {
+      g = new THREE.CylinderGeometry(b.r, b.r, b.h, b.segmenty);
+      if (b.os === 'z') g.rotateX(Math.PI / 2); else if (b.os === 'x') g.rotateZ(Math.PI / 2);
+    } else if (b.ksztalt === 'profil') g = profil(b.punkty, b.grubosc, b.os);
+    g.applyMatrix4(new THREE.Matrix4().fromArray(b.macierz));
+    return g;
+  }
+  // siatki elementu: [{ geo, rola, krawedzie }]; wspólne dla elementów o tych samych parametrach
+  ksztalt(model, el) {
+    const klucz = el.typ + JSON.stringify(model.parametry(el));
+    if (this.geo.has(klucz)) return this.geo.get(klucz);
+    const out = [];
+    if (el.typ === 'os') {
+      const L = model.parametry(el).dlugosc * 20, s = new THREE.Shape();
+      // przekrój osi Technic: krzyż 4,8 × 1,8 mm
+      const a = 6, t = 2.25; s.moveTo(-a, -t); s.lineTo(-t, -t); s.lineTo(-t, -a); s.lineTo(t, -a); s.lineTo(t, -t); s.lineTo(a, -t); s.lineTo(a, t); s.lineTo(t, t); s.lineTo(t, a); s.lineTo(-t, a); s.lineTo(-t, t); s.lineTo(-a, t);
+      const g = new THREE.ExtrudeGeometry(s, { depth: L, bevelEnabled: false }); g.translate(0, 0, -L / 2); g.rotateX(Math.PI / 2);
+      out.push({ geo: g, rola: 'lacznik-jasny' });
+    } else if (el.typ === 'kolek-tarcie') {
+      const g = new THREE.CylinderGeometry(6, 6, 39, 24); g.rotateX(Math.PI / 2);
+      const k = new THREE.CylinderGeometry(7.75, 7.75, 1.6, 24); k.rotateX(Math.PI / 2);
+      out.push({ geo: g, rola: 'lacznik-ciemny' }, { geo: k, rola: 'lacznik-ciemny' });
+    } else {
+      for (const b of model.bryla(el)) { const g = this.prosta(b); out.push({ geo: g, rola: b.rola, krawedzie: b.rola !== 'otwor' }); }
+      const o = otwory(model.zaczepy(el)); if (o) out.push({ geo: o, rola: 'otwor' });
+    }
+    for (const x of out) { x.geo.computeBoundingBox(); if (x.krawedzie) x.lin = new THREE.EdgesGeometry(x.geo, 25); }
+    if (this.geo.size > 200) { for (const v of this.geo.values()) for (const x of v) { x.geo.dispose(); if (x.lin) x.lin.dispose(); } this.geo.clear(); }
+    this.geo.set(klucz, out); return out;
+  }
+
+  // pokazuje model; zaz — id zaznaczonego elementu; miejsca — wolne miejsca dla części „w ręce”
+  pokaz(model, zaz, miejsca = []) {
+    for (const s of this.siatki) this.content.remove(s);
+    this.siatki = [];
+    const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = new Set(z ? [z.id, z.para] : []);
+    for (const el of model.elementy) {
+      const g = new THREE.Group(), u1 = u.get(el.id), stan = wyb.has(el.id) ? 'zaznaczony' : u1.ostrzezenia.length ? 'ostrzezenie' : 'zwykly';
+      for (const x of this.ksztalt(model, el)) {
+        const m = new THREE.Mesh(x.geo, this.material(x.rola, x.rola === 'otwor' ? 'zwykly' : stan)); m.userData.el = el.id; g.add(m);
+        if (x.lin) g.add(new THREE.LineSegments(x.lin, this.material('krawedz', stan)));
+      }
+      g.matrixAutoUpdate = false; g.matrix.fromArray(u1.m); g.userData.el = el.id;
+      this.content.add(g); this.siatki.push(g);
+    }
+    // model stoi na stole: najniższy punkt na wysokości blatu
+    this.content.position.z = 0; this.content.updateMatrixWorld(true);
+    const box = new THREE.Box3(); for (const g of this.siatki) box.expandByObject(g);
+    if (!box.isEmpty()) this.content.position.z = -box.min.z;
+    this.ustawMiejsca(model, miejsca);
+    this._box = null;
+    if (!this.moved) this.fit(!this.fitted && model.elementy.length > 0);
+    if (model.elementy.length) this.fitted = true;
+    this.redraw();
+  }
+  ustawMiejsca(model, miejsca) {
+    this.znaczniki.clear(); this.miejsca = miejsca; this.najechane = -1;
+    if (!this._kropka) { this._kropka = new THREE.SphereGeometry(5, 20, 14); this._mk = new THREE.MeshBasicMaterial({ color: AKCENT }); }
+    miejsca.forEach((x, i) => {
+      const w = model.wSwiecie(x.el, x.z), boki = x.z.przelotowy ? [1, -1] : [1];
+      for (const s of boki) {
+        const d = x.z.przelotowy ? x.z.dlugosc / 2 + 4 : 4, k = new THREE.Mesh(this._kropka, this._mk);
+        k.position.set(w.p[0] + s * w.n[0] * d, w.p[1] + s * w.n[1] * d, w.p[2] + s * w.n[2] * d); k.userData.miejsce = i;
+        this.znaczniki.add(k);
+      }
+    });
+    this.redraw();
+  }
+  podswietl(i) {
+    if (i === this.najechane) return;
+    this.najechane = i;
+    for (const k of this.znaczniki.children) k.scale.setScalar(k.userData.miejsce === i ? 1.7 : 1);
+    this.canvas.style.cursor = i >= 0 ? 'pointer' : '';
+    this.redraw();
+  }
+
+  /* ---------- rysowanie i kamera (z Majstra) ---------- */
+  resize() {
+    const w = this.canvas.parentElement.clientWidth, h = this.canvas.parentElement.clientHeight;
+    if (!w || !h) return;
+    this.w = w; this.h = h;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h, false);
+    this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    if (!this.moved) this.fit(!this.fittedView);
+    this.fittedView = true;
+    this.draw();
+  }
+  draw() { this.frames++; this.renderer.render(this.scene, this.cam); }
+  redraw() { if (this.pending) return; this.pending = true; requestAnimationFrame(() => { this.pending = false; this.draw(); }); }
+  bounds() {
+    if (this._box) return this._box;
+    this.content.updateMatrixWorld(true);
+    const b = new THREE.Box3(); for (const g of this.siatki) b.expandByObject(g);
+    this._box = b.isEmpty() ? new THREE.Box3(new THREE.Vector3(-80, -60, 0), new THREE.Vector3(80, 60, 40)) : b;
+    return this._box;
+  }
+  axes() {
+    this.cam.updateMatrixWorld();
+    const m = this.cam.matrixWorld;
+    return { r: new THREE.Vector3().setFromMatrixColumn(m, 0), u: new THREE.Vector3().setFromMatrixColumn(m, 1), f: this.cam.getWorldDirection(new THREE.Vector3()) };
+  }
+  look(f) { this.cam.lookAt(this.cam.position.clone().add(f)); this.cam.updateMatrixWorld(); }
+  // Pokaż wszystko: kierunek patrzenia zostaje, chyba że iso = true (z ukosa); wokół modelu zostaje miejsce na panele
+  fit(iso) {
+    const b = this.bounds(), c = b.getCenter(new THREE.Vector3());
+    if (iso) this.look(new THREE.Vector3(-1, 1.25, -0.9).normalize());
+    const { r, u, f } = this.axes(), t = Math.tan(FOV * Math.PI / 360);
+    let d = 1;
+    for (let i = 0; i < 8; i++) {
+      const q = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(c);
+      d = Math.max(d, Math.abs(q.dot(u)) / t - q.dot(f), Math.abs(q.dot(r)) / (t * this.cam.aspect) - q.dot(f));
+    }
+    this.cam.position.copy(c).addScaledVector(f, -d * 1.9);
+    this.cam.updateMatrixWorld();
+    this.moved = false; this.zoomAim = null; this.redraw();
+  }
+  orbit(dx, dy) {
+    const pivot = this.bounds().getCenter(new THREE.Vector3()), { r, f } = this.axes();
+    const now = Math.asin(Math.max(-1, Math.min(1, f.z)));
+    const pitch = Math.max(-LIM, Math.min(LIM, now - dy * ROT)) - now;
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -dx * ROT).multiply(new THREE.Quaternion().setFromAxisAngle(r, pitch));
+    this.cam.position.sub(pivot).applyQuaternion(q).add(pivot);
+    this.look(f.applyQuaternion(q));
+    this.moved = true; this.zoomAim = null; this.redraw();
+  }
+  pan(dx, dy, p = this.pointAt(this.w / 2, this.h / 2)) {
+    const { r, u, f } = this.axes(), d = Math.max(1, p.clone().sub(this.cam.position).dot(f));
+    const s = 2 * d * Math.tan(FOV * Math.PI / 360) / this.h;
+    this.cam.position.addScaledVector(r, -dx * s).addScaledVector(u, dy * s);
+    this.cam.updateMatrixWorld();
+    this.moved = true; this.zoomAim = null; this.redraw();
+  }
+  promien(x, y) { this.cam.updateMatrixWorld(); this.ray.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, 1 - y / this.h * 2), this.cam); }
+  pointAt(x, y) {
+    this.promien(x, y);
+    const hit = this.ray.intersectObjects(this.siatki, true)[0];
+    if (hit) return hit.point;
+    const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
+    if (p && p.distanceTo(this.cam.position) < 4000) return p;
+    const f = this.cam.getWorldDirection(new THREE.Vector3()), d = Math.max(NEAREST, this.bounds().getCenter(new THREE.Vector3()).sub(this.cam.position).dot(f));
+    return this.ray.ray.at(d / this.ray.ray.direction.dot(f), new THREE.Vector3());
+  }
+  zoom(x, y, k) {
+    const now = performance.now(), a = this.zoomAim;
+    if (!a || now - a.t > 250 || a.x !== x || a.y !== y) this.zoomAim = { x, y, p: this.pointAt(x, y) };
+    this.zoomAim.t = now;
+    const to = this.zoomAim.p.clone().sub(this.cam.position), d = to.length(), left = Math.min(4000, d / k);
+    if (k > 1 && left < NEAREST) { if (d <= NEAREST) return; this.cam.position.addScaledVector(to, 1 - NEAREST / d); }
+    else this.cam.position.addScaledVector(to, 1 - left / d);
+    this.cam.updateMatrixWorld();
+    this.moved = true; this.redraw();
+  }
+  // co jest pod kursorem: { miejsce } (kropka), { el } albo null
+  trafienie(x, y) {
+    this.promien(x, y);
+    const k = this.ray.intersectObjects(this.znaczniki.children, false)[0];
+    if (k) return { miejsce: k.object.userData.miejsce };
+    const h = this.ray.intersectObjects(this.siatki, true).find(x => x.object.isMesh);
+    return h ? { el: h.object.userData.el } : null;
+  }
+
+  /* ---------- mysz i gładzik (z Majstra) ---------- */
+  wheel(e, x, y, now) {
+    const line = e.deltaMode === 1 ? 33 : 1;
+    if (e.ctrlKey) { this.zoom(x, y, Math.exp(-Math.max(-40, Math.min(40, e.deltaY * line)) * PINCH)); return; }
+    const looks = e.deltaMode !== 0 || (e.deltaX === 0 && !!e.wheelDeltaY && Math.abs(e.wheelDeltaY) % 120 === 0);
+    const last = this.wheelLast, mouse = looks && !(e.deltaMode === 0 && last && !last.mouse && now - last.t < 250);
+    this.wheelLast = { mouse, t: now };
+    if (mouse) this.zoom(x, y, Math.exp(-(e.deltaY || e.deltaX) * line * WHEEL));
+    else if (e.shiftKey) this.pan(-e.deltaX, -e.deltaY);
+    else this.orbit(-e.deltaX * PAD_ROT, -e.deltaY * PAD_ROT);
+  }
+  bindInput() {
+    const el = this.canvas;
+    const at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    el.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = at(e); this.wheel(e, x, y, performance.now()); }, { passive: false });
+    let drag = null;
+    el.addEventListener('pointerdown', e => {
+      if (drag || e.button > 2) return;
+      e.preventDefault();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 2, lewy: e.button === 0, ruch: false, p: this.pointAt(...at(e)) };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag) { const t = this.trafienie(...at(e)); this.podswietl(t && t.miejsce !== undefined ? t.miejsce : -1); if (!(t && t.miejsce !== undefined)) el.style.cursor = t ? 'pointer' : ''; return; }
+      if (e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+      if (!drag.ruch && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+      if (!drag.ruch) { drag.ruch = true; this.podswietl(-1); }
+      if (drag.pan || e.shiftKey) this.pan(dx, dy, drag.p); else this.orbit(dx, dy);
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const klik = drag.lewy && !drag.ruch && e.type === 'pointerup'; drag = null;
+      if (klik && this.onPick) this.onPick(this.trafienie(...at(e)));
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+    el.addEventListener('pointerleave', () => { if (!drag) this.podswietl(-1); });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+}
+
+// profil (punkty w płaszczyźnie prostopadłej do osi) wyciągnięty wzdłuż osi, na środku
+function profil(punkty, grubosc, os) {
+  const s = new THREE.Shape(punkty.map(([a, b]) => new THREE.Vector2(a, b)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: grubosc, bevelEnabled: false });
+  g.translate(0, 0, -grubosc / 2);
+  if (os === 'y') g.rotateX(Math.PI / 2);          // (a, b) → (x, z), grubość wzdłuż y
+  else if (os === 'x') { g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 2); }
+  return g;
+}
+// ciemne znaki otworów na powierzchni (otwory naprawdę wycina dopiero bryła do druku)
+function otwory(zaczepy) {
+  const v = [], N = 18, wekt = n => { const a = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], u = norm(krz(n, a)); return [u, krz(n, u)]; };
+  const dodaj = (p, n, typ) => {
+    const [u, w] = wekt(n), q = (a, b) => [p[0] + u[0] * a + w[0] * b, p[1] + u[1] * a + w[1] * b, p[2] + u[2] * a + w[2] * b];
+    if (typ === 'krzyzowy') {
+      for (const [a, b, c, d] of [[-6, -2.25, 6, 2.25], [-2.25, -6, 2.25, 6]]) v.push(...q(a, b), ...q(c, b), ...q(c, d), ...q(a, b), ...q(c, d), ...q(a, d));
+    } else for (let i = 0; i < N; i++) { const a0 = 2 * Math.PI * i / N, a1 = 2 * Math.PI * (i + 1) / N; v.push(...p, ...q(6 * Math.cos(a0), 6 * Math.sin(a0)), ...q(6 * Math.cos(a1), 6 * Math.sin(a1))); }
+  };
+  for (const z of zaczepy) {
+    if (z.typ !== 'okragly' && z.typ !== 'krzyzowy') continue;
+    const sh = (s, d) => z.p.map((x, i) => x + s * z.n[i] * d);
+    if (z.przelotowy) { dodaj(sh(1, z.dlugosc / 2 + 0.05), z.n, z.typ); dodaj(sh(-1, z.dlugosc / 2 + 0.05), z.n.map(x => -x), z.typ); }
+    else dodaj(sh(-1, 0.95), z.n, z.typ);
+  }
+  if (!v.length) return null;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+  return g;
+}
+const krz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
