@@ -9,6 +9,8 @@ import { punkt } from '../renderer/macierze.js';
 import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
 import { Mechanika } from '../renderer/mechanika.js';
 import { losuj } from '../renderer/losuj.js';
+import { wykonaj } from '../renderer/budowa.js';
+import { nowaCzesc, zbudujModel, wyjmijJson, systemCzesci, systemModelu } from '../renderer/claude.js';
 import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
@@ -225,6 +227,59 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
     const mG = new Model(kat), w = mG.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele', g.id + '.klocki'), 'utf8')));
     ok(!w.pominiete && mG.elementy.length > 5 && [...mG.uklad().values()].every(u => !u.ostrzezenia.length) && mG.uwagi().size === 0, 'gotowy model „' + g.nazwa + '” wczytuje się czysto');
   } }
+
+/* --- sprawdzian przepisu: wbudowane części przechodzą, zepsute i obce nie --- */
+for (const [id, c] of Object.entries(kat.czesci)) {
+  const w = K.sprawdzPrzepis(kat, c);
+  ok(w.bledy.length === 0, 'przepis „' + id + '” przechodzi sprawdzian: ' + w.bledy.join(' | '));
+  if (w.czesc) ok(JSON.stringify(K.bryla(kat, w.czesc, K.domyslne(w.czesc)).map(x => [x.ksztalt, x.macierz])) === JSON.stringify(K.bryla(kat, c, K.domyslne(c)).map(x => [x.ksztalt, x.macierz])), 'oczyszczona kopia „' + id + '” daje tę samą bryłę');
+}
+{ const wz = JSON.parse(JSON.stringify(kat.czesci.antena)), zly = (f, opis) => { const c = JSON.parse(JSON.stringify(wz)); f(c); ok(K.sprawdzPrzepis(kat, c).bledy.length > 0, 'sprawdzian przepisu odrzuca: ' + opis); };
+  zly(c => { c.bryla[0].rozmiar[0] = 'constructor'; }, 'nazwę z prototypu w wyrażeniu');
+  zly(c => { c.bryla[1].r = 'fetch(1)'; }, 'obcą funkcję');
+  zly(c => { c.zaczepy[0].p[0] = '(i - 0.5)*M + 3'; }, 'zaczep poza rastrem');
+  zly(c => { c.mocowanie = [['nie-ma', 0]]; }, 'mocowanie bez zaczepu');
+  zly(c => { c.bryla.push({ ksztalt: 'powtorz', os: 'z', ile: 100000, elementy: [{ ksztalt: 'kula', r: 5 }] }); }, 'za dużo powtórzeń');
+  zly(c => { c.parametry[0].max = 400; }, 'część większą niż stół');
+  zly(c => { c.id = '../../x'; }, 'złe id');
+  zly(c => { c.bryla[0].ksztalt = 'skrypt'; }, 'nieznany kształt');
+  const cz = K.sprawdzPrzepis(kat, { ...wz, onclick: 'alert(1)', ikona: [['script', { src: 'x' }], ['path', { d: 'M1 1', onload: 'x' }]] }).czesc;
+  ok(cz && cz.onclick === undefined && cz.pochodzenie === 'claude', 'nieznane pola przepisu nie przechodzą do części'); }
+
+/* --- Claude: rozmowa z poprawkami na udawanych odpowiedziach (bez sieci) --- */
+{ const rog = { format: 'klocki-czesc', id: 'rog', nazwa: 'Róg', rola: 'dodatek', ikona: [['path', { d: 'M6 22h10L22 5z' }]],
+    parametry: [{ id: 'wys', nazwa: 'Wysokość', typ: 'moduly', min: 1, max: 5, domyslnie: 3 }, { id: 'ksztalt', nazwa: 'Kształt', typ: 'lista', opcje: [{ id: 'ostry', nazwa: 'Ostry' }, { id: 'tepy', nazwa: 'Tępy' }], domyslnie: 'ostry' }],
+    zmienne: { H: 'M - 1 + wys*M' },
+    bryla: [{ ksztalt: 'prostopadloscian', srodek: [0, 0, 'M/2'], rozmiar: ['2*M - LUZ', 'M - LUZ', 'M - LUZ'] },
+      { ksztalt: 'walec', os: 'z', srodek: [0, 0, 'M - 2 + wys*M/2'], r: 8, r2: "ksztalt == 'ostry' ? 1.5 : 5", h: 'wys*M' }],
+    zaczepy: [{ grupa: 'spod', typ: 'okragly', rola: 'podstawa', i: [0, 1], p: ['(i - 0.5)*M', 0, 0], n: [0, 0, -1] }],
+    mocowanie: [['spod', 0], ['spod', 1]], druk: { gora: [0, 0, 1] } };
+  const zly = JSON.parse(JSON.stringify(rog)); zly.zaczepy[0].p[0] = '(i - 0.5)*M + 4';
+  const odp = o => 'Oto część.\n```json\n' + JSON.stringify(o) + '\n```', pytania = [];
+  const udawany = lista => async (system, messages) => { pytania.push({ system, messages: JSON.parse(JSON.stringify(messages)) }); return lista.shift(); };
+  const policz = async d => zbuduj(W3, d.prymitywy, d.zaczepy, d.gora);
+  ok(wyjmijJson('bla ```json\n{"a": 1}\n``` bla').a === 1 && wyjmijJson('{"b": 2}').b === 2 && wyjmijJson('nic') === null, 'wyjmowanie bloku JSON z odpowiedzi');
+  const r1 = await nowaCzesc(kat, 'róg jak u jednorożca', { zapytaj: udawany([{ text: odp(zly) }, { text: odp(rog) }]), policzBryle: policz, zajete: ['rog'] });
+  ok(r1.bledy.length === 0 && r1.proby === 2 && r1.wynik && r1.wynik.id === 'rog-2' && r1.wynik.pochodzenie === 'claude', 'nowa część: błędna odpowiedź wraca do poprawki, druga przechodzi; zajęte id dostaje numer');
+  ok(pytania[1].messages.length === 3 && /poza rastrem/.test(pytania[1].messages[2].content) && pytania[0].system === pytania[1].system, 'druga próba dostaje listę błędów i ten sam (stały) opis formatu');
+  const dziura = JSON.parse(JSON.stringify(rog)); dziura.bryla[1].srodek = [0, 0, 200];
+  const r2 = await nowaCzesc(kat, 'x', { zapytaj: udawany([{ text: odp(dziura) }, { text: odp(dziura) }, { text: odp(dziura) }]), policzBryle: policz });
+  ok(r2.bledy.length > 0 && r2.proby === 3 && /kawałk/.test(r2.bledy[0]), 'część w dwóch kawałkach nie przechodzi nawet po trzech próbach: ' + r2.bledy[0]);
+  const r3 = await nowaCzesc(kat, 'x', { zapytaj: udawany([{ error: 'klucz' }]) }); ok(r3.blad === 'klucz', 'błąd połączenia wraca jako kod');
+  // model z części od Claude'a i z półki
+  const kat2 = { ...kat, czesci: { ...kat.czesci, [r1.wynik.id]: r1.wynik } };
+  const plan = { nazwa: 'Jednorożec', kroki: [{ id: 'k', typ: 'kadlub', parametry: { dl: 16, sz: 5, wys: 2 } }, { id: 'a', typ: 'kolo', na: 'k', zaczep: 'bok:1', parametry: { srednica: 32 } }, { typ: 'kolo', na: 'k', zaczep: 'bok:14', parametry: { srednica: 32 } },
+    { id: 'kab', typ: 'kabina', na: 'k', zaczep: 'gora:3:2', parametry: { rozmiar: 2 } }, { typ: 'rog-2', na: 'k', zaczep: 'gora:12:2' }, { typ: 'antena', na: 'k', zaczep: 'gora:10:0', lustro: true },
+    { id: 'o', typ: 'os', na: 'k', zaczep: 'bok:5', parametry: { dlugosc: 10 } }, { typ: 'korba', na: 'o', zaczep: 'poz:-6', parametry: { dl: 2 } }, { typ: 'zebatka', na: 'o', zaczep: 'poz:6', parametry: { zeby: 8 } }] };
+  const zlyPlan = JSON.parse(JSON.stringify(plan)); zlyPlan.kroki[4].zaczep = 'gora:40:2';
+  const w1 = wykonaj(kat2, zlyPlan);
+  ok(w1.bledy.length === 1 && /Wolne miejsca/.test(w1.bledy[0]), 'plan ze złym miejscem: błąd podaje wolne miejsca');
+  const r4 = await zbudujModel(kat2, 'jednorożca na kołach', { zapytaj: udawany([{ text: odp(zlyPlan) }, { text: odp(plan) }]) });
+  ok(r4.bledy.length === 0 && r4.proby === 2 && r4.wynik.nazwa === 'Jednorożec' && r4.wynik.model.elementy.some(e => e.typ === 'rog-2') && r4.wynik.model.elementy.filter(e => e.typ === 'antena').length === 2, 'model z opisu: po poprawce powstaje, z częścią od Claude\'a, lustrem i korbą na osi');
+  ok(/nie ma dla niej żadnego wolnego miejsca|Wolne miejsca/.test(wykonaj(kat2, { kroki: [...plan.kroki, { typ: 'korba', na: 'a.os', zaczep: 'poz:-9' }] }).bledy.join(' ')), 'oś pod parą kół jest na wymiar: korba się na niej nie mieści i plan dostaje jasny błąd');
+  const kolizja = JSON.parse(JSON.stringify(plan)); kolizja.kroki[1].parametry.srednica = 96; kolizja.kroki[2].parametry.srednica = 96; kolizja.kroki[2].zaczep = 'bok:3';
+  ok(wykonaj(kat2, kolizja).bledy.some(t => /wchodzą w siebie/.test(t)), 'plan z kolizją wraca do poprawki');
+  ok(systemCzesci(kat).length > 3000 && systemModelu(kat).includes('zebatka') && !/Date|\d{4}-\d\d-\d\d/.test(systemCzesci(kat)), 'opis formatu jest stały (bez dat), więc nadaje się do pamięci podręcznej zapytań'); }
 
 /* --- druk: pozycja do druku, układanie na płytach, pliki --- */
 { const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));

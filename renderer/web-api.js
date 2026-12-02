@@ -3,7 +3,7 @@
 'use strict';
 if (!window.api) window.api = {
   platform: /Mac/.test(navigator.platform) ? 'darwin' : 'win32', web: true,
-  _pliki: new Map(), _ostatnie: [], _eksport: [],
+  _pliki: new Map(), _ostatnie: [], _eksport: [], _czesci: new Map(), _claude: null,   // _claude: { klucz, odpowiedzi: [] } udaje Claude'a w testach
   _wybor: { open: null, saveAs: 'test.klocki', ask: 'discard', replace: false, fail: false },
   chromeColors() {}, lang() {}, onFullscreen() {},
   async ready() { return { open: null }; },
@@ -17,6 +17,13 @@ if (!window.api) window.api = {
   async askSave() { return this._wybor.ask; },
   async export3mf(name, data) { this._eksport.push({ name: name + '.3mf', data }); return { path: name, name: name + '.3mf' }; },
   async exportFiles(files) { this._eksport.push(...files.map(x => ({ name: x.name + '.' + x.ext, data: x.data }))); return { path: 'folder', name: 'folder', count: files.length }; },
+  async claudeStatus() { return { dostepny: !!this._claude, klucz: !!(this._claude && this._claude.klucz), szyfrowanie: true }; },
+  async claudeKeySet(k) { if (!this._claude || typeof k !== 'string' || k.length < 20) return { error: 'format' }; this._claude.klucz = true; return { ok: true }; },
+  async claudeKeyClear() { if (this._claude) this._claude.klucz = false; return { ok: true }; },
+  async claudeAsk(system, messages) { const c = this._claude; if (!c || !c.klucz) return { error: 'klucz' }; c.pytania = (c.pytania || 0) + 1; return c.odpowiedzi.shift() || { error: 'api' }; },
+  async partsList() { return [...this._czesci.values()]; },
+  async partSave(c) { this._czesci.set(c.id, JSON.parse(JSON.stringify(c))); return { ok: true }; },
+  async partDelete(id) { this._czesci.delete(id); return { ok: true }; },
   onOpenPath() {}, onMenuCmd() {},
   async updateGet() { return { state: 'none', current: '0.1.0' }; },
   async updateCheck() { return { state: 'none', current: '0.1.0' }; },

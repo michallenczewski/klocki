@@ -174,3 +174,108 @@ export function wartosc(kat, czesc, par, wyr) { return num(wyr, kontekst(kat, cz
 // kierunek „do góry” przy druku, w układzie części
 export const goraDruku = czesc => (czesc.druk && Array.isArray(czesc.druk.gora) ? czesc.druk.gora.slice(0, 3).map(Number) : [0, 0, 1]);
 export function para(kat, element, w) { return kat.polaczenia.pary.find(p => p.element === element && p.w === w) || null; }
+
+/* ---------- sprawdzian przepisu (części od Claude'a i własne) ---------- */
+// Przepis z zewnątrz jest obcymi danymi: bierzemy z niego tylko znane pola o znanych kształtach, liczymy go na próbę
+// przy skrajnych wartościach parametrów i oddajemy listę błędów zwykłymi słowami (wracają do Claude'a do poprawki).
+// → { bledy: [napisy], czesc: oczyszczona kopia (gdy bledy jest puste) }
+const NAZWA_ID = /^[a-z][a-z0-9_]{0,23}$/, ZAJETE = new Set(['M', 'LUZ', 'MM', 'pi', 'i', 'j', 'k', ...Object.keys(FUN)]);
+const ROLE_BRYL = ['korpus', 'nadbudowa', 'dodatek', 'opona', 'felga', 'otwor'];
+export function sprawdzPrzepis(kat, x) {
+  const b = [], zle = t => { b.push(t); }, napis = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max;
+  const wyr = v => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && v.length <= 200;
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return { bledy: ['Przepis musi być obiektem JSON.'] };
+  if (x.format !== 'klocki-czesc') zle('Pole „format” musi mieć wartość "klocki-czesc".');
+  if (typeof x.id !== 'string' || !/^[a-z][a-z0-9-]{1,30}$/.test(x.id)) zle('Pole „id”: małe litery, cyfry i myślniki, od 2 do 31 znaków, zaczyna się literą.');
+  if (!napis(x.nazwa, 40)) zle('Pole „nazwa”: krótka polska nazwa części (do 40 znaków).');
+  const c = { format: 'klocki-czesc', wersja: 1, id: x.id, nazwa: x.nazwa, pochodzenie: 'claude', rola: ROLE_BRYL.slice(0, 3).includes(x.rola) ? x.rola : 'dodatek', parametry: [], zmienne: {}, bryla: [], zaczepy: [], mocowanie: [] };
+  // parametry
+  if (!Array.isArray(x.parametry) || x.parametry.length < 1 || x.parametry.length > 6) zle('„parametry”: od 1 do 6 parametrów.');
+  else for (const p of x.parametry) {
+    if (!p || !NAZWA_ID.test(p.id) || ZAJETE.has(p.id)) { zle('Parametr: „id” to krótka nazwa z małych liter (nie M, LUZ, MM, pi, i, j, k ani nazwa funkcji): ' + JSON.stringify(p && p.id)); continue; }
+    if (c.parametry.some(q => q.id === p.id)) { zle('Parametr „' + p.id + '” występuje dwa razy.'); continue; }
+    if (!napis(p.nazwa, 30)) { zle('Parametr „' + p.id + '”: brak pola „nazwa”.'); continue; }
+    if (p.typ === 'lista') {
+      if (!Array.isArray(p.opcje) || p.opcje.length < 2 || p.opcje.length > 6 || p.opcje.some(o => !o || !NAZWA_ID.test(o.id) || !napis(o.nazwa, 20))) { zle('Parametr „' + p.id + '”: lista potrzebuje od 2 do 6 opcji { id, nazwa }.'); continue; }
+      if (!p.opcje.some(o => o.id === p.domyslnie)) { zle('Parametr „' + p.id + '”: „domyslnie” musi być jedną z opcji.'); continue; }
+      c.parametry.push({ id: p.id, nazwa: p.nazwa, typ: 'lista', opcje: p.opcje.map(o => ({ id: o.id, nazwa: o.nazwa })), domyslnie: p.domyslnie });
+    } else if (['moduly', 'mm', 'liczba'].includes(p.typ)) {
+      const k = p.krok === undefined ? 1 : p.krok;
+      if (![p.min, p.max, k, p.domyslnie].every(Number.isFinite) || p.min >= p.max || k <= 0 || (p.max - p.min) / k > 64 || p.domyslnie < p.min || p.domyslnie > p.max) { zle('Parametr „' + p.id + '”: potrzebne liczby min < max, krok > 0 (najwyżej 64 kroki) i domyslnie w zakresie.'); continue; }
+      c.parametry.push({ id: p.id, nazwa: p.nazwa, typ: p.typ, min: p.min, max: p.max, ...(k !== 1 ? { krok: k } : {}), domyslnie: popraw({ typ: p.typ, min: p.min, max: p.max, krok: k, domyslnie: p.min }, p.domyslnie) });
+    } else zle('Parametr „' + p.id + '”: „typ” to lista, moduly, mm albo liczba.');
+  }
+  // zmienne
+  if (x.zmienne !== undefined) {
+    if (!x.zmienne || typeof x.zmienne !== 'object' || Array.isArray(x.zmienne) || Object.keys(x.zmienne).length > 20) zle('„zmienne”: obiekt z najwyżej 20 wyrażeniami.');
+    else for (const [k, v] of Object.entries(x.zmienne)) { if (!/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(k) || ZAJETE.has(k) || c.parametry.some(p => p.id === k) || !wyr(v)) zle('Zmienna „' + k + '”: zła nazwa albo wyrażenie.'); else c.zmienne[k] = v; }
+  }
+  // bryła
+  const trojka = v => Array.isArray(v) && v.length === 3 && v.every(wyr);
+  const bryly = (l, gleboko) => {
+    const out = [];
+    if (!Array.isArray(l) || !l.length || l.length > 40) { zle('„bryla”: od 1 do 40 prostych brył.'); return out; }
+    for (const p of l) {
+      if (!p || typeof p !== 'object') { zle('Bryła musi być obiektem.'); continue; }
+      const o = { ksztalt: p.ksztalt };
+      if (p.gdy !== undefined) { if (!wyr(p.gdy)) { zle('Bryła: „gdy” musi być wyrażeniem.'); continue; } o.gdy = p.gdy; }
+      if (p.rola !== undefined) { if (!ROLE_BRYL.includes(p.rola)) { zle('Bryła: „rola” to jedna z: ' + ROLE_BRYL.join(', ') + '.'); continue; } o.rola = p.rola; }
+      if (p.ksztalt === 'powtorz') {
+        if (gleboko || !OSIE[p.os] || !wyr(p.ile)) { zle('„powtorz”: potrzebne „os” (x, y, z), „ile” i „elementy”; nie zagnieżdżaj powtórzeń.'); continue; }
+        o.os = p.os; o.ile = p.ile; o.elementy = bryly(p.elementy, true); out.push(o); continue;
+      }
+      if (p.srodek !== undefined) { if (!trojka(p.srodek)) { zle('Bryła: „srodek” to trzy wyrażenia [x, y, z].'); continue; } o.srodek = p.srodek.slice(); }
+      if (p.ksztalt === 'prostopadloscian') { if (!trojka(p.rozmiar)) { zle('Prostopadłościan: „rozmiar” to trzy wyrażenia.'); continue; } o.rozmiar = p.rozmiar.slice(); }
+      else if (p.ksztalt === 'walec') { if (!wyr(p.r) || !wyr(p.h) || (p.os !== undefined && !OSIE[p.os]) || (p.r2 !== undefined && !wyr(p.r2))) { zle('Walec: potrzebne „r”, „h” i „os” (x, y, z).'); continue; } Object.assign(o, { os: p.os || 'z', r: p.r, h: p.h }); if (p.r2 !== undefined) o.r2 = p.r2; if (Number.isFinite(p.segmenty)) o.segmenty = p.segmenty; }
+      else if (p.ksztalt === 'kula') { if (!wyr(p.r)) { zle('Kula: potrzebne „r”.'); continue; } o.r = p.r; }
+      else if (p.ksztalt === 'profil') {
+        if (!Array.isArray(p.punkty) || p.punkty.length < 3 || p.punkty.length > 40 || p.punkty.some(q => !Array.isArray(q) || q.length !== 2 || !q.every(wyr)) || !wyr(p.grubosc) || (p.os !== undefined && !OSIE[p.os])) { zle('Profil: od 3 do 40 punktów [a, b], „grubosc” i „os”.'); continue; }
+        Object.assign(o, { os: p.os || 'y', grubosc: p.grubosc, punkty: p.punkty.map(q => q.slice()) });
+      } else { zle('Nieznany kształt „' + p.ksztalt + '”. Są: prostopadloscian, walec, kula, profil, powtorz.'); continue; }
+      out.push(o);
+    }
+    return out;
+  };
+  c.bryla = bryly(x.bryla, false);
+  // zaczepy i mocowanie
+  if (!Array.isArray(x.zaczepy) || !x.zaczepy.length || x.zaczepy.length > 12) zle('„zaczepy”: od 1 do 12 grup.');
+  else for (const z of x.zaczepy) {
+    const osiowy = Array.isArray(z && z.n) && z.n.length === 3 && z.n.every(v => v === 0 || v === 1 || v === -1) && z.n.filter(v => v !== 0).length === 1;
+    if (!z || !NAZWA_ID.test(z.grupa) || c.zaczepy.some(q => q.grupa === z.grupa) || !['okragly', 'krzyzowy'].includes(z.typ) || !['gniazdo', 'podstawa'].includes(z.rola) || !trojka(z.p) || !osiowy) { zle('Zaczep „' + (z && z.grupa) + '”: potrzebne „grupa” (bez powtórzeń), „typ” (okragly, krzyzowy), „rola” (gniazdo, podstawa), „p” (trzy wyrażenia) i „n” (kierunek wzdłuż jednej osi, np. [0, 0, 1]).'); continue; }
+    const o = { grupa: z.grupa, typ: z.typ, rola: z.rola, p: z.p.slice(), n: z.n.slice() };
+    for (const r of ['i', 'j']) if (z[r] !== undefined) { if (!Array.isArray(z[r]) || z[r].length !== 2 || !z[r].every(wyr)) { zle('Zaczep „' + z.grupa + '”: zakres „' + r + '” to [od, do].'); continue; } o[r] = z[r].slice(); }
+    if (z.j !== undefined && z.i === undefined) zle('Zaczep „' + z.grupa + '”: zakres „j” wymaga zakresu „i”.');
+    if (z.gdy !== undefined && wyr(z.gdy)) o.gdy = z.gdy;
+    if (z.pomin !== undefined && wyr(z.pomin)) o.pomin = z.pomin;
+    if (z.przelotowy === true) { if (!wyr(z.dlugosc)) { zle('Zaczep „' + z.grupa + '”: otwór przelotowy potrzebuje „dlugosc”.'); continue; } o.przelotowy = true; o.dlugosc = z.dlugosc; }
+    c.zaczepy.push(o);
+  }
+  if (!Array.isArray(x.mocowanie) || x.mocowanie.length < 1 || x.mocowanie.length > 2 || x.mocowanie.some(m => !Array.isArray(m) || !m.length || m.length > 3 || typeof m[0] !== 'string' || !m.slice(1).every(wyr))) zle('„mocowanie”: jedna albo dwie pozycje [grupa, numery…], którymi część przypina się do innej.');
+  else c.mocowanie = x.mocowanie.map(m => m.slice());
+  if (x.kolek === 'kolek-bez-tarcia') c.kolek = x.kolek;
+  if (x.naOsi !== undefined && wyr(x.naOsi)) c.naOsi = x.naOsi;
+  const g = x.druk && x.druk.gora; c.druk = { gora: Array.isArray(g) && g.length === 3 && g.every(v => v === 0 || v === 1 || v === -1) && g.filter(v => v !== 0).length === 1 ? g.slice() : [0, 0, 1] };
+  c.ikona = (Array.isArray(x.ikona) ? x.ikona : []).slice(0, 8).filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object').map(([t, a]) => [t, Object.fromEntries(Object.entries(a).filter(([k, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 300)))]);
+  if (!c.ikona.length) c.ikona = [['rect', { x: 6, y: 6, width: 16, height: 16, rx: 3 }]];
+  if (b.length) return { bledy: b };
+  // próba: wartości domyślne, najmniejsze, największe i każda opcja list
+  const warianty = [domyslne(c)];
+  for (const skr of ['min', 'max']) { const p = domyslne(c); for (const q of c.parametry) if (q.typ !== 'lista') p[q.id] = q[skr]; warianty.push(p); }
+  for (const q of c.parametry) if (q.typ === 'lista') for (const o of q.opcje) warianty.push({ ...domyslne(c), [q.id]: o.id });
+  for (const p of warianty) {
+    const przy = ' (przy ' + JSON.stringify(p) + ')';
+    try {
+      const br = bryla(kat, c, p), za = zaczepy(kat, c, p), mo = mocowanie(kat, c, p);
+      if (!br.some(q => q.rola !== 'otwor')) zle('Bryła jest pusta' + przy + '.');
+      if (br.some(q => (q.rozmiar || [q.r, q.h, q.grubosc].filter(v => v !== undefined)).some(v => !(v > 0)))) zle('Bryła ma wymiar zerowy albo ujemny' + przy + '.');
+      if (za.length > 400) zle('Za dużo zaczepów' + przy + ': ' + za.length + '.');
+      const poza = za.find(q => q.p.some(v => Math.abs(v / 10 - Math.round(v / 10)) > 1e-9));
+      if (poza) zle('Zaczep „' + poza.id + '” leży poza rastrem Technic (położenia muszą być wielokrotnością 10, czyli pół modułu)' + przy + ': ' + poza.p.join(', ') + '.');
+      for (const id of mo) { const q = za.find(z => z.id === id); if (!q) zle('Mocowanie wskazuje zaczep „' + id + '”, którego nie ma' + przy + '.'); else if (q.rola !== 'podstawa' && !q.przelotowy) zle('Zaczep mocowania „' + id + '” musi mieć rolę „podstawa” (albo być otworem przelotowym).'); }
+      const pu = pudelko(br), roz = [0, 1, 2].map(i => (pu.max[i] - pu.min[i]) * 0.4);
+      if (Math.max(...roz) > 250) zle('Część jest za duża na stół drukarki 256 mm' + przy + ': ' + roz.map(v => Math.round(v)).join(' × ') + ' mm.');
+    } catch (e) { zle('Nie da się policzyć przepisu' + przy + ': ' + e.message + '.'); }
+    if (b.length > 8) break;
+  }
+  return b.length ? { bledy: [...new Set(b)] } : { bledy: [], czesc: c };
+}

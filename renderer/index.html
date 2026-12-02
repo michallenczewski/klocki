@@ -65,6 +65,27 @@
     <div class="pacts"><button class="act" id="probkaBtn"><span data-t="Zapisz próbkę Technic"></span><kbd class="mono">3MF</kbd></button></div>
   </div>
 </div>
+<div id="claudeModal" hidden>
+  <div class="scrim"></div>
+  <div class="modal karta" role="dialog" aria-modal="true" aria-labelledby="claudeTitle">
+    <div class="mhead"><span id="claudeTitle" data-t="Zamów u Claude'a"></span><button id="claudeClose" class="ib" data-tip="Zamknij" data-key="Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div id="claudeBrak" hidden><p class="mopis" data-t="Zamawianie części działa w zainstalowanym programie, nie w przeglądarce."></p></div>
+    <div id="claudeKlucz" hidden>
+      <p class="mopis" data-t="Żeby zamawiać części i modele słowami, potrzebny jest klucz API Claude (z console.anthropic.com). Klucz zostaje na tym komputerze, zaszyfrowany przez system. Każde zapytanie jest płatne według cennika Anthropic — zwykle kilka do kilkunastu centów."></p>
+      <input id="kluczIn" class="pole" type="password" autocomplete="off" spellcheck="false" data-tip="Klucz API Claude">
+      <div class="pacts"><button class="act" id="kluczOk"><span data-t="Zapisz klucz"></span></button></div>
+    </div>
+    <div id="claudeForm" hidden>
+      <div class="seg" id="claudeCo" role="group"><button data-c="czesc" data-t="Nowa część"></button><button data-c="model" data-t="Zbuduj model"></button></div>
+      <textarea id="claudeOpis" class="pole" rows="3" maxlength="600" spellcheck="false"></textarea>
+      <div class="cwiersz"><span id="claudeStan" class="mono" role="status"></span><button class="glowny" id="claudeWyslij"><span data-t="Wyślij"></span></button></div>
+      <div id="claudeBledy"></div>
+      <div id="claudeWynik" hidden><b id="claudeNazwa"></b><div class="pacts poziomo"><button class="act" id="claudeOdrzuc"><span data-t="Odrzuć"></span></button><button class="act mocny" id="claudeBierz"><span></span></button></div></div>
+      <div id="claudeWlasne"></div>
+      <button class="tb maly" id="kluczUsun"><span data-t="Usuń klucz API z tego komputera"></span></button>
+    </div>
+  </div>
+</div>
 <div id="menu" class="menu" role="menu" hidden></div>
 <div id="hint" role="tooltip"></div>
 <div id="toast" role="status"></div>

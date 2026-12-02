@@ -1,6 +1,6 @@
 // Klocki — proces główny: okno, pliki .klocki, ustawienia na dysku, menu i aktualizacje.
 // Przeniesione z Majstra (MIT), który wziął szkielet z Kajetu. Szczegóły w ARCHITEKTURA.md.
-const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, Menu, screen, dialog, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, Menu, screen, dialog, protocol, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -176,6 +176,60 @@ const zArgumentow = (argv, cwd) => { const a = argv.slice(1).find(x => !x.starts
 ipcMain.handle('ready', () => { gotowe = true; const f = czeka; czeka = null; return { open: f }; });
 ipcMain.handle('allow-recent', (e, f) => { if (typeof f === 'string' && settings.ostatnie.some(x => x.path === f)) { dozwolone.add(klucz(f)); return true; } return false; });
 app.on('open-file', (e, f) => { e.preventDefault(); otworzZSystemu(f); });
+
+/* ---------- Claude: części i modele z opisu ---------- */
+// Klucz API wpisuje użytkownik. Leży zaszyfrowany przez system (pęk kluczy / DPAPI) w danych programu i nigdy nie wraca
+// do okna: okno zna tylko odpowiedź „jest / nie ma”. Zapytania wysyła proces główny oficjalną biblioteką Anthropic.
+const kluczPlik = () => path.join(app.getPath('userData'), 'klucz-claude.bin');
+let Anthropic = null, klient = null;
+function kluczCzytaj() { try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(fs.readFileSync(kluczPlik())) : null; } catch (e) { return null; } }
+ipcMain.handle('claude-status', () => ({ dostepny: true, klucz: fs.existsSync(kluczPlik()), szyfrowanie: safeStorage.isEncryptionAvailable() }));
+ipcMain.handle('claude-key-set', async (e, k) => {
+  if (typeof k !== 'string' || k.length < 20 || k.length > 400 || /\s/.test(k)) return { error: 'format' };
+  if (!safeStorage.isEncryptionAvailable()) return { error: 'szyfrowanie' };
+  try { await writeAtomic(kluczPlik(), safeStorage.encryptString(k)); klient = null; return { ok: true }; } catch (err) { return { error: 'zapis' }; }
+});
+ipcMain.handle('claude-key-clear', async () => { klient = null; try { await fsp.unlink(kluczPlik()); } catch (e) {} return { ok: true }; });
+ipcMain.handle('claude-ask', async (e, system, messages) => {
+  const key = kluczCzytaj(); if (!key) return { error: 'klucz' };
+  const napis = v => typeof v === 'string' && v.length > 0 && v.length < 300000;
+  if (!napis(system) || !Array.isArray(messages) || !messages.length || messages.length > 12 || messages.some(m => !m || !['user', 'assistant'].includes(m.role) || !napis(m.content))) return { error: 'zapytanie' };
+  try {
+    if (!Anthropic) Anthropic = require('@anthropic-ai/sdk');
+    if (!klient) klient = new Anthropic({ apiKey: key, timeout: 5 * 60 * 1000, maxRetries: 2 });
+    const r = await klient.beta.messages.create({
+      model: 'claude-opus-5-5', max_tokens: 16000, output_config: { effort: 'high' },
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',   // przy odmowie z powodu zabezpieczeń odpowiada model zapasowy
+      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],   // opis formatu jest stały: kolejne próby czytają go z pamięci podręcznej
+      messages: messages.map(m => ({ role: m.role, content: m.content })),
+    });
+    if (r.stop_reason === 'refusal') return { error: 'odmowa' };
+    if (r.stop_reason === 'max_tokens') return { error: 'dlugie' };
+    return { text: r.content.filter(b => b.type === 'text').map(b => b.text).join(''), zuzycie: { wejscie: r.usage.input_tokens, wyjscie: r.usage.output_tokens, zPamieci: r.usage.cache_read_input_tokens || 0 } };
+  } catch (err) {
+    if (!Anthropic) return { error: 'api' };
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return { error: 'klucz' };
+    if (err instanceof Anthropic.RateLimitError) return { error: 'limit' };
+    if (err instanceof Anthropic.BadRequestError) return { error: 'zapytanie', detail: String(err.message).slice(0, 300) };
+    if (err instanceof Anthropic.APIConnectionError) return { error: 'siec' };
+    if (err instanceof Anthropic.APIError) return { error: 'api', detail: String(err.status || '') };
+    return { error: 'api' };
+  }
+});
+// własne części (przepisy od Claude'a): zwykłe pliki JSON w danych programu, sprawdzane w oknie tak samo jak wbudowane
+const czesciDir = () => path.join(app.getPath('userData'), 'czesci'), ID_CZESCI = /^[a-z][a-z0-9-]{1,40}$/;
+ipcMain.handle('parts-list', async () => {
+  const out = [];
+  try { for (const n of (await fsp.readdir(czesciDir())).filter(x => x.endsWith('.json')).slice(0, 200)) try { const f = path.join(czesciDir(), n); if ((await fsp.stat(f)).size < 300000) out.push(JSON.parse(await fsp.readFile(f, 'utf8'))); } catch (e) {} } catch (e) {}
+  return out;
+});
+ipcMain.handle('part-save', async (e, c) => {
+  try {
+    if (!c || !ID_CZESCI.test(c.id)) throw new Error('id'); const t = JSON.stringify(c, null, 1); if (t.length > 300000) throw new Error('rozmiar');
+    await fsp.mkdir(czesciDir(), { recursive: true }); await writeAtomic(path.join(czesciDir(), c.id + '.json'), t); return { ok: true };
+  } catch (err) { return { error: err.message }; }
+});
+ipcMain.handle('part-delete', async (e, id) => { if (!ID_CZESCI.test(String(id))) return { error: 'id' }; try { await fsp.unlink(path.join(czesciDir(), id + '.json')); } catch (err) {} return { ok: true }; });
 
 /* ---------- aktualizacje (z Kajetu przez Majstra) ---------- */
 const REPO = 'michallenczewski/klocki';

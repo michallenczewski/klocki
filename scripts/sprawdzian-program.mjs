@@ -27,6 +27,7 @@ const SCENARIUSZ = `(async () => {
   w.bryly = T.bryly.wyniki.size; w.watekPadl = T.bryly.padl; w.pelne = [...T.bryly.wyniki.values()].filter(Boolean).length;
   T.tryb('krec'); const k0 = T.model.el(o2).kat; T.krec(kr, 90); w.obrot = Math.round((((T.model.el(o2).kat - k0) % 360) + 540) % 360 - 180); w.mech = T.mechStan();
   T.tryb('druk'); await T.druk.gotowe(); const d = T.druk.stan(); w.druk = { gotowe: d.gotowe, plyt: d.plyt, sztuk: d.sztuk, bledy: d.bledy };
+  w.claude = await api.claudeStatus(); w.pytanieBezKlucza = await api.claudeAsk('x', [{ role: 'user', content: 'x' }]); w.wlasne = (await api.partsList()).length;
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
 })()`;
@@ -50,6 +51,7 @@ try {
   ok(wynik.obrot === -30 && wynik.mech.zazebienia === 1, 'mechanizm: ćwierć obrotu korby = −30° drugiej osi (' + wynik.obrot + ')');
   ok(wynik.druk.gotowe && wynik.druk.plyt >= 1 && wynik.druk.sztuk >= 5 && !wynik.druk.bledy.length, 'do druku: części na płycie ' + JSON.stringify(wynik.druk));
   ok(wynik.czcionki.includes('Geist:loaded') && wynik.czcionki.includes('Geist Mono:loaded'), 'fonty Geist wczytane: ' + wynik.czcionki);
+  ok(wynik.claude.dostepny && !wynik.claude.klucz && wynik.pytanieBezKlucza.error === 'klucz' && wynik.wlasne === 0, 'Claude: dostępny, bez klucza nie wysyła zapytań: ' + JSON.stringify(wynik.claude));
   ok(!wynik.bledy.length, 'bez błędów w oknie: ' + wynik.bledy);
   console.log(zle.length ? 'Nie przeszło:\n  ' + zle.join('\n  ') : 'W porządku: program działa (bryły ' + wynik.pelne + ', płyt ' + wynik.druk.plyt + ').');
   koniec(zle.length ? 1 : 0);

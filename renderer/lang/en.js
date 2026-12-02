@@ -93,4 +93,22 @@ window.KLOCKI_EN = {
   // losuj i gotowe modele
   'Losuj': 'Random', 'Gotowe modele': 'Ready-made models', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
   'Rakieta wyścigowa': 'Racing rocket', 'Łódź-pająk': 'Spider boat',
+  // Claude
+  "Zamów u Claude'a": 'Ask Claude', "Zamów u Claude'a…": 'Ask Claude…',
+  'Zamawianie części działa w zainstalowanym programie, nie w przeglądarce.': 'Asking Claude works in the installed program, not in the browser.',
+  'Żeby zamawiać części i modele słowami, potrzebny jest klucz API Claude (z console.anthropic.com). Klucz zostaje na tym komputerze, zaszyfrowany przez system. Każde zapytanie jest płatne według cennika Anthropic — zwykle kilka do kilkunastu centów.': 'To ask for parts and models in plain words you need a Claude API key (from console.anthropic.com). The key stays on this computer, encrypted by the system. Every request is billed at Anthropic rates — usually a few to a dozen or so cents.',
+  'Klucz API Claude': 'Claude API key', 'Zapisz klucz': 'Save the key', 'Nowa część': 'New part', 'Zbuduj model': 'Build a model', 'Wyślij': 'Send', 'Odrzuć': 'Discard',
+  'Usuń klucz API z tego komputera': 'Remove the API key from this computer', 'Dodaj na półkę': 'Add to the shelf', 'Otwórz model': 'Open the model',
+  'Opisz część, np. „łyżka koparki z zębami” albo „skrzydło jak u nietoperza”': 'Describe a part, e.g. “a digger bucket with teeth” or “a bat-like wing”',
+  'Opisz model, np. „łódź-pająk z sześcioma nogami” albo „wóz strażacki z drabiną”': 'Describe a model, e.g. “a spider boat with six legs” or “a fire engine with a ladder”',
+  "Części od Claude'a na półce": 'Parts from Claude on the shelf', 'usuń': 'remove', 'Najpierw opisz, czego potrzebujesz': 'Describe what you need first',
+  "Pytam Claude'a…": 'Asking Claude…', 'Poprawka': 'Fix', 'Gotowe': 'Done', 'poprawka': 'fix', 'poprawki': 'fixes', 'poprawek': 'fixes',
+  'Po trzech próbach wciąż coś się nie zgadza. Spróbuj opisać to prościej albo inaczej.': 'After three tries something is still off. Try describing it more simply or differently.',
+  "Model od Claude'a": 'Model from Claude', 'Nie udało się zapisać części': 'Could not save the part', 'Nowa część jest na półce': 'The new part is on the shelf',
+  'Ta część jest w modelu — najpierw ją z niego usuń': 'This part is used in the model — remove it from there first',
+  'Ten system nie pozwala bezpiecznie zapisać klucza': 'This system cannot store the key securely', 'To nie wygląda na klucz API Claude': 'This does not look like a Claude API key',
+  'Klucz API jest nieprawidłowy albo nie ma uprawnień. Usuń go i wpisz nowy.': 'The API key is invalid or lacks permission. Remove it and enter a new one.',
+  'Za dużo zapytań albo wyczerpany limit konta. Spróbuj później.': 'Too many requests or the account limit is used up. Try again later.', 'Brak połączenia z internetem.': 'No internet connection.',
+  'Claude odmówił odpowiedzi na ten opis. Opisz część inaczej.': 'Claude declined this description. Describe the part differently.', 'Odpowiedź wyszła za długa. Opisz prostszą część.': 'The answer came out too long. Describe a simpler part.',
+  'Zapytanie zostało odrzucone.': 'The request was rejected.', 'Usługa Claude chwilowo nie odpowiada. Spróbuj później.': 'The Claude service is not responding right now. Try again later.',
 };

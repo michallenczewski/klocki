@@ -2,7 +2,8 @@
 // aktualizacje i polecenia testowe (window.klockiTest).
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
 import { Viewer } from './viewer.js';
-import { wczytajKatalog } from './katalog.js';
+import { wczytajKatalog, sprawdzPrzepis, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku } from './katalog.js';
+import { nowaCzesc, zbudujModel } from './claude.js';
 import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
@@ -30,6 +31,8 @@ const kat = await wczytajKatalog();
 let brylyT = 0;
 const bryly = new Bryly((klucz, blad) => { if (blad) errors.push('bryła: ' + blad); cancelAnimationFrame(brylyT); brylyT = requestAnimationFrame(() => pokaz()); });
 if (viewer) viewer.bryly = bryly;
+// własne części (przepisy od Claude'a) z danych programu: sprawdzane tak samo jak przy przyjmowaniu
+try { for (const c of await api.partsList()) { const w = sprawdzPrzepis(kat, c); if (w.czesc && !Object.hasOwn(kat.czesci, w.czesc.id)) kat.czesci[w.czesc.id] = w.czesc; } } catch (e) { errors.push('własne części: ' + e.message); }
 const model = new Model(kat);
 let zaz = null, reka = null;            // zaznaczony element (id) i część „w ręce” (typ)
 let rekaPar = null, rekaPrzenies = null; // w ręce: kopia z tymi parametrami (powielanie) albo istniejący element (przenoszenie)
@@ -48,7 +51,7 @@ function applyTheme() {
 }
 function setTheme(m) { themeMode = m; store.set('theme', m); applyTheme(); }
 sysDark.addEventListener('change', applyTheme);
-function changeLang(l) { setLang(l); api.lang(_lang); updShow(upd); if (!$('#keysModal').hidden) keysFill(); if (!$('#dopModal').hidden) dopFill(); polka(); glowny(); odswiez(); }
+function changeLang(l) { setLang(l); api.lang(_lang); updShow(upd); if (!$('#keysModal').hidden) keysFill(); if (!$('#dopModal').hidden) dopFill(); if (!$('#claudeModal').hidden) claudeRysuj(); polka(); glowny(); odswiez(); }
 
 /* ---------- półka ---------- */
 const SVGNS = 'http://www.w3.org/2000/svg', IKONA_ATR = /^(x|y|width|height|rx|ry|cx|cy|r|d|x1|y1|x2|y2|points)$/;
@@ -75,6 +78,10 @@ function polka() {
     b.setAttribute('aria-label', _t(c.nazwa)); b.setAttribute('aria-pressed', String(on));
     b.append(ikona(c.ikona)); b.onclick = () => wezDoReki(id, b); n.append(b);
   }
+  // na końcu półki: zamawianie nowych części i modeli słowami
+  const k = document.createElement('div'), b = document.createElement('button'); k.className = 'pkre';
+  b.className = 'pk'; b.id = 'claudeBtn'; b.dataset.tip = 'Zamów u Claude\'a'; b.setAttribute('aria-label', _t('Zamów u Claude\'a'));
+  b.append(ikona([['path', { d: 'M14 4v20M4 14h20M7 7l14 14M21 7L7 21' }]])); b.onclick = () => toggleClaude(true); n.append(k, b);
 }
 // czy część musi być do czegoś przypięta (nie może zaczynać modelu)
 const potrzebujeMiejsca = typ => { const c = model.czesc({ typ }); return !!c.lacznik || (c.naOsi !== undefined && !c.mozeSam); };
@@ -441,7 +448,7 @@ addEventListener('drop', async e => {
 });
 const POLECENIA = { new: nowy, open: otworz, save: () => zapiszPlik(false), 'save-as': () => zapiszPlik(true), undo: () => historia(true), redo: () => historia(false),
   'export-3mf': async () => { ustawTryb('druk'); await druk.gotowe(); kolej(() => druk.zapisz3mf($('#glowny'))); } };
-const modal = () => !$('#keysModal').hidden || !$('#dopModal').hidden;
+const modal = () => !$('#keysModal').hidden || !$('#dopModal').hidden || !$('#claudeModal').hidden;
 api.onMenuCmd(c => { if (POLECENIA[c] && !modal()) { closeMenu(); POLECENIA[c](); } });
 api.onOpenPath(f => otworzSciezke(f));
 
@@ -486,6 +493,88 @@ const zapiszProbke = () => kolej(async () => {
 });
 $('#probkaBtn').onclick = zapiszProbke;
 
+/* ---------- Claude: nowe części i modele z opisu ---------- */
+// Claude oddaje dane (przepis albo plan), program je sprawdza; o przyjęciu części na półkę decyduje człowiek.
+const CLAUDE_BLEDY = { klucz: 'Klucz API jest nieprawidłowy albo nie ma uprawnień. Usuń go i wpisz nowy.', limit: 'Za dużo zapytań albo wyczerpany limit konta. Spróbuj później.', siec: 'Brak połączenia z internetem.',
+  odmowa: 'Claude odmówił odpowiedzi na ten opis. Opisz część inaczej.', dlugie: 'Odpowiedź wyszła za długa. Opisz prostszą część.', zapytanie: 'Zapytanie zostało odrzucone.', api: 'Usługa Claude chwilowo nie odpowiada. Spróbuj później.' };
+let claudeCo = 'czesc', claudeTrwa = false, claudeMa = null, claudeBack = null;
+const wlasne = () => Object.values(kat.czesci).filter(c => c.pochodzenie === 'claude');
+async function claudeRysuj() {
+  let st; try { st = await api.claudeStatus(); } catch (e) { st = { dostepny: false }; }
+  $('#claudeBrak').hidden = !!st.dostepny; $('#claudeKlucz').hidden = !st.dostepny || !!st.klucz; $('#claudeForm').hidden = !st.dostepny || !st.klucz;
+  if (st.dostepny && !st.klucz) $('#kluczIn').setAttribute('placeholder', 'sk-ant-…');
+  for (const b of $('#claudeCo').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.c === claudeCo); b.setAttribute('aria-pressed', String(b.dataset.c === claudeCo)); }
+  $('#claudeOpis').setAttribute('placeholder', _t(claudeCo === 'czesc' ? 'Opisz część, np. „łyżka koparki z zębami” albo „skrzydło jak u nietoperza”' : 'Opisz model, np. „łódź-pająk z sześcioma nogami” albo „wóz strażacki z drabiną”'));
+  $('#claudeWyslij').disabled = claudeTrwa; $('#claudeOpis').disabled = claudeTrwa;
+  $('#claudeWynik').hidden = !claudeMa;
+  if (claudeMa) { $('#claudeNazwa').textContent = _t(claudeMa.nazwa); $('#claudeBierz').querySelector('span').textContent = _t(claudeMa.rodzaj === 'czesc' ? 'Dodaj na półkę' : 'Otwórz model'); }
+  const l = $('#claudeWlasne'); l.textContent = '';
+  if (wlasne().length) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Części od Claude\'a na półce'); l.append(h); }
+  for (const c of wlasne()) {
+    const w = document.createElement('div'), n = document.createElement('span'), b = document.createElement('button'), s = document.createElement('span');
+    w.className = 'lk'; n.className = 'n'; n.textContent = _t(c.nazwa); b.className = 'tb maly'; s.textContent = _t('usuń'); b.append(s); b.style.margin = '0';
+    b.onclick = () => usunWlasna(c.id, b); w.append(n, b); l.append(w);
+  }
+}
+function claudeKomunikat(lista, stan) {
+  $('#claudeStan').textContent = stan || ''; const o = $('#claudeBledy'); o.textContent = '';
+  for (const t of lista || []) { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = t; o.append(d); }
+}
+async function claudeWyslij() {
+  const opis = $('#claudeOpis').value.trim();
+  if (claudeTrwa) return;
+  if (opis.length < 3) { zagraj($('#claudeWyslij'), 'nie'); claudeKomunikat([], _t('Najpierw opisz, czego potrzebujesz')); return; }
+  claudeTrwa = true; claudeMa = null; claudeKomunikat([], _t('Pytam Claude\'a…')); claudeRysuj();
+  const zapytaj = (system, messages) => api.claudeAsk(system, messages), postep = nr => claudeKomunikat([], _t(nr === 1 ? 'Pytam Claude\'a…' : 'Poprawka') + (nr > 1 ? ' ' + (nr - 1) + '…' : ''));
+  let r;
+  try {
+    r = claudeCo === 'czesc'
+      ? await nowaCzesc(kat, opis, { zapytaj, postep, zajete: Object.keys(kat.czesci), policzBryle: async d => { const w = await bryly.czekaj('C:' + JSON.stringify(d), () => d); return w || { blad: 'bryła nie jest szczelna' }; } })
+      : await zbudujModel(kat, opis, { zapytaj, postep });
+  } catch (e) { r = { blad: 'api' }; errors.push('claude: ' + e.message); }
+  claudeTrwa = false;
+  if (r.blad) claudeKomunikat([_t(CLAUDE_BLEDY[r.blad] || CLAUDE_BLEDY.api)]);
+  else if (r.bledy.length) claudeKomunikat([_t('Po trzech próbach wciąż coś się nie zgadza. Spróbuj opisać to prościej albo inaczej.'), ...r.bledy.slice(0, 3)]);
+  else {
+    claudeMa = claudeCo === 'czesc' ? { rodzaj: 'czesc', nazwa: r.wynik.nazwa, czesc: r.wynik } : { rodzaj: 'model', nazwa: r.wynik.nazwa || 'Model od Claude\'a', model: r.wynik.model };
+    claudeKomunikat([], _t('Gotowe') + (r.proby > 1 ? ' · ' + _ile(r.proby - 1, 'poprawka', 'poprawki', 'poprawek') : ''));
+  }
+  claudeRysuj();
+}
+async function claudeBierz() {
+  const m = claudeMa; if (!m) return;
+  if (m.rodzaj === 'czesc') {
+    const w = await api.partSave(m.czesc); if (!w || w.error) { toast(_t('Nie udało się zapisać części')); return; }
+    kat.czesci[m.czesc.id] = m.czesc; claudeMa = null; polka(); toggleClaude(false); toast(_t('Nowa część jest na półce') + ': ' + _t(m.czesc.nazwa));
+  } else {
+    toggleClaude(false);
+    kolej(async () => { if (!(await pytaj())) return; if (wczytaj(JSON.stringify(m.model), null)) { nazwaWlasna = m.nazwa; zapisany = false; tytul(); sesja(); claudeMa = null; } });
+  }
+}
+async function usunWlasna(id, b) {
+  if (model.elementy.some(e => e.typ === id)) { zagraj(b, 'nie'); claudeKomunikat([], _t('Ta część jest w modelu — najpierw ją z niego usuń')); return; }
+  await api.partDelete(id); delete kat.czesci[id]; if (reka === id) ustawReke(null); polka(); claudeRysuj();
+}
+function toggleClaude(v) {
+  const m = $('#claudeModal'); if (v === !m.hidden) return;
+  if (v) { closeMenu(); ustawReke(null); claudeBack = document.activeElement; m.hidden = false; claudeKomunikat([], ''); claudeRysuj().then(() => { const p = !$('#claudeForm').hidden ? $('#claudeOpis') : !$('#claudeKlucz').hidden ? $('#kluczIn') : $('#claudeClose'); p.focus({ focusVisible: false }); }); }
+  else { m.hidden = true; $('#kluczIn').value = ''; if (claudeBack && claudeBack !== document.body && claudeBack.isConnected) claudeBack.focus({ focusVisible: false }); else document.activeElement.blur(); claudeBack = null; }
+}
+segInit($('#claudeCo'));
+$('#claudeCo').onclick = e => { const b = e.target.closest('button'); if (b && !claudeTrwa) { claudeCo = b.dataset.c; claudeMa = null; claudeKomunikat([], ''); claudeRysuj(); } };
+$('#claudeClose').onclick = () => toggleClaude(false);
+$('#claudeModal .scrim').onclick = () => toggleClaude(false);
+$('#claudeWyslij').onclick = claudeWyslij;
+$('#claudeBierz').onclick = claudeBierz;
+$('#claudeOdrzuc').onclick = () => { claudeMa = null; claudeKomunikat([], ''); claudeRysuj(); };
+// klucz wpisuje użytkownik; z okna idzie prosto do procesu głównego i nie jest nigdzie pokazywany ani zapamiętywany w oknie
+$('#kluczOk').onclick = async () => {
+  const k = $('#kluczIn').value.trim(), w = await api.claudeKeySet(k); $('#kluczIn').value = '';
+  if (!w || w.error) { zagraj($('#kluczOk'), 'nie'); toast(_t(w && w.error === 'szyfrowanie' ? 'Ten system nie pozwala bezpiecznie zapisać klucza' : 'To nie wygląda na klucz API Claude')); return; }
+  claudeRysuj().then(() => $('#claudeOpis').focus());
+};
+$('#kluczUsun').onclick = async () => { await api.claudeKeyClear(); claudeMa = null; claudeRysuj(); };
+
 /* ---------- aktualizacje ---------- */
 let upd = { state: 'idle' };
 const UPDERR = { network: 'brak połączenia', incomplete: 'pobrany plik jest niepełny', checksum: 'pobrany plik jest uszkodzony', disk: 'nie udało się zapisać pliku' };
@@ -516,7 +605,7 @@ function settingsRows() {
   const theme = (t, m) => ({ t, on: themeMode === m, f: () => setTheme(m) });
   const rows = [
     theme(_t('Jasny motyw'), 'light'), theme(_t('Ciemny motyw'), 'dark'), theme(_t('Motyw jak w systemie'), 'system'), '-',
-    { t: _t('Skróty klawiszowe'), k: '?', f: () => toggleKeys(true) }, { t: _t('Dopasowanie otworów…'), f: () => toggleDop(true) }, '-',
+    { t: _t('Skróty klawiszowe'), k: '?', f: () => toggleKeys(true) }, { t: _t('Dopasowanie otworów…'), f: () => toggleDop(true) }, { t: _t('Zamów u Claude\'a…'), f: () => toggleClaude(true) }, '-',
     { t: 'Polski', on: _lang === 'pl', f: () => changeLang('pl') }, { t: 'English', on: _lang === 'en', f: () => changeLang('en') }, '-',
     { info: 'Klocki ' + (upd.current || '') },
   ];
@@ -556,8 +645,13 @@ $('#keysClose').onclick = () => toggleKeys(false);
 $('#keysModal .scrim').onclick = () => toggleKeys(false);
 addEventListener('keydown', e => {
   const keys = !$('#keysModal').hidden, t = e.target instanceof Element ? e.target : document.body;
-  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
+  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (!$('#claudeModal').hidden) toggleClaude(false); else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
   if (keys && e.key === 'Tab') { e.preventDefault(); $('#keysClose').focus(); return; }
+  if (!$('#claudeModal').hidden) {   // w okienku Claude'a działa zwykłe pisanie; Tab krąży po jego polach
+    if (e.key === 'Tab') { const l = [...$('#claudeModal').querySelectorAll('button, input, textarea')].filter(x => x.offsetParent !== null && !x.disabled), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
+    else if (e.key === 'Enter' && (isMac ? e.metaKey : e.ctrlKey) && !$('#claudeForm').hidden) { e.preventDefault(); claudeWyslij(); }
+    return;
+  }
   if (!$('#dopModal').hidden) {   // fokus zostaje w okienku; pozostałe skróty czekają
     if (e.key === 'Tab') { const l = [...$('#dopModal').querySelectorAll('button, .paski')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
     return;
@@ -615,5 +709,6 @@ window.klockiTest = {
   zapisz: jako => zapiszPlik(!!jako), otworz, otworzSciezke, plikMenu: () => plikMenu({ detail: 1 }),
   losuj: losujModel, gotowy: otworzGotowy,
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
+  claude: toggleClaude, claudeWyslij, claudeBierz, claudeStan: () => ({ trwa: claudeTrwa, ma: claudeMa && { rodzaj: claudeMa.rodzaj, nazwa: claudeMa.nazwa }, stan: $('#claudeStan').textContent, bledy: [...document.querySelectorAll('#claudeBledy .ostrz')].map(d => d.textContent), wlasne: wlasne().map(c => c.id) }),
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

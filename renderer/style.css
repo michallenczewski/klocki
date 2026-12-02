@@ -161,8 +161,24 @@ header button{-webkit-app-region:no-drag}
 .menu kbd{font-size:11px;color:var(--muted)}
 .menu .msep{height:1px;background:var(--line);margin:4px 6px}
 .menu .info{padding:5px 10px 3px;font-family:var(--mono);font-size:11px;color:var(--muted)}
-#keysModal,#dopModal{position:fixed;inset:0;z-index:50}
-#keysModal .scrim,#dopModal .scrim{position:absolute;inset:0;background:var(--scrim)}
+#keysModal,#dopModal,#claudeModal{position:fixed;inset:0;z-index:50}
+#keysModal .scrim,#dopModal .scrim,#claudeModal .scrim{position:absolute;inset:0;background:var(--scrim)}
+#claudeModal .modal{width:420px;padding:14px 18px 18px 20px;display:flex;flex-direction:column;gap:14px}
+#claudeKlucz,#claudeForm{display:flex;flex-direction:column;gap:12px}
+.pole{width:100%;border:0;outline:0;border-radius:9px;background:var(--soft);color:var(--text);font:inherit;padding:9px 11px;resize:none;user-select:text}
+.pole:focus{box-shadow:0 0 0 1.5px var(--text) inset}
+.pole::placeholder{color:var(--muted)}
+.cwiersz{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+.cwiersz .glowny{height:34px;padding:0 16px;border-radius:9px}
+#claudeBledy{display:flex;flex-direction:column;gap:6px}
+#claudeBledy:empty,#claudeWlasne:empty{display:none}
+#claudeWynik{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--soft)}
+.pacts.poziomo{flex-direction:row}
+.pacts.poziomo .act{background:var(--seg)}
+.act.mocny{background:var(--accent)!important;color:#111;font-weight:600}
+#claudeWlasne{display:flex;flex-direction:column;gap:6px}
+#claudeWlasne .gh{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.tb.maly{height:26px;font-size:12px;color:var(--muted);align-self:flex-start;margin-left:-8px}
 #dopModal .modal{width:380px;padding:14px 18px 18px 20px;display:flex;flex-direction:column;gap:16px}
 .mopis{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
 #dopList{display:flex;flex-direction:column;gap:16px}
