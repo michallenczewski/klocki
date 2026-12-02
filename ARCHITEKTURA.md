@@ -166,7 +166,7 @@ pliki `Klocki-<wersja>-win-x64.exe` i `Klocki-<wersja>-mac-<arm64|x64>.dmg`. Wyd
 | `renderer/vendor/manifold/` | Manifold, commit 8c41f36 z 21.11.2026 (`manifold.js`, `manifold.wasm`), skopiowane z Modo — tam opis pochodzenia | Apache 2.0 (`LICENSE`) |
 | `renderer/vendor/fflate/` | fflate (ZIP do 3MF), skompilowany w Modo, z atrapą wątków `node-worker.js` | MIT (`LICENSE`) |
 | `renderer/vendor/geist/` | Geist i Geist Mono v1.9.2 (`Geist-Variable.woff2`, `GeistMono-Variable.woff2` z `packages/next/dist/fonts/`), repozytorium vercel/geist-font, commit ef2597c, pobrane 3 grudnia 2026 | SIL OFL 1.1 (`OFL.txt`) |
-| `@anthropic-ai/sdk` (zależność npm, tylko proces główny) | oficjalna biblioteka Anthropic, wersja z `package-lock.json` | MIT |
+| `@anthropic-ai/sdk` (zależność npm, tylko proces główny) | oficjalna biblioteka Anthropic, wersja z `package-lock.json` | Apache 2.0 |
 | `main.js`, `preload.js`, `web-api.js`, `ui.js`, `i18n.js`, nawigacja w `viewer.js`, zapis 3MF i STL, `scripts/serve.mjs`, `tlumaczenia.mjs`, `ikony.js`, `build/adhoc.js` | Majster (który wziął szkielet z Kajetu) | MIT |
 | reakcje przycisków, podpowiedzi, zakładki, menu ustawień | `rodzina/` (wzorzec i wytyczne) | Michał |
 | wygląd | `projekt/makiety/` | MIT |

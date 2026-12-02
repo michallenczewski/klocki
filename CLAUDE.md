@@ -41,5 +41,5 @@ ich dotyczy. Zasady wspólne dla programów Michała są w `../rodzina/claude/CL
 ## Biblioteki i licencje
 
 - Klocki mają licencję MIT. Kod można brać z Majstra, Gapy, Blata i Kajetu (MIT); z Modo i Rysia (GPL) tylko biblioteki zewnętrzne zgodnie z ich licencjami. **Bez OpenSCAD.**
-- Zewnętrzne: three.js (MIT), Manifold (Apache 2.0), fflate (MIT), fonty Geist (OFL) w `renderer/vendor/`; `@anthropic-ai/sdk` (MIT) jako zależność npm procesu głównego. Biblioteki LDraw jeszcze nie używamy — przed użyciem sprawdzić licencję.
+- Zewnętrzne: three.js (MIT), Manifold (Apache 2.0), fflate (MIT), fonty Geist (OFL) w `renderer/vendor/`; `@anthropic-ai/sdk` (Apache 2.0) jako zależność npm procesu głównego. Biblioteki LDraw jeszcze nie używamy — przed użyciem sprawdzić licencję.
 - Node.js na Macu Michała jest w `~/.local/node/bin`. Electron: `../modo/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron`.
