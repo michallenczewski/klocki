@@ -30,5 +30,6 @@
   "zaczepy": [
     { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W + 4", "p": [0, 0, 0], "n": [0, 1, 0] }
   ],
-  "mocowanie": [["piasta"]]
+  "mocowanie": [["piasta"]],
+  "druk": { "gora": [0, 1, 0] }
 }

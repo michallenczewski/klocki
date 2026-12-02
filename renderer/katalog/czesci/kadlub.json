@@ -16,7 +16,9 @@
     "S": "sz*M - LUZ",
     "gora": "wys*M - LUZ/2",
     "dol": "LUZ/2",
-    "ostatni": "ksztalt == 'klin' ? dl - 3 : dl - 1"
+    "ostatni": "ksztalt == 'klin' ? dl - 3 : dl - 1",
+    "mi": "floor((dl - 2)/2)",
+    "mj": "floor((sz - 1)/2)"
   },
   "bryla": [
     { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'skrzynia'", "srodek": [0, 0, "wys*M/2"], "rozmiar": ["L", "S", "wys*M - LUZ"], "rola": "korpus" },
@@ -26,10 +28,11 @@
   "zaczepy": [
     { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "i": [0, "ostatni"], "j": [0, "sz - 1"],
       "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", "wys*M"], "n": [0, 0, 1] },
-    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, "dl - 1"], "j": [0, "sz - 1"],
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": ["mi", "mi + 1"], "j": ["mj", "mj"],
       "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", 0], "n": [0, 0, -1] },
-    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, "dl - 1"],
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, "dl - 1"], "pomin": "i == mi || i == mi + 1",
       "p": ["(i + 0.5)*M - dl*M/2", 0, "M/2"], "n": [0, 1, 0] }
   ],
-  "mocowanie": [["spod", "floor((dl - 2)/2)", "floor((sz - 1)/2)"], ["spod", "floor((dl - 2)/2) + 1", "floor((sz - 1)/2)"]]
+  "mocowanie": [["spod", "mi", "mj"], ["spod", "mi + 1", "mj"]],
+  "druk": { "gora": [0, 0, 1] }
 }

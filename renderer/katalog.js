@@ -123,9 +123,10 @@ export function zaczepy(kat, czesc, par, c = kontekst(kat, czesc, par)) {
     if (d.gdy !== undefined && !licz(d.gdy, c)) continue;
     const ri = zakres(d.i, c), rj = zakres(d.j, c);
     if (!ri) { out.push(jeden(d, c)); continue; }
+    const pomin = (i, j) => d.pomin !== undefined && licz(d.pomin, { ...c, i, j });
     for (let i = ri[0]; i <= ri[1]; i++) {
-      if (!rj) { out.push(jeden(d, c, i)); continue; }
-      for (let j = rj[0]; j <= rj[1]; j++) out.push(jeden(d, c, i, j));
+      if (!rj) { if (!pomin(i)) out.push(jeden(d, c, i)); continue; }
+      for (let j = rj[0]; j <= rj[1]; j++) if (!pomin(i, j)) out.push(jeden(d, c, i, j));
     }
   }
   return out;
@@ -138,11 +139,29 @@ export function zaczep(kat, czesc, par, id, c = kontekst(kat, czesc, par)) {
   const i = ix[0] !== undefined ? +ix[0] : undefined, j = ix[1] !== undefined ? +ix[1] : undefined;
   if ((d.i && !Number.isInteger(i)) || (d.j && !Number.isInteger(j))) return null;
   const ri = zakres(d.i, c), rj = zakres(d.j, c), wylaczony = d.gdy !== undefined && !licz(d.gdy, c);
-  const poza = wylaczony || (ri && (i < ri[0] || i > ri[1])) || (rj && (j < rj[0] || j > rj[1]));
+  const poza = wylaczony || (ri && (i < ri[0] || i > ri[1])) || (rj && (j < rj[0] || j > rj[1])) || (d.pomin !== undefined && !!licz(d.pomin, { ...c, i, j }));
   return jeden(d, c, i, j, poza);
 }
 // nazwy zaczepów, którymi część przypina się do rodzica (pierwszy wyznacza położenie)
 export function mocowanie(kat, czesc, par, c = kontekst(kat, czesc, par)) {
   return (czesc.mocowanie || []).map(([g, ...ix]) => [g, ...ix.map(v => Math.round(num(v, c)))].join(':'));
 }
+// pudełko brył (wynik bryla()) w układzie części: { min, max }; dla walca i profilu z zapasem (pudełko obrotu)
+export function pudelko(prymitywy) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const b of prymitywy) {
+    if (b.rola === 'otwor') continue;
+    let h;
+    if (b.ksztalt === 'prostopadloscian') h = b.rozmiar.map(v => v / 2);
+    else if (b.ksztalt === 'walec') { h = [b.r, b.r, b.r]; h['xyz'.indexOf(b.os)] = b.h / 2; }
+    else { const a = Math.max(...b.punkty.map(q => Math.abs(q[0]))), c = Math.max(...b.punkty.map(q => Math.abs(q[1]))); h = b.os === 'y' ? [a, b.grubosc / 2, c] : b.os === 'x' ? [b.grubosc / 2, a, c] : [a, c, b.grubosc / 2]; }
+    for (let k = 0; k < 8; k++) {
+      const q = [k & 1 ? h[0] : -h[0], k & 2 ? h[1] : -h[1], k & 4 ? h[2] : -h[2]], m = b.macierz;
+      for (let i = 0; i < 3; i++) { const v = m[i] * q[0] + m[4 + i] * q[1] + m[8 + i] * q[2] + m[12 + i]; if (v < min[i]) min[i] = v; if (v > max[i]) max[i] = v; }
+    }
+  }
+  return { min, max };
+}
+// kierunek „do góry” przy druku, w układzie części
+export const goraDruku = czesc => (czesc.druk && Array.isArray(czesc.druk.gora) ? czesc.druk.gora.slice(0, 3).map(Number) : [0, 0, 1]);
 export function para(kat, element, w) { return kat.polaczenia.pary.find(p => p.element === element && p.w === w) || null; }

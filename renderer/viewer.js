@@ -2,6 +2,7 @@
 // Widok w milimetrach, oś Z w górę; model jest w jednostkach LDraw (×0,4). Rysuje tylko po zmianie (redraw).
 // Nawigacja i kamera z Majstra (MIT); tabela ruchów w ARCHITEKTURA.md.
 import * as THREE from './vendor/three.module.js';
+import { goraDruku } from './katalog.js';
 
 const LDU = 0.4, FOV = 35, ROT = 0.006, LIM = 1.55, NEAREST = 8;
 const PAD_ROT = 0.6, WHEEL = 0.0018, PINCH = 0.0072;
@@ -89,9 +90,20 @@ export class Viewer {
   }
   // siatki elementu: [{ geo, rola, krawedzie }]; wspólne dla elementów o tych samych parametrach
   ksztalt(model, el) {
-    const klucz = el.typ + JSON.stringify(model.parametry(el));
+    const c = model.czesc(el), par = model.parametry(el);
+    // prawdziwa bryła z wątku, gdy już jest; inaczej szybki podgląd z prostych kształtów
+    const kb = this.bryly && !c.lacznik ? this.bryly.klucz(el.typ, par) : null;
+    const pelna = kb ? this.bryly.wez(kb, () => ({ prymitywy: model.bryla(el), zaczepy: model.zaczepy(el), gora: goraDruku(c) })) : null;
+    const klucz = (pelna ? 'B' : 'P') + (kb || el.typ + JSON.stringify(par));
     if (this.geo.has(klucz)) return this.geo.get(klucz);
     const out = [];
+    if (pelna) {
+      for (const r of pelna.role) {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.v, 3)); g.setIndex(new THREE.BufferAttribute(r.t, 1));
+        out.push({ geo: g, rola: r.rola, krawedzie: r.rola !== 'otwor' });
+      }
+      return this.zapamietaj(klucz, out);
+    }
     if (el.typ === 'os') {
       const L = model.parametry(el).dlugosc * 20, s = new THREE.Shape();
       // przekrój osi Technic: krzyż 4,8 × 1,8 mm
@@ -106,6 +118,9 @@ export class Viewer {
       for (const b of model.bryla(el)) { const g = this.prosta(b); out.push({ geo: g, rola: b.rola, krawedzie: b.rola !== 'otwor' }); }
       const o = otwory(model.zaczepy(el)); if (o) out.push({ geo: o, rola: 'otwor' });
     }
+    return this.zapamietaj(klucz, out);
+  }
+  zapamietaj(klucz, out) {
     for (const x of out) { x.geo.computeBoundingBox(); if (x.krawedzie) x.lin = new THREE.EdgesGeometry(x.geo, 25); }
     if (this.geo.size > 200) { for (const v of this.geo.values()) for (const x of v) { x.geo.dispose(); if (x.lin) x.lin.dispose(); } this.geo.clear(); }
     this.geo.set(klucz, out); return out;

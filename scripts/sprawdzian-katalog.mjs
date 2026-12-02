@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import * as K from '../renderer/katalog.js';
 import { Model } from '../renderer/model.js';
 import { punkt } from '../renderer/macierze.js';
+import { zbuduj, manifold } from '../renderer/bryly.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
 const kat = await K.wczytajKatalog(async u => JSON.parse(readFileSync(join(R, u), 'utf8')));
@@ -40,16 +41,33 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   }
 }
 
+/* --- prawdziwe bryły: szczelne, w jednym kawałku, z wyciętymi otworami --- */
+const W3 = await manifold();
+for (const [id, c] of Object.entries(kat.czesci)) {
+  const warianty = [K.domyslne(c)];
+  for (const skr of ['min', 'max']) { const p = K.domyslne(c); for (const x of c.parametry) if (x.typ !== 'lista') p[x.id] = x[skr]; warianty.push(p); }
+  for (const x of c.parametry) if (x.typ === 'lista') for (const o of x.opcje) warianty.push({ ...K.domyslne(c), [x.id]: o.id });
+  for (const p of warianty) {
+    const opis = 'bryła ' + id + ' ' + JSON.stringify(p);
+    try {
+      const pr = K.bryla(kat, c, p), r = zbuduj(W3, pr, K.zaczepy(kat, c, p), K.goraDruku(c)), bez = zbuduj(W3, pr, [], K.goraDruku(c));
+      ok(!r.blad && r.kawalki === 1, opis + ': szczelna i w jednym kawałku (kawałków: ' + r.kawalki + ')');
+      ok(r.objetosc > 0 && r.objetosc < bez.objetosc, opis + ': otwory są wycięte');
+      ok(r.objetosc > 0.25 * bez.objetosc, opis + ': otwory nie zjadły części');
+    } catch (e) { ok(false, opis + ': ' + e.message); }
+  }
+}
+
 /* --- składanie --- */
 const m = new Model(kat);
 const k1 = m.dodaj('kadlub');
-ok(m.miejsca('kolo').length === 10, 'kadłub 10 modułów ma 10 otworów na oś');
+ok(m.miejsca('kolo').length === 8, 'kadłub 10 modułów ma 8 otworów na oś (dwa środkowe zajmuje mocowanie od spodu)');
 const w = m.dodaj('kolo', m.miejsca('kolo')[0]);
 const os = m.el(w.rodzic), w2 = m.el(w.para);
 ok(os && os.typ === 'os' && os.parametry.dlugosc === 10, 'oś dobrana do kadłuba 6 i kół 2 (6 + 2·2 = 10)');
 const pk = punkt(m.uklad().get(w.id).m, [0, 0, 0]), pk2 = punkt(m.uklad().get(w2.id).m, [0, 0, 0]);
 ok(blisko(pk, [-90, 80, 10]) && blisko(pk2, [-90, -80, 10]), 'koła na osi po obu stronach kadłuba: ' + pk + ' / ' + pk2);
-ok(m.miejsca('kolo').length === 9, 'zajęty otwór znika z wolnych');
+ok(m.miejsca('kolo').length === 7, 'zajęty otwór znika z wolnych');
 const k2 = m.dodaj('kadlub', m.miejsca('kadlub').find(x => x.z.id === 'gora:4:2'));
 const pkk = punkt(m.uklad().get(k2.id).m, [0, 0, 0]);
 ok(blisko(pkk, [0, 0, 40]), 'drugi kadłub stoi na górze, w rastrze: ' + pkk);

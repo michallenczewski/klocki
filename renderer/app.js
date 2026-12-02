@@ -4,6 +4,7 @@ import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, m
 import { Viewer } from './viewer.js';
 import { wczytajKatalog } from './katalog.js';
 import { Model, FORMAT, WERSJA } from './model.js';
+import { Bryly } from './bryly-klient.js';
 
 const api = window.api, root = document.documentElement, errors = [];
 addEventListener('error', e => errors.push(e.message));
@@ -20,6 +21,10 @@ const store = {
 let viewer = null;
 try { viewer = new Viewer($('#gl')); } catch (e) { errors.push(e.message); toast(_t('Nie udało się uruchomić widoku 3D')); }
 const kat = await wczytajKatalog();
+// bryły z wątku: gdy któraś jest gotowa, widok podmienia podgląd (jedno odświeżenie na klatkę)
+let brylyT = 0;
+const bryly = new Bryly((klucz, blad) => { if (blad) errors.push('bryła: ' + blad); cancelAnimationFrame(brylyT); brylyT = requestAnimationFrame(() => pokaz()); });
+if (viewer) viewer.bryly = bryly;
 const model = new Model(kat);
 let zaz = null, reka = null;            // zaznaczony element (id) i część „w ręce” (typ)
 let plik = null, zapisany = true;       // plik: { path, name, odcisk }
@@ -380,7 +385,7 @@ if (naStart) otworzSciezke(naStart);
 window.klockiTest = {
   state: () => ({ elementy: model.elementy.length, czesci: czesciowe().length, zaz, reka, plik, zapisany, cofnij: cofnij.length, ponow: ponow.length,
     theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
-  model, kat, viewer,
+  model, kat, viewer, bryly,
   wez: typ => wezDoReki(typ, $('#polka').querySelector(`[data-typ="${typ}"]`)),
   miejsca: () => (reka ? model.miejsca(reka).map(x => x.el.id + '|' + x.z.id) : []),
   przypnij: i => viewer.onPick({ miejsce: i }),

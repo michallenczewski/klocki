@@ -16,15 +16,17 @@ const isWin = process.platform === 'win32';
 // Okno działa pod adresem klocki://app/ i widzi tylko folder renderer/. Pod file:// mogłoby przez fetch czytać cały dysk.
 protocol.registerSchemesAsPrivileged([{ scheme: 'klocki', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const RENDERER = path.join(__dirname, 'renderer'), ADRES = 'klocki://app/index.html';
-const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'";
+// Wątek brył (Manifold) potrzebuje WebAssembly, a jego klej buduje funkcje dynamicznie; zgodę dostaje tylko wątek, nie okno.
+const CSP_WATEK = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'";
 async function podaj(req) {
   const brak = new Response('', { status: 404 });
   try {
     const u = new URL(req.url); if (u.host !== 'app' || req.method !== 'GET') return brak;
     const f = path.resolve(RENDERER, '.' + decodeURIComponent(u.pathname)), typ = TYPY[path.extname(f)];
     if (!typ || !f.startsWith(RENDERER + path.sep)) return brak;
-    return new Response(await fsp.readFile(f), { headers: { 'Content-Type': typ, 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP } });
+    return new Response(await fsp.readFile(f), { headers: { 'Content-Type': typ, 'Cache-Control': 'no-store', 'Content-Security-Policy': path.basename(f) === 'bryly-watek.js' ? CSP_WATEK : CSP } });
   } catch (e) { return brak; }
 }
 

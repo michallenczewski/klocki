@@ -39,6 +39,13 @@ export class Model {
   }
   mocowanie(el) { const c = this.czesc(el); return c.lacznik ? [el.typ === 'os' ? 'poz:' + this.parametry(el).dlugosc : 'srodek'] : K.mocowanie(this.kat, c, this.parametry(el)); }
   bryla(el) { const c = this.czesc(el); return c.lacznik ? [] : K.bryla(this.kat, c, this.parametry(el)); }
+  // pudełko elementu w świecie (elementy stoją pod kątami prostymi, więc pudełko jest dokładne dla prostopadłościanów)
+  pudlo(el) {
+    const b = K.pudelko(this.bryla(el)), m = this.uklad().get(el.id).m, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    if (b.min[0] === Infinity) return null;
+    for (let k = 0; k < 8; k++) { const q = punkt(m, [k & 1 ? b.max[0] : b.min[0], k & 2 ? b.max[1] : b.min[1], k & 4 ? b.max[2] : b.min[2]]); for (let i = 0; i < 3; i++) { if (q[i] < min[i]) min[i] = q[i]; if (q[i] > max[i]) max[i] = q[i]; } }
+    return { min, max };
+  }
   el(id) { return this.elementy.find(e => e.id === id) || null; }
   dzieci(id) { return this.elementy.filter(e => e.rodzic === id); }
   zmiana() { this._uklad = null; }
@@ -87,15 +94,16 @@ export class Model {
   /* ---------- wolne miejsca ---------- */
   // zajęte: z czymś przypiętym albo zasłonięte podstawą innej części (np. otwory pod kadłubem postawionym na kadłubie)
   zajete() {
-    const s = new Set(), u = this.uklad(), pod = [];
+    const s = new Set(), u = this.uklad(), pudla = [];
     for (const e of this.elementy) if (e.rodzic != null) s.add(e.rodzic + '|' + e.zaczepRodzica);
-    for (const e of this.elementy) if (!this.czesc(e).lacznik) for (const z of this.zaczepy(e)) if (z.rola === 'podstawa') pod.push([e.id, punkt(u.get(e.id).m, z.p)]);
+    for (const e of this.elementy) if (!this.czesc(e).lacznik) { const b = this.pudlo(e); if (b) pudla.push([e.id, b]); }
     for (const e of this.elementy) {
       if (this.czesc(e).lacznik) continue;
       for (const z of this.zaczepy(e)) {
-        if (z.rola !== 'gniazdo') continue;
-        const q = punkt(u.get(e.id).m, z.p);
-        if (pod.some(([id, w]) => id !== e.id && Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) < 0.5)) s.add(e.id + '|' + z.id);
+        if (z.rola !== 'gniazdo' || z.przelotowy) continue;
+        // punkt tuż nad otworem (3 jednostki = 1,2 mm): czy siedzi w bryle innej części
+        const m = u.get(e.id).m, q = punkt(m, [z.p[0] + 3 * z.n[0], z.p[1] + 3 * z.n[1], z.p[2] + 3 * z.n[2]]);
+        if (pudla.some(([id, b]) => id !== e.id && [0, 1, 2].every(i => q[i] > b.min[i] && q[i] < b.max[i]))) s.add(e.id + '|' + z.id);
       }
     }
     return s;
