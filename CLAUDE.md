@@ -16,7 +16,7 @@ ich dotyczy. Zasady wspólne dla programów Michała są w `../rodzina/claude/CL
 ## Jak pracujemy
 
 - Zmiana w oknie: `test-w-przegladarce`, a wygląd także `rodzina-interfejs`.
-- Zmiana w katalogu części, w składaniu, w plikach albo w procesie głównym: `sprawdziany`.
+- Zmiana w katalogu części, w składaniu, mechanice, brylach, druku, rozmowie z Claude'em, w plikach albo w procesie głównym: `sprawdziany`.
 - Zgłoszony błąd najpierw staje się przypadkiem w sprawdzianach, potem go naprawiamy.
 - Nowy napis (także nazwa w katalogu): `tlumaczenia`.
 - Większą zmianę daj przed zapisem pomocnikowi `recenzent`.
@@ -33,8 +33,13 @@ ich dotyczy. Zasady wspólne dla programów Michała są w `../rodzina/claude/CL
 - Dostęp do systemu ma tylko `main.js`; okno używa `window.api` z `preload.js`. Każda funkcja mostu ma odpowiednik w `renderer/web-api.js`.
 - Domyślny język to polski; każdy napis przechodzi przez `_t`. Każda funkcja, którą da się sprawdzić bez myszy, ma polecenie w `window.klockiTest`.
 - Nie pokazujemy przycisków, które jeszcze nic nie robią.
+- **Klucz API Claude** wpisuje wyłącznie Michał. Żyje tylko w procesie głównym (zaszyfrowany przez system) i nie wraca do okna; nie loguj go i nie wysyłaj nigdzie poza API Anthropic. Zapytania idą oficjalną biblioteką `@anthropic-ai/sdk`.
+- Mechanizm liczymy z połączeń, bez fizyki: wirniki, zazębienia, przełożenia. Kręcenie nie jest krokiem cofania.
+- Bryły liczy wątek (Manifold); okno najpierw pokazuje podgląd. Zgodę CSP na WebAssembly ma tylko wątek.
+- Gotowe modele powstają skryptem `scripts/gotowe-modele.mjs` — po zmianie katalogu albo formatu uruchom go ponownie.
 
 ## Biblioteki i licencje
 
 - Klocki mają licencję MIT. Kod można brać z Majstra, Gapy, Blata i Kajetu (MIT); z Modo i Rysia (GPL) tylko biblioteki zewnętrzne zgodnie z ich licencjami. **Bez OpenSCAD.**
+- Zewnętrzne: three.js (MIT), Manifold (Apache 2.0), fflate (MIT), fonty Geist (OFL) w `renderer/vendor/`; `@anthropic-ai/sdk` (MIT) jako zależność npm procesu głównego. Biblioteki LDraw jeszcze nie używamy — przed użyciem sprawdzić licencję.
 - Node.js na Macu Michała jest w `~/.local/node/bin`. Electron: `../modo/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron`.

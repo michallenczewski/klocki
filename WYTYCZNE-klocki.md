@@ -223,6 +223,10 @@ zaczepy w siatce Technic, ściana przy otworze grubości modułu, mieści się n
 ## Kolejność pracy
 
 1. **Makiety** — zrobione: „Hala” (Buduj) i „Do druku”; logo wybrane.
+Stan 3 grudnia 2026: kroki 2–9 są zrobione w pierwszej wersji (szczegóły i ograniczenia: `ARCHITEKTURA.md`,
+`projekt/RAPORT-NOC.md`). Zostają: krok 10, próbka Technic na prawdziwej drukarce, pierwsze prawdziwe zapytanie do Claude'a,
+biblioteka LDraw i pętle z drążków.
+
 2. Szkielet (wersja 0.1, 3 grudnia 2026 — zrobiony): okno, widok 3D, katalog (połączenia + kadłub + koło), kadłub + koła, zapis i otwieranie pliku,
    ikony programu (PNG/ICO z `logo/`).
 3. Płyta do druku i eksport 3MF/STL; próbka Technic do pierwszego wydruku.
