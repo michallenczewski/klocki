@@ -5,6 +5,9 @@ import { Viewer } from './viewer.js';
 import { wczytajKatalog } from './katalog.js';
 import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
+import { drukOkno } from './druk-okno.js';
+import { DOPASOWANIE, PROBKA } from './bryly.js';
+import { doDruku, mf3 } from './druk.js';
 
 const api = window.api, root = document.documentElement, errors = [];
 addEventListener('error', e => errors.push(e.message));
@@ -42,7 +45,7 @@ function applyTheme() {
 }
 function setTheme(m) { themeMode = m; store.set('theme', m); applyTheme(); }
 sysDark.addEventListener('change', applyTheme);
-function changeLang(l) { setLang(l); api.lang(_lang); updShow(upd); if (!$('#keysModal').hidden) keysFill(); polka(); odswiez(); }
+function changeLang(l) { setLang(l); api.lang(_lang); updShow(upd); if (!$('#keysModal').hidden) keysFill(); if (!$('#dopModal').hidden) dopFill(); polka(); glowny(); odswiez(); }
 
 /* ---------- półka ---------- */
 const SVGNS = 'http://www.w3.org/2000/svg', IKONA_ATR = /^(x|y|width|height|rx|ry|cx|cy|r|d|x1|y1|x2|y2|points)$/;
@@ -109,17 +112,44 @@ function sesja() { store.set('sesja', JSON.stringify({ plik, zapisany, model: mo
 
 /* ---------- widok, panel, napisy ---------- */
 const czesciowe = () => model.elementy.filter(e => !model.czesc(e).lacznik);
-function pokaz() { if (viewer) viewer.pokaz(model, zaz, reka ? model.miejsca(reka) : []); }
+function pokaz() { if (viewer && tryb === 'buduj') viewer.pokaz(model, zaz, reka ? model.miejsca(reka) : []); }
+
+/* ---------- tryby: Buduj i Do druku ---------- */
+let tryb = 'buduj';
+const nazwaModelu = () => (plik ? plik.name.replace(/\.klocki$/i, '') : _t('Nowy model'));
+const druk = drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, poZmianie: () => licznik() });
+const IKONY = { zapisz: 'M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10' };
+// główne działanie trybu (pomarańczowy przycisk w pastylce)
+function glowny() {
+  const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : null;
+  b.hidden = $('#psep').hidden = !d; if (!d) return;
+  b.querySelector('span').textContent = _t(d.t);
+  const s = b.querySelector('svg'); s.textContent = ''; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d.i); s.append(p);
+}
+$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); };
+function ustawTryb(m) {
+  if (m === tryb || !viewer) return;
+  tryb = m; closeMenu();
+  for (const b of $('#tryby').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', String(b.dataset.m === m)); }
+  if (m === 'druk') { reka = null; ustawReke(null); $('#polka').hidden = true; $('#panel').hidden = true; $('#pusto').hidden = true; druk.wejdz(); }
+  else { druk.wyjdz(); $('#polka').hidden = false; }
+  glowny(); odswiez();
+}
+$('#tryby').onclick = e => { const b = e.target.closest('button'); if (b) ustawTryb(b.dataset.m); };
 function odswiez() {
   if (zaz != null && !model.el(zaz)) zaz = null;
   if (reka && model.elementy.length && !model.miejsca(reka).length) { reka = null; ustawReke(null); return odswiezReszte(); }
   pokaz(); odswiezReszte();
 }
 function odswiezReszte() {
-  panel(); tytul();
+  tytul(); licznik();
+  if (tryb === 'druk') { druk.odswiez(); return; }
+  panel();
   $('#pusto').hidden = model.elementy.length > 0;
-  const n = czesciowe().length, l = model.elementy.length - n;
-  $('#licznik').textContent = n ? _ile(n, 'element', 'elementy', 'elementów') + (l ? ' · ' + _ile(l, 'łącznik', 'łączniki', 'łączników') : '') : '';
+}
+function licznik() {
+  const n = czesciowe().length, l = model.elementy.length - n, d = druk.stan();
+  $('#licznik').textContent = !n ? '' : _ile(n, 'element', 'elementy', 'elementów') + (tryb === 'druk' ? (d.gotowe && d.plyt ? ' · ' + _ile(d.plyt, 'płyta', 'płyty', 'płyt') : '') : l ? ' · ' + _ile(l, 'łącznik', 'łączniki', 'łączników') : '');
 }
 function tytul() {
   const n = plik ? plik.name.replace(/\.klocki$/i, '') : _t('Nowy model');
@@ -154,26 +184,34 @@ function panel() {
   }
   $('#usunKey').textContent = keyText('Backspace');
 }
-// suwak jako pasek segmentów (jak wskaźnik w urządzeniu); przeciągnięcie to jeden krok cofania
-function paski(el, p, v, val) {
-  const k = p.krok || 1, n = Math.round((p.max - p.min) / k) + 1, d = document.createElement('div');
-  d.className = 'paski'; d.tabIndex = 0; d.setAttribute('role', 'slider'); d.setAttribute('aria-label', _t(p.nazwa));
-  d.setAttribute('aria-valuemin', p.min); d.setAttribute('aria-valuemax', p.max);
+// suwak jako pasek segmentów (jak wskaźnik w urządzeniu); o: { min, max, krok, v, nazwa, opis(x), zmiana(x), start(), koniec() }
+function pasek(o) {
+  const k = o.krok || 1, n = Math.round((o.max - o.min) / k) + 1, d = document.createElement('div'), r5 = x => Math.round(x * 1e5) / 1e5;
+  d.className = 'paski'; d.tabIndex = 0; d.setAttribute('role', 'slider'); d.setAttribute('aria-label', o.nazwa);
+  d.setAttribute('aria-valuemin', o.min); d.setAttribute('aria-valuemax', o.max);
   for (let i = 0; i < n; i++) d.append(document.createElement('span'));
-  const pokazW = x => { [...d.children].forEach((s, i) => s.classList.toggle('on', i <= Math.round((x - p.min) / k))); d.setAttribute('aria-valuenow', x); val.textContent = wartosc(p, x); };
-  pokazW(v);
-  let teraz = v, przed = null;
-  const ustaw = x => { x = Math.min(p.max, Math.max(p.min, x)); if (x === teraz) return; teraz = x; model.ustawParametr(el, p.id, x); pokazW(x); pokaz(); odswiezReszte2(); };
-  const zX = e => { const r = d.getBoundingClientRect(); return p.min + Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) * k; };
-  d.addEventListener('pointerdown', e => { if (e.button) return; przed = stanModelu(); d.setPointerCapture(e.pointerId); ustaw(zX(e)); });
-  d.addEventListener('pointermove', e => { if (przed !== null) ustaw(zX(e)); });
-  const koniec = () => { if (przed === null) return; const p0 = przed; przed = null; if (stanModelu() !== p0) { dodajCofnij(p0); zapisany = false; tytul(); sesja(); } };
+  const pokazW = x => { [...d.children].forEach((s, i) => s.classList.toggle('on', i <= Math.round((x - o.min) / k))); d.setAttribute('aria-valuenow', x); d.setAttribute('aria-valuetext', o.opis(x)); };
+  pokazW(o.v);
+  let teraz = o.v, ciagnie = false;
+  const ustaw = x => { x = r5(Math.min(o.max, Math.max(o.min, x))); if (x === teraz) return; teraz = x; pokazW(x); o.zmiana(x); };
+  const zX = e => { const r = d.getBoundingClientRect(); return o.min + Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) * k; };
+  d.addEventListener('pointerdown', e => { if (e.button) return; ciagnie = true; if (o.start) o.start(); d.setPointerCapture(e.pointerId); ustaw(zX(e)); });
+  d.addEventListener('pointermove', e => { if (ciagnie) ustaw(zX(e)); });
+  const koniec = () => { if (!ciagnie) return; ciagnie = false; if (o.koniec) o.koniec(); };
   d.addEventListener('pointerup', koniec); d.addEventListener('pointercancel', koniec);
   d.addEventListener('keydown', e => {
     const s = { ArrowRight: k, ArrowUp: k, ArrowLeft: -k, ArrowDown: -k }[e.key]; if (!s) return;
-    e.preventDefault(); e.stopPropagation(); const p0 = stanModelu(); ustaw(teraz + s); if (stanModelu() !== p0) { dodajCofnij(p0); zapisany = false; tytul(); sesja(); }
+    e.preventDefault(); e.stopPropagation(); if (o.start) o.start(); ustaw(teraz + s); if (o.koniec) o.koniec();
   });
   return d;
+}
+// suwak parametru części; przeciągnięcie to jeden krok cofania
+function paski(el, p, v, val) {
+  let przed = null;
+  return pasek({ min: p.min, max: p.max, krok: p.krok, v, nazwa: _t(p.nazwa), opis: x => wartosc(p, x),
+    zmiana: x => { model.ustawParametr(el, p.id, x); val.textContent = wartosc(p, x); pokaz(); odswiezReszte2(); },
+    start: () => { przed = stanModelu(); },
+    koniec: () => { const p0 = przed; przed = null; if (p0 !== null && stanModelu() !== p0) { dodajCofnij(p0); zapisany = false; tytul(); sesja(); } } });
 }
 // w trakcie przeciągania odświeżamy tylko ostrzeżenia i licznik, żeby nie przebudować suwaka pod palcem
 function odswiezReszte2() {
@@ -271,10 +309,52 @@ addEventListener('drop', async e => {
   e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return;
   const p = await api.fileDropped(f); if (p) otworzSciezke(p); else toast(_t('Klocki otwierają tylko pliki .klocki'));
 });
-const POLECENIA = { new: nowy, open: otworz, save: () => zapiszPlik(false), 'save-as': () => zapiszPlik(true), undo: () => historia(true), redo: () => historia(false) };
-const modal = () => !$('#keysModal').hidden;
+const POLECENIA = { new: nowy, open: otworz, save: () => zapiszPlik(false), 'save-as': () => zapiszPlik(true), undo: () => historia(true), redo: () => historia(false),
+  'export-3mf': async () => { ustawTryb('druk'); await druk.gotowe(); kolej(() => druk.zapisz3mf($('#glowny'))); } };
+const modal = () => !$('#keysModal').hidden || !$('#dopModal').hidden;
 api.onMenuCmd(c => { if (POLECENIA[c] && !modal()) { closeMenu(); POLECENIA[c](); } });
 api.onOpenPath(f => otworzSciezke(f));
+
+/* ---------- dopasowanie otworów i próbka Technic ---------- */
+// Wymiary otworów zależą od drukarki i filamentu: wybiera się je po wydrukowaniu próbki (numer otworu od ściętego rogu).
+let dop = { otwor: DOPASOWANIE.otwor, krzyz: 2 };
+try { const d = JSON.parse(store.get('dopasowanie', 'null')); if (d && PROBKA.otwory.includes(d.otwor) && PROBKA.krzyze[d.krzyz]) dop = { otwor: d.otwor, krzyz: d.krzyz }; } catch (e) {}
+function zastosujDopasowanie(zapisz) {
+  const [krzyzDl, krzyzGr] = PROBKA.krzyze[dop.krzyz];
+  bryly.ustawDopasowanie({ otwor: dop.otwor, kolnierz: dop.otwor + 1.4, krzyzDl, krzyzGr });
+  if (zapisz) { store.set('dopasowanie', JSON.stringify(dop)); odswiez(); }
+}
+zastosujDopasowanie(false);
+const mm = x => String(x.toFixed(2)).replace('.', _lang === 'en' ? '.' : ',') + ' mm';
+function dopFill() {
+  const l = $('#dopList'); l.textContent = '';
+  const wiersz = (nazwa, opis, o) => {
+    const w = document.createElement('div'), r1 = document.createElement('div'), lab = document.createElement('span'), val = document.createElement('span');
+    w.className = 'prm'; r1.className = 'r1'; lab.className = 'lab'; val.className = 'val'; lab.textContent = nazwa; val.textContent = opis(o.v); r1.append(lab, val);
+    w.append(r1, pasek({ ...o, nazwa, opis, zmiana: x => { val.textContent = opis(x); o.zmiana(x); } })); l.append(w);
+  };
+  const nrO = x => PROBKA.otwory.indexOf(x) + 1;
+  wiersz(_t('Otwór na kołek i oś'), x => _t('nr') + ' ' + nrO(x) + ' · ' + mm(x), { min: PROBKA.otwory[0], max: PROBKA.otwory[PROBKA.otwory.length - 1], krok: 0.05, v: dop.otwor, zmiana: x => { dop.otwor = x; }, koniec: () => zastosujDopasowanie(true) });
+  wiersz(_t('Otwór krzyżowy'), x => _t('nr') + ' ' + (x + 1) + ' · ' + mm(PROBKA.krzyze[x][0]) + ' × ' + mm(PROBKA.krzyze[x][1]), { min: 0, max: PROBKA.krzyze.length - 1, krok: 1, v: dop.krzyz, zmiana: x => { dop.krzyz = x; }, koniec: () => zastosujDopasowanie(true) });
+}
+let dopBack = null;
+function toggleDop(v) {
+  const m = $('#dopModal'); if (v === !m.hidden) return;
+  if (v) { closeMenu(); dopBack = document.activeElement; dopFill(); m.hidden = false; $('#dopClose').focus({ focusVisible: false }); }
+  else { m.hidden = true; if (dopBack && dopBack !== document.body) dopBack.focus({ focusVisible: false }); else document.activeElement.blur(); dopBack = null; }
+}
+$('#dopClose').onclick = () => toggleDop(false);
+$('#dopModal .scrim').onclick = () => toggleDop(false);
+// próbka: jedna listewka w pliku 3MF, gotowa do otwarcia w Bambu Studio
+const zapiszProbke = () => kolej(async () => {
+  const r = await bryly.czekaj('probka', () => ({ probka: true }));
+  if (!r) { zagraj($('#probkaBtn'), 'nie'); toast(_t('Nie udało się przygotować próbki')); return false; }
+  const d = doDruku(r.calosc, [0, 0, 1]), w = await api.export3mf(_t('Próbka Technic'), mf3([{ nazwa: _t('Próbka Technic'), druk: d, sztuki: [{ plyta: 0, x: 0, y: 0, obrot: 0 }] }], 0));
+  if (!w) return false;
+  if (w.error) { toast(_t('Nie udało się zapisać pliku')); return false; }
+  toast(_t('Zapisano') + ': ' + w.name); return true;
+});
+$('#probkaBtn').onclick = zapiszProbke;
 
 /* ---------- aktualizacje ---------- */
 let upd = { state: 'idle' };
@@ -306,7 +386,7 @@ function settingsRows() {
   const theme = (t, m) => ({ t, on: themeMode === m, f: () => setTheme(m) });
   const rows = [
     theme(_t('Jasny motyw'), 'light'), theme(_t('Ciemny motyw'), 'dark'), theme(_t('Motyw jak w systemie'), 'system'), '-',
-    { t: _t('Skróty klawiszowe'), k: '?', f: () => toggleKeys(true) }, '-',
+    { t: _t('Skróty klawiszowe'), k: '?', f: () => toggleKeys(true) }, { t: _t('Dopasowanie otworów…'), f: () => toggleDop(true) }, '-',
     { t: 'Polski', on: _lang === 'pl', f: () => changeLang('pl') }, { t: 'English', on: _lang === 'en', f: () => changeLang('en') }, '-',
     { info: 'Klocki ' + (upd.current || '') },
   ];
@@ -326,7 +406,7 @@ function keysFill() {
   const groups = [
     [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
     [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
-    [_t('Widok'), [[_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
+    [_t('Widok'), [[[_t('Buduj'), _t('Do druku')].join(', '), '1, 2'], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
     [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
     [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
   ];
@@ -346,11 +426,15 @@ $('#keysClose').onclick = () => toggleKeys(false);
 $('#keysModal .scrim').onclick = () => toggleKeys(false);
 addEventListener('keydown', e => {
   const keys = !$('#keysModal').hidden, t = e.target instanceof Element ? e.target : document.body;
-  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (reka) ustawReke(null); else if (zaz != null) zaznacz(null); return; }
+  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
   if (keys && e.key === 'Tab') { e.preventDefault(); $('#keysClose').focus(); return; }
+  if (!$('#dopModal').hidden) {   // fokus zostaje w okienku; pozostałe skróty czekają
+    if (e.key === 'Tab') { const l = [...$('#dopModal').querySelectorAll('button, .paski')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
+    return;
+  }
   const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey, k = e.key.toLowerCase();
   if (mod && !e.altKey) {
-    const c = k === 'n' && !e.shiftKey ? 'new' : k === 'o' && !e.shiftKey ? 'open' : k === 's' ? (e.shiftKey ? 'save-as' : 'save') : null;
+    const c = k === 'n' && !e.shiftKey ? 'new' : k === 'o' && !e.shiftKey ? 'open' : k === 's' ? (e.shiftKey ? 'save-as' : 'save') : k === 'e' && !e.shiftKey ? 'export-3mf' : null;
     const h = k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : k === 'y' && !isMac && !e.shiftKey ? 'redo' : null;
     if (c) { e.preventDefault(); if (!e.repeat && !modal()) { closeMenu(); POLECENIA[c](); } }
     if (h) { e.preventDefault(); if (!modal()) { closeMenu(); POLECENIA[h](); } }
@@ -360,11 +444,14 @@ addEventListener('keydown', e => {
   if (e.key === '?') { toggleKeys(!keys); e.preventDefault(); return; }
   if (keys || menuOpen() || !viewer) return;
   if (k === 'z') viewer.fit();
+  else if (k === '1') ustawTryb('buduj'); else if (k === '2') ustawTryb('druk');
+  else if (tryb === 'druk') return;
   else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
 });
 
 /* ---------- start ---------- */
-translateDom(); api.lang(_lang); applyTheme(); polka();
+translateDom(); api.lang(_lang); applyTheme(); polka(); segInit($('#tryby')); glowny();
+for (const b of $('#tryby').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.m === tryb); b.setAttribute('aria-pressed', String(b.dataset.m === tryb)); }
 // Najpierw wraca ostatnia praca (model z sesji; plik tylko wtedy, gdy wolno go dalej zapisywać), a dopiero potem
 // otwiera się plik z dwukliku — przez pytanie o zapis, więc niezapisany model nie ginie.
 async function start() {
@@ -385,7 +472,7 @@ if (naStart) otworzSciezke(naStart);
 window.klockiTest = {
   state: () => ({ elementy: model.elementy.length, czesci: czesciowe().length, zaz, reka, plik, zapisany, cofnij: cofnij.length, ponow: ponow.length,
     theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
-  model, kat, viewer, bryly,
+  model, kat, viewer, bryly, druk, tryb: ustawTryb,
   wez: typ => wezDoReki(typ, $('#polka').querySelector(`[data-typ="${typ}"]`)),
   miejsca: () => (reka ? model.miejsca(reka).map(x => x.el.id + '|' + x.z.id) : []),
   przypnij: i => viewer.onPick({ miejsce: i }),
@@ -393,5 +480,5 @@ window.klockiTest = {
   parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },
   zapisz: jako => zapiszPlik(!!jako), otworz, otworzSciezke, plikMenu: () => plikMenu({ detail: 1 }),
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
-  theme: setTheme, lang: changeLang, keys: toggleKeys, settings: () => toggleMenu($('#setBtn'), settingsRows()),
+  theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

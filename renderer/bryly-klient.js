@@ -43,5 +43,5 @@ export class Bryly {
     c.koniec(wynik && !wynik.blad ? wynik : null);
     if (this.onGotowe) this.onGotowe(c.klucz, blad || (wynik && wynik.blad) || null);
   }
-  ustawDopasowanie(d) { this.dopasowanie = { ...DOPASOWANIE, ...d }; }
+  ustawDopasowanie(d) { this.dopasowanie = { ...DOPASOWANIE, ...d }; this.wyniki.delete('probka'); }
 }

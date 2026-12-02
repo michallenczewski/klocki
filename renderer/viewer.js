@@ -3,6 +3,7 @@
 // Nawigacja i kamera z Majstra (MIT); tabela ruchów w ARCHITEKTURA.md.
 import * as THREE from './vendor/three.module.js';
 import { goraDruku } from './katalog.js';
+import { polozenie, STOL } from './druk.js';
 
 const LDU = 0.4, FOV = 35, ROT = 0.006, LIM = 1.55, NEAREST = 8;
 const PAD_ROT = 0.6, WHEEL = 0.0018, PINCH = 0.0072;
@@ -10,9 +11,9 @@ const AKCENT = '#ff6b1a';
 // kolory makiety „Hala”
 const COL = {
   dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', korpus: '#8a8a92', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
-    'lacznik-ciemny': '#2a2a2e', 'lacznik-jasny': '#9a9aa2', krawedz: '#0d0d0e', ostrz: '#ff4d3d' },
+    'lacznik-ciemny': '#2a2a2e', 'lacznik-jasny': '#9a9aa2', krawedz: '#0d0d0e', ostrz: '#ff4d3d', plyta: '#18181b' },
   light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', korpus: '#b9b9c0', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
-    'lacznik-ciemny': '#38383d', 'lacznik-jasny': '#a2a2aa', krawedz: '#2a2a2e', ostrz: '#e5483a' },
+    'lacznik-ciemny': '#38383d', 'lacznik-jasny': '#a2a2aa', krawedz: '#2a2a2e', ostrz: '#e5483a', plyta: '#fbfbfa' },
 };
 const ROLE = ['korpus', 'opona', 'felga', 'otwor', 'lacznik-ciemny', 'lacznik-jasny'];
 
@@ -30,6 +31,7 @@ export class Viewer {
     this.znaczniki = new THREE.Group(); this.content.add(this.znaczniki);
     this.motyw = 'dark'; this.mat = {}; this.geo = new Map(); this.siatki = []; this.miejsca = []; this.najechane = -1;
     this.stol = this.zrobStol(); this.scene.add(this.stol);
+    this.plytaG = new THREE.Group(); this.plytaG.visible = false; this.scene.add(this.plytaG); this.tryb = 'buduj'; this.plyta = this.zrobPlyte();
     this.ray = new THREE.Raycaster();
     this.pending = false; this.frames = 0; this.fitted = false; this.moved = false; this.zoomAim = null; this.onPick = null; this.onHover = null;
     this.theme('dark');
@@ -51,6 +53,37 @@ export class Viewer {
     }
     return g;
   }
+  // płyta drukarki 256 × 256 mm ze środkiem w (0, 0)
+  zrobPlyte() {
+    const g = new THREE.Group(), h = STOL / 2, a = [], b = [];
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(STOL, STOL), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); p.userData.kolor = 'plyta'; p.renderOrder = -3; p.position.z = -0.15; g.add(p);
+    for (let i = -h; i <= h; i += 8) (i % 32 ? a : b).push(i, -h, 0, i, h, 0, -h, i, 0, h, i, 0);
+    for (const [pts, k] of [[a, 'siatka'], [b, 'siatka2']]) {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ depthTest: false, depthWrite: false })); l.userData.kolor = k; l.renderOrder = -2; g.add(l);
+    }
+    return g;
+  }
+  // widok płyty: czesci to wynik przygotowania druku ({ druk: { v, t }, sztuki: [{ plyta, x, y, obrot, zaDuza }] })
+  pokazPlyte(czesci, nr) {
+    const wejscie = this.tryb !== 'druk';
+    this.tryb = 'druk'; this.content.visible = false; this.stol.visible = false; this.plytaG.visible = true;
+    this.plytaG.clear(); this.plytaG.add(this.plyta);
+    let wys = 20;
+    for (const c of czesci) {
+      if (!c._geo) { c._geo = new THREE.BufferGeometry(); c._geo.setAttribute('position', new THREE.BufferAttribute(c.druk.v, 3)); c._geo.setIndex(new THREE.BufferAttribute(c.druk.t, 1)); c._lin = new THREE.EdgesGeometry(c._geo, 25); }
+      for (const s of c.sztuki) {
+        if (s.plyta !== nr) continue;
+        const stan = s.zaDuza ? 'ostrzezenie' : 'zwykly', g = new THREE.Group();
+        g.add(new THREE.Mesh(c._geo, this.material(c.lacznik ? 'lacznik-jasny' : 'korpus', stan)), new THREE.LineSegments(c._lin, this.material('krawedz', stan)));
+        g.matrixAutoUpdate = false; g.matrix.fromArray(polozenie(s)); this.plytaG.add(g); wys = Math.max(wys, c.druk.sz);
+      }
+    }
+    this._boxDruk = new THREE.Box3(new THREE.Vector3(-STOL / 2, -STOL / 2, 0), new THREE.Vector3(STOL / 2, STOL / 2, wys));
+    if (wejscie) { this._widokBuduj = { p: this.cam.position.clone(), q: this.cam.quaternion.clone(), moved: this.moved }; this.look(new THREE.Vector3(-0.35, 0.75, -1).normalize()); this.fit(); }
+    this.redraw();
+  }
+  zwolnijPlyte(czesci) { for (const c of czesci || []) { if (c._geo) { c._geo.dispose(); c._lin.dispose(); c._geo = c._lin = null; } } }
   material(rola, stan) {
     const k = rola + '|' + stan;
     if (!this.mat[k]) {
@@ -71,7 +104,7 @@ export class Viewer {
   theme(name) {
     this.motyw = name; const C = COL[name];
     this.scene.background = new THREE.Color(C.tlo);
-    for (const l of this.stol.children) l.material.color.set(C[l.userData.kolor]);
+    for (const l of [...this.stol.children, ...this.plyta.children]) l.material.color.set(C[l.userData.kolor]);
     for (const m of Object.values(this.mat)) this.kolory(m);
     this.redraw();
   }
@@ -128,6 +161,10 @@ export class Viewer {
 
   // pokazuje model; zaz — id zaznaczonego elementu; miejsca — wolne miejsca dla części „w ręce”
   pokaz(model, zaz, miejsca = []) {
+    if (this.tryb === 'druk') {   // powrót z widoku płyty: kamera wraca tam, gdzie była
+      this.tryb = 'buduj'; this.content.visible = true; this.stol.visible = true; this.plytaG.visible = false; this.plytaG.clear();
+      const w = this._widokBuduj; if (w) { this.cam.position.copy(w.p); this.cam.quaternion.copy(w.q); this.cam.updateMatrixWorld(); this.moved = w.moved; }
+    }
     for (const s of this.siatki) this.content.remove(s);
     this.siatki = [];
     const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = new Set(z ? [z.id, z.para] : []);
@@ -186,6 +223,7 @@ export class Viewer {
   draw() { this.frames++; this.renderer.render(this.scene, this.cam); }
   redraw() { if (this.pending) return; this.pending = true; requestAnimationFrame(() => { this.pending = false; this.draw(); }); }
   bounds() {
+    if (this.tryb === 'druk') return this._boxDruk;
     if (this._box) return this._box;
     this.content.updateMatrixWorld(true);
     const b = new THREE.Box3(); for (const g of this.siatki) b.expandByObject(g);
@@ -208,7 +246,7 @@ export class Viewer {
       const q = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(c);
       d = Math.max(d, Math.abs(q.dot(u)) / t - q.dot(f), Math.abs(q.dot(r)) / (t * this.cam.aspect) - q.dot(f));
     }
-    this.cam.position.copy(c).addScaledVector(f, -d * 1.9);
+    this.cam.position.copy(c).addScaledVector(f, -d * (this.tryb === 'druk' ? 1.45 : 1.9));
     this.cam.updateMatrixWorld();
     this.moved = false; this.zoomAim = null; this.redraw();
   }
@@ -231,7 +269,7 @@ export class Viewer {
   promien(x, y) { this.cam.updateMatrixWorld(); this.ray.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, 1 - y / this.h * 2), this.cam); }
   pointAt(x, y) {
     this.promien(x, y);
-    const hit = this.ray.intersectObjects(this.siatki, true)[0];
+    const hit = this.ray.intersectObjects(this.tryb === 'druk' ? this.plytaG.children : this.siatki, true)[0];
     if (hit) return hit.point;
     const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
     if (p && p.distanceTo(this.cam.position) < 4000) return p;
@@ -250,6 +288,7 @@ export class Viewer {
   }
   // co jest pod kursorem: { miejsce } (kropka), { el } albo null
   trafienie(x, y) {
+    if (this.tryb === 'druk') return null;
     this.promien(x, y);
     const k = this.ray.intersectObjects(this.znaczniki.children, false)[0], h = this.ray.intersectObjects(this.siatki, true).find(x => x.object.isMesh);
     // kropka liczy się tylko wtedy, gdy nie zasłania jej żadna bryła (kropka wystaje 1,6 mm nad powierzchnię)

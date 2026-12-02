@@ -14,14 +14,14 @@ export function zagraj(b, klasa) { b.classList.remove('tak', 'nie'); void b.offs
 
 // Wciśnięcie: klasa .wcis zamiast :active, trzymana co najmniej 90 ms
 document.addEventListener('pointerdown', e => {
-  const b = e.target.closest && e.target.closest('.ib, .tb, .act, .pk, .menu button, .seg > button'); if (!b || e.button || b.disabled) return;
+  const b = e.target.closest && e.target.closest('.ib, .tb, .act, .pk, .pl, .glowny, .menu button, .seg > button'); if (!b || e.button || b.disabled) return;
   b.classList.add('wcis'); const t0 = performance.now();
   const up = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
     setTimeout(() => b.classList.remove('wcis'), Math.max(0, 90 - (performance.now() - t0))); };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 // „tak” po kliknięciu przycisku z tekstem
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.tb, .act'); if (b && !b.disabled) zagraj(b, 'tak'); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.tb, .act, .glowny'); if (b && !b.disabled) zagraj(b, 'tak'); });
 // przycisk kliknięty myszą nie zatrzymuje fokusu klawiatury
 document.addEventListener('click', e => {
   if (e.detail === 0) return;

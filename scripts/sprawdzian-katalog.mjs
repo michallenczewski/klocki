@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import * as K from '../renderer/katalog.js';
 import { Model } from '../renderer/model.js';
 import { punkt } from '../renderer/macierze.js';
-import { zbuduj, manifold } from '../renderer/bryly.js';
+import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
+import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
 const kat = await K.wczytajKatalog(async u => JSON.parse(readFileSync(join(R, u), 'utf8')));
@@ -104,6 +105,23 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   const kk = m4.dodaj('kolo', m4.miejsca('kolo').find(x => x.el.id === a.id && x.z.id === 'bok:9'));
   m4.ustawParametr(a, 'dl', 4);
   ok(m4.uklad().get(kk.id).ostrzezenia.length > 0, 'ostrzeżenie osi widać na kole'); }
+
+/* --- druk: pozycja do druku, układanie na płytach, pliki --- */
+{ const c = kat.czesci.kolo, p = K.domyslne(c), r = zbuduj(W3, K.bryla(kat, c, p), K.zaczepy(kat, c, p), K.goraDruku(c)), d = doDruku(r.calosc, K.goraDruku(c));
+  ok(Math.abs(d.sz - 16) < 0.5 && Math.abs(d.sx - d.sy) < 1, 'koło leży na boku: wysokość ' + d.sz.toFixed(1) + ' mm');
+  let minz = Infinity; for (let i = 2; i < d.v.length; i += 3) minz = Math.min(minz, d.v[i]);
+  ok(Math.abs(minz) < 1e-4, 'część stoi na stole (z = 0)');
+  const szt = [...Array.from({ length: 30 }, () => ({ sx: 60, sy: 60, sz: 16 })), { sx: 40, sy: 150, sz: 10 }, { sx: 300, sy: 20, sz: 10 }];
+  const n = uloz(szt), pole = STOL - 2 * MARGINES;
+  ok(n >= 3 && szt[31].zaDuza && !szt[0].zaDuza, 'za duża część oznaczona, reszta na kilku płytach (' + n + ')');
+  ok(szt.filter(s => !s.zaDuza).every(s => Math.abs(s.x) + s.w / 2 <= pole / 2 + 1e-6 && Math.abs(s.y) + s.h / 2 <= pole / 2 + 1e-6), 'wszystko mieści się w polu płyty');
+  let nachodza = 0; for (let i = 0; i < szt.length; i++) for (let j = i + 1; j < szt.length; j++) { const a = szt[i], b = szt[j]; if (a.plyta === b.plyta && !a.zaDuza && !b.zaDuza && Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 1e-6 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 1e-6) nachodza++; }
+  ok(nachodza === 0, 'sztuki na płycie nie nachodzą na siebie');
+  ok(szt[30].obrot === 90 && szt[30].w === 150, 'wysoka sztuka obrócona dłuższym bokiem wzdłuż X');
+  const cz = [{ nazwa: 'Koło', druk: d, sztuki: [{ plyta: 0, x: 0, y: 0, obrot: 0 }] }], z = mf3(cz, 0);
+  ok(z.length > 1000 && z[0] === 0x50 && z[1] === 0x4b, '3MF jest archiwum ZIP');
+  const s3 = stl(d); ok(s3.length === 84 + new DataView(s3.buffer, s3.byteOffset).getUint32(80, true) * 50, 'STL ma tyle trójkątów, ile zapowiada'); }
+for (const [n, r] of [['próbka', probka(W3)], ['kołek', lacznik(W3, 'kolek-tarcie', {})], ['oś', lacznik(W3, 'os', { dlugosc: 6 })]]) ok(!r.blad && r.objetosc > 0, 'bryła do druku: ' + n);
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

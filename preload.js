@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('api', {
   // ścieżkę zna tylko prawdziwy plik upuszczony przez użytkownika
   fileDropped: f => ipcRenderer.invoke('file-dropped', webUtils.getPathForFile(f)),
   askSave: name => ipcRenderer.invoke('ask-save', name),
+  export3mf: (name, data) => ipcRenderer.invoke('export-3mf', name, data),
+  exportFiles: files => ipcRenderer.invoke('export-files', files),
   onOpenPath: cb => ipcRenderer.on('open-path', (e, f) => cb(f)),
   onMenuCmd: cb => ipcRenderer.on('menu-cmd', (e, c) => cb(c)),
   updateGet: () => ipcRenderer.invoke('update-get'),

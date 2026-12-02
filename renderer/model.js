@@ -65,7 +65,8 @@ export class Model {
       if (pz.poza) o.ostrzezenia.push('Miejsca, do którego przypięto ten element, już nie ma — zmieniły się wymiary rodzica.');
       const pr = K.para(this.kat, cz.typ, pz.typ), wsp = pr && pr.ustawienie === 'wspolosiowo';
       if (!pr) o.ostrzezenia.push('Te dwa otwory do siebie nie pasują.');
-      const cel = wsp ? pz.n : pz.n.map(v => -v);
+      // lustro: element nasadzony na oś drugą stroną (np. lewe koło — felgą na zewnątrz)
+      const cel = wsp && !e.lustro ? pz.n : pz.n.map(v => -v);
       o.m = razy(rm, przesun(...pz.p), obrot(pz.n, (e.obrot || 0) * 90 + (e.kat || 0)), zWektoraNaWektor(cz.n, cel), przesun(...cz.p.map(v => -v)));
       return o;
     };
@@ -149,7 +150,7 @@ export class Model {
     const dl = this.kat.polaczenia.laczniki.os.dlugosci, L = dl.find(x => x >= szer + 2 * s) || dl[dl.length - 1];
     const os = this.nowy('os', { parametry: { dlugosc: L }, rodzic: r.id, zaczep: 'poz:' + L, zaczepRodzica: zid });
     const a = this.nowy('kolo', { rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.min(2 * L, L + szer + s) });
-    const b = this.nowy('kolo', { rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.max(0, L - szer - s), obrot: 2 });
+    const b = this.nowy('kolo', { rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.max(0, L - szer - s), lustro: true });
     a.para = b.id; b.para = a.id;
     return a;
   }

@@ -26,12 +26,37 @@
   <div id="pParam"></div>
   <div class="pacts"><button class="act" id="usunBtn"><span data-t="Usuń"></span><kbd class="mono" id="usunKey"></kbd></button></div>
 </aside>
+<nav id="plyty" class="karta" aria-label="Płyty" hidden></nav>
+<aside id="drukPanel" class="karta" aria-label="Do druku" hidden>
+  <div class="phead"><span id="dNazwa" data-t="Do druku"></span><span id="dIle" class="mono"></span></div>
+  <div id="dOstrz"></div>
+  <div class="dwiersze">
+    <div class="r1"><span class="lab" data-t="Stół"></span><span class="val">256 × 256 mm</span></div>
+    <div class="r1"><span class="lab" data-t="Materiał"></span><span class="val" id="dMasa"></span></div>
+  </div>
+  <div id="dLaczniki"></div>
+  <div class="pacts"><button class="act" id="stlBtn"><span data-t="Zapisz STL osobno"></span><kbd class="mono" id="stlIle"></kbd></button><button class="act" id="listaBtn"><span data-t="Lista do kupienia"></span><kbd class="mono" data-t="kopiuj"></kbd></button></div>
+</aside>
+<div id="pastylka" class="karta">
+  <div class="seg" id="tryby" role="group"><button data-m="buduj" data-t="Buduj"></button><button data-m="druk" data-t="Do druku"></button></div>
+  <span class="psep" id="psep" hidden></span>
+  <button id="glowny" class="glowny" hidden><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span></span></button>
+</div>
 <div id="licznik" class="mono"></div>
 <div id="keysModal" hidden>
   <div class="scrim"></div>
   <div class="modal karta" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
     <div class="mhead"><span id="keysTitle" data-t="Skróty klawiszowe"></span><button id="keysClose" class="ib" data-tip="Zamknij" data-key="Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
     <div id="keysList"></div>
+  </div>
+</div>
+<div id="dopModal" hidden>
+  <div class="scrim"></div>
+  <div class="modal karta" role="dialog" aria-modal="true" aria-labelledby="dopTitle">
+    <div class="mhead"><span id="dopTitle" data-t="Dopasowanie otworów"></span><button id="dopClose" class="ib" data-tip="Zamknij" data-key="Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <p class="mopis" data-t="Wydrukuj próbkę i sprawdź prawdziwym kołkiem i osią, który otwór pasuje: kołek ma kliknąć, ale dać się wyjąć. Otwory liczy się od ściętego rogu — siedem okrągłych, potem cztery krzyżowe."></p>
+    <div id="dopList"></div>
+    <div class="pacts"><button class="act" id="probkaBtn"><span data-t="Zapisz próbkę Technic"></span><kbd class="mono">3MF</kbd></button></div>
   </div>
 </div>
 <div id="menu" class="menu" role="menu" hidden></div>

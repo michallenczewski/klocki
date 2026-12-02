@@ -3,7 +3,7 @@
 'use strict';
 if (!window.api) window.api = {
   platform: /Mac/.test(navigator.platform) ? 'darwin' : 'win32', web: true,
-  _pliki: new Map(), _ostatnie: [],
+  _pliki: new Map(), _ostatnie: [], _eksport: [],
   _wybor: { open: null, saveAs: 'test.klocki', ask: 'discard', replace: false, fail: false },
   chromeColors() {}, lang() {}, onFullscreen() {},
   async ready() { return { open: null }; },
@@ -15,6 +15,8 @@ if (!window.api) window.api = {
   async fileCurrent(f) { if (f) this._ostatnie = [{ path: f, name: f, kiedy: Date.now() }, ...this._ostatnie.filter(x => x.path !== f)]; },
   async recents() { return this._ostatnie; }, async fileDropped(f) { this._pliki.set(f.name, await f.text()); return f.name; },
   async askSave() { return this._wybor.ask; },
+  async export3mf(name, data) { this._eksport.push({ name: name + '.3mf', data }); return { path: name, name: name + '.3mf' }; },
+  async exportFiles(files) { this._eksport.push(...files.map(x => ({ name: x.name + '.' + x.ext, data: x.data }))); return { path: 'folder', name: 'folder', count: files.length }; },
   onOpenPath() {}, onMenuCmd() {},
   async updateGet() { return { state: 'none', current: '0.1.0' }; },
   async updateCheck() { return { state: 'none', current: '0.1.0' }; },

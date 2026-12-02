@@ -51,4 +51,15 @@ window.KLOCKI_EN = {
   'Oś': 'Axle', 'Długość': 'Length', 'Kołek z tarciem': 'Friction pin',
   'Kadłub': 'Hull', 'Kształt': 'Shape', 'Skrzynia': 'Box', 'Klin': 'Wedge', 'Szerokość': 'Width', 'Wysokość': 'Height',
   'Koło': 'Wheel', 'Średnica': 'Diameter', 'Opona': 'Tyre', 'Gładka': 'Smooth', 'Terenowa': 'Off-road', 'Felga': 'Rim', 'Pełna': 'Solid', 'Dziurki': 'Holes',
+  // do druku
+  'Zapisz tutaj': 'Save here', 'Zapisz 3MF…': 'Save 3MF…', 'Buduj': 'Build', 'Do druku': 'Print', 'Zapisz 3MF': 'Save 3MF',
+  'płyta': 'plate', 'płyty': 'plates', 'płyt': 'plates', 'Płyta': 'Plate', 'liczę…': 'working…', 'Nie ma nic do druku': 'Nothing to print',
+  'nie mieści się na stole': 'does not fit on the bed', 'nie udało się policzyć bryły': 'could not build the solid', 'Łączniki': 'Connectors',
+  'Kupię': 'Buy', 'Drukuj': 'Print', 'Jeszcze liczę bryły': 'Still building the solids', 'Skopiowano listę': 'List copied',
+  'plik': 'file', 'pliki': 'files', 'plików': 'files', 'Stół': 'Bed', 'Materiał': 'Material', 'Zapisz STL osobno': 'Save STL files',
+  'Lista do kupienia': 'Shopping list', 'kopiuj': 'copy',
+  // dopasowanie otworów i próbka
+  'Dopasowanie otworów…': 'Hole fit…', 'Dopasowanie otworów': 'Hole fit', 'Otwór na kołek i oś': 'Pin and axle hole', 'Otwór krzyżowy': 'Cross hole', 'nr': 'no.',
+  'Wydrukuj próbkę i sprawdź prawdziwym kołkiem i osią, który otwór pasuje: kołek ma kliknąć, ale dać się wyjąć. Otwory liczy się od ściętego rogu — siedem okrągłych, potem cztery krzyżowe.': 'Print the sample and try a real pin and axle to see which hole fits: the pin should click in but still come out. Count the holes from the cut corner — seven round ones, then four cross holes.',
+  'Zapisz próbkę Technic': 'Save the Technic sample', 'Próbka Technic': 'Technic sample', 'Nie udało się przygotować próbki': 'Could not prepare the sample',
 };

@@ -136,6 +136,30 @@ function nazwaPliku(n) {
   if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s)) s += '_';
   return s || 'Klocki';
 }
+ipcMain.handle('export-3mf', async (e, name, data) => {
+  const r = await dialog.showSaveDialog(oknoZ(e), { defaultPath: path.join(folder(), nazwaPliku(name) + '.3mf'), filters: [{ name: '3MF', extensions: ['3mf'] }] });
+  if (r.canceled || !r.filePath) return null;
+  try {
+    const f = r.filePath.toLowerCase().endsWith('.3mf') ? r.filePath : r.filePath + '.3mf';
+    if (f !== r.filePath && fs.existsSync(f) && !(await zastap(e, [path.basename(f)]))) return null;
+    await writeAtomic(f, Buffer.from(data)); return plik(f);
+  } catch (err) { return { error: err.message }; }
+});
+// kilka plików (STL każdej części albo 3MF każdej płyty) do wskazanego folderu
+ipcMain.handle('export-files', async (e, files) => {
+  const r = await dialog.showOpenDialog(oknoZ(e), { defaultPath: folder(), properties: ['openDirectory', 'createDirectory'], buttonLabel: _t('Zapisz tutaj') });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try {
+    const uzyte = new Set(), list = (Array.isArray(files) ? files : []).slice(0, 500).map(x => {   // każdy plik ma własną nazwę
+      const ext = x.ext === '3mf' ? '.3mf' : '.stl'; let n = nazwaPliku(x.name), k = 2; const b = n; while (uzyte.has((n + ext).toLowerCase())) n = b + ' ' + k++;
+      uzyte.add((n + ext).toLowerCase()); return { f: path.join(r.filePaths[0], n + ext), data: x.data };
+    });
+    const sa = list.filter(x => fs.existsSync(x.f)).map(x => path.basename(x.f));
+    if (sa.length && !(await zastap(e, sa))) return null;
+    for (const x of list) await writeAtomic(x.f, Buffer.from(x.data));
+    return { ...plik(r.filePaths[0]), count: list.length };
+  } catch (err) { return { error: err.message }; }
+});
 // plik otwarty dwuklikiem: czeka, aż okno będzie gotowe
 let czeka = null, gotowe = false;
 function otworzZSystemu(f) {
@@ -219,7 +243,7 @@ function setMenu() {
   const cmd = (c, label, accelerator) => ({ label, accelerator, registerAccelerator: false, click: (i, win) => { const w = win || BrowserWindow.getAllWindows()[0]; if (w) w.webContents.send('menu-cmd', c); } });
   const t = [
     { label: 'Klocki', submenu: [r('about', _t('O programie Klocki')), sep, r('hide', _t('Ukryj Klocki')), r('hideOthers', _t('Ukryj pozostałe')), r('unhide', _t('Pokaż wszystkie')), sep, r('quit', _t('Zakończ Klocki'))] },
-    { label: _t('Plik'), submenu: [cmd('new', _t('Nowy model'), 'Cmd+N'), cmd('open', _t('Otwórz…'), 'Cmd+O'), sep, cmd('save', _t('Zapisz'), 'Cmd+S'), cmd('save-as', _t('Zapisz jako…'), 'Shift+Cmd+S')] },
+    { label: _t('Plik'), submenu: [cmd('new', _t('Nowy model'), 'Cmd+N'), cmd('open', _t('Otwórz…'), 'Cmd+O'), sep, cmd('save', _t('Zapisz'), 'Cmd+S'), cmd('save-as', _t('Zapisz jako…'), 'Shift+Cmd+S'), sep, cmd('export-3mf', _t('Zapisz 3MF…'), 'Cmd+E')] },
     { label: _t('Edycja'), submenu: [cmd('undo', _t('Cofnij'), 'Cmd+Z'), cmd('redo', _t('Ponów'), 'Shift+Cmd+Z'), sep, r('cut', _t('Wytnij')), r('copy', _t('Kopiuj')), r('paste', _t('Wklej')), r('selectAll', _t('Zaznacz wszystko'))] },
     { label: _t('Widok'), submenu: [r('togglefullscreen', _t('Pełny ekran'))] },
     { label: _t('Okno'), role: 'window', submenu: [r('minimize', _t('Minimalizuj')), r('zoom', _t('Powiększ')), r('close', _t('Zamknij')), sep, r('front', _t('Wszystkie okna na wierzch'))] },

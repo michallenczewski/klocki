@@ -96,7 +96,55 @@ export function zbuduj(w, prymitywy, zaczepy, gora = [0, 0, 1], dopasowanie = DO
     let c = pelne.length > 1 ? z(Manifold.union(pelne)) : pelne[0];
     if (minus) c = z(c.subtract(minus));
     const kaw = c.decompose(); for (const k of kaw) zwolnij.push(k);
-    return { role, calosc: siatka(c), objetosc: c.volume() / (MM * MM * MM), kawalki: kaw.length, blad: c.status() === 'NoError' ? null : String(c.status()) };
+    return { role, calosc: siatka(c), objetosc: c.volume() / (MM * MM * MM), pole: c.surfaceArea() / (MM * MM), kawalki: kaw.length, blad: c.status() === 'NoError' ? null : String(c.status()) };
+  } finally { for (const x of zwolnij) try { x.delete(); } catch (e) {} }
+}
+
+// Drukowany łącznik (zapas zamiast kupionego): leży na stole wzdłuż osi X, góra druku to +Z.
+// kolek: wałek Ø4,7 mm z kołnierzem i rozcięciami na końcach, spłaszczony od spodu; os: krzyż obrócony o 45° (drukuje się jak X).
+export function lacznik(w, typ, par) {
+  const { Manifold } = w, zwolnij = [], z = x => { zwolnij.push(x); return x; };
+  try {
+    let s;
+    if (typ === 'os') {
+      const L = par.dlugosc * M, a = 4.7 * MM / 2, g = 1.75 * MM / 2;
+      const krzyz = [[-a, -g], [-g, -g], [-g, -a], [g, -a], [g, -g], [a, -g], [a, g], [g, g], [g, a], [-g, a], [-g, g], [-a, g]];
+      s = z(z(z(z(Manifold.extrude([krzyz], L)).translate([0, 0, -L / 2])).rotate([0, 0, 45])).rotate([0, 90, 0]));
+      const dol = -(a + g) / Math.SQRT2 + 0.6;   // ścięte czubki ramion dają płaskie stopki
+      s = z(s.subtract(z(z(Manifold.cube([L + 4, 4 * a, 4 * a], true)).translate([0, 0, dol - 2 * a]))));
+    } else {
+      const r = 4.7 * MM / 2, L = 15.6 * MM, rk = 5.9 * MM / 2;
+      s = z(z(Manifold.cylinder(L, r, r, 32, true)).rotate([0, 90, 0]));
+      s = z(s.add(z(z(Manifold.cylinder(0.8 * MM, rk, rk, 32, true)).rotate([0, 90, 0]))));
+      const ciecia = [z(z(Manifold.cube([L + 4, 4 * rk, 4 * rk], true)).translate([0, 0, -0.82 * r - 2 * rk]))];
+      for (const k of [-1, 1]) ciecia.push(z(z(Manifold.cube([5 * MM, 0.9 * MM, 4 * rk], true)).translate([k * (L / 2 - 2.5 * MM + 0.5), 0, 0])));
+      s = z(s.subtract(z(Manifold.union(ciecia))));
+    }
+    return { role: [], calosc: siatka(s), objetosc: s.volume() / (MM * MM * MM), pole: s.surfaceArea() / (MM * MM), kawalki: 1, blad: s.status() === 'NoError' ? null : String(s.status()) };
+  } finally { for (const x of zwolnij) try { x.delete(); } catch (e) {} }
+}
+
+// Próbka Technic do pierwszego wydruku: listewka 11 × 1 × 2 moduły. Od ściętego rogu: siedem otworów pionowych
+// (góra) i siedem poziomych (bok) o średnicach z PROBKA.otwory, potem cztery krzyże z PROBKA.krzyze.
+export const PROBKA = { otwory: [4.8, 4.85, 4.9, 4.95, 5, 5.05, 5.1], krzyze: [[4.85, 1.85], [4.9, 1.9], [4.95, 1.95], [5, 2]] };
+export function probka(w) {
+  const { Manifold } = w, zwolnij = [], z = x => { zwolnij.push(x); return x; }, idy = new Set();
+  try {
+    const n = PROBKA.otwory.length + PROBKA.krzyze.length, L = n * M - 2, S = M - 2, H = 2 * M - 2;
+    let s = z(z(Manifold.cube([L, S, H], true)).translate([0, 0, M]));
+    const minus = [z(z(z(Manifold.cube([14, 14, 3 * M], true)).rotate([0, 0, 45])).translate([-L / 2, -S / 2, M]))];   // ścięty róg = początek
+    const x = i => (i + 0.5) * M - n * M / 2, gora = [0, 0, 1];
+    PROBKA.otwory.forEach((o, i) => {
+      const d = { ...DOPASOWANIE, otwor: o, kolnierz: o + 1.4 };
+      minus.push(wyciecie(w, { typ: 'okragly', p: [x(i), 0, 2 * M], n: [0, 0, 1], przelotowy: false, dlugosc: 0 }, gora, d, zwolnij, idy));
+      minus.push(wyciecie(w, { typ: 'okragly', p: [x(i), 0, M / 2], n: [0, 1, 0], przelotowy: true, dlugosc: S }, gora, d, zwolnij, idy));
+    });
+    PROBKA.krzyze.forEach(([dl, gr], k) => {
+      const d = { ...DOPASOWANIE, krzyzDl: dl, krzyzGr: gr };
+      minus.push(wyciecie(w, { typ: 'krzyzowy', p: [x(PROBKA.otwory.length + k), 0, M], n: [0, 0, 1], przelotowy: true, dlugosc: H }, gora, d, zwolnij, idy));
+    });
+    s = z(s.subtract(z(Manifold.union(minus))));
+    return { role: [], calosc: siatka(s), objetosc: s.volume() / (MM * MM * MM), pole: s.surfaceArea() / (MM * MM), kawalki: 1, blad: s.status() === 'NoError' ? null : String(s.status()) };
   } finally { for (const x of zwolnij) try { x.delete(); } catch (e) {} }
 }
 
