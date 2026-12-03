@@ -2,7 +2,7 @@
 
 Stan na 3 grudnia 2026, wersja 0.1 (niewydana): budowanie z części drukowanych i LEGO, prawdziwe bryły z otworami Technic,
 mechanizmy z trybem „Pokręć”, widok „Do druku” z eksportem 3MF/STL, ostrzeżenia o kolizjach, „Losuj”, gotowe modele
-i zamawianie części oraz modeli słowami przez Claude API. Bez fizyki, bez silników i sterowania (brief: „później”).
+i zamawianie części oraz modeli słowami przez Claude API. Silniki LEGO Power Functions M, L i XL (obroty 405, 390 i 220 na minutę), prosta fizyka jazdy po torze.
 
 ## Z czego się składa
 

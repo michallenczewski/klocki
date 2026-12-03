@@ -307,7 +307,9 @@ export class Viewer {
     const w = this.canvas.parentElement.clientWidth, h = this.canvas.parentElement.clientHeight;
     if (!w || !h) return;
     this.w = w; this.h = h;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    // duży monitor (4K): najwyżej ok. 3,7 mln pikseli obrazu, czyli tyle co 2560 × 1440 — dalej rysowanie się zacina
+    // (zgłoszenie Michała 3.12.2026); na zwykłych ekranach bez zmian
+    this.renderer.setPixelRatio(Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (w * h)))));
     this.renderer.setSize(w, h, false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     if (!this.moved) this.fit(!this.fittedView);

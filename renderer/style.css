@@ -224,6 +224,8 @@ header button{-webkit-app-region:no-drag}
 #mechPanel.jedz #jTor svg{width:28px;height:28px}
 #mechPanel.jedz #jOdNowa{width:48px;height:48px;border-radius:13px}
 #mechPanel.jedz{top:11px}
+/* Windows: guziki okna (zwiń, powiększ, zamknij) zajmują prawy górny róg — wybór toru stoi na lewo od nich */
+.frame-win #mechPanel.jedz{right:158px}
 #mechPanel{position:fixed;right:20px;top:76px;width:268px;max-height:calc(100vh - 150px);overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px;z-index:4;scrollbar-width:thin}
 #mNazwa{font-size:20px;font-weight:600}
 #mOstrz{display:flex;flex-direction:column;gap:6px}
