@@ -5,7 +5,7 @@ import { sprawdzPrzepis, domyslne, bryla, zaczepy, goraDruku } from './katalog.j
 import { probaCzesci } from './proba-czesci.js';
 import { wykonaj } from './budowa.js';
 
-const PROBY = 3;
+export const PROBY = 3;
 const blok = (t, o) => '```json\n' + JSON.stringify(o, null, 1) + '\n```';
 
 const ZASADY = `Jesteś konstruktorem części do programu „Klocki”: dzieci składają w nim dziwne pojazdy i mechanizmy z drukowanych części i klocków LEGO Technic.
@@ -127,12 +127,12 @@ async function rozmowa(system, opis, zapytaj, sprawdz, postep) {
 }
 
 // Nowa część z opisu. policzBryle(czesc, parametry) → { kawalki, blad } (wątek brył); zajete: id części już na półce
-export function nowaCzesc(kat, opis, { zapytaj, policzBryle, przetnij, zajete = [], postep }) {
+export function nowaCzesc(kat, opis, { zapytaj, policzBryle, przetnij, zajete = [], postep, etap }) {
   return rozmowa(systemCzesci(kat), 'Zaprojektuj część: ' + opis, zapytaj, async dane => {
     const w = sprawdzPrzepis(kat, dane); if (w.bledy.length) return { bledy: w.bledy };
     const c = w.czesc; let n = 2; const id0 = c.id; while (zajete.includes(c.id) || Object.hasOwn(kat.czesci, c.id)) c.id = id0 + '-' + n++;
     // pełna próba: każda wartość parametrów, montaż na belce, ramie i osi, a zębatka — zazębienie z zębatką LEGO
-    const bl = await probaCzesci(kat, c, { policz: policzBryle && ((prymitywy, zaczepy, gora) => policzBryle({ prymitywy, zaczepy, gora })), przetnij });
+    const bl = await probaCzesci(kat, c, { policz: policzBryle && ((prymitywy, zaczepy, gora) => policzBryle({ prymitywy, zaczepy, gora })), przetnij, etap: e => etap && etap(e, c) });
     if (bl.length) return { bledy: bl };
     return { bledy: [], wynik: c };
   }, postep);

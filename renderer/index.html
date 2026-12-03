@@ -90,8 +90,13 @@
       <div class="seg" id="claudeCo" role="group"><button data-c="czesc" data-t="Nowa część"></button><button data-c="model" data-t="Zbuduj model"></button></div>
       <textarea id="claudeOpis" class="pole" rows="3" maxlength="600" spellcheck="false"></textarea>
       <div class="cwiersz"><span id="claudeStan" class="mono" role="status"></span><button class="glowny" id="claudeWyslij"><span data-t="Wyślij"></span></button></div>
+      <div id="claudeCzeka" hidden>
+        <svg class="czk-zeb" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.3 11.3l4.2 4.2M32.5 32.5l4.2 4.2M11.3 36.7l4.2-4.2M32.5 15.5l4.2-4.2"/><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="4"/></svg>
+        <ol id="claudeKroki"></ol>
+        <div class="cwiersz"><span id="claudeCzas" class="mono"></span><button class="tb maly" id="claudePrzerwij"><span data-t="Przerwij"></span></button></div>
+      </div>
       <div id="claudeBledy"></div>
-      <div id="claudeWynik" hidden><b id="claudeNazwa"></b><div class="pacts poziomo"><button class="act" id="claudeOdrzuc"><span data-t="Odrzuć"></span></button><button class="act mocny" id="claudeBierz"><span></span></button></div></div>
+      <div id="claudeWynik" hidden><span id="claudeIkona"></span><b id="claudeNazwa"></b><div class="pacts poziomo"><button class="act" id="claudeOdrzuc"><span data-t="Odrzuć"></span></button><button class="act mocny" id="claudeBierz"><span></span></button></div></div>
       <div id="claudeWlasne"></div>
       <button class="tb maly" id="kluczUsun"><span data-t="Usuń klucz API z tego komputera"></span></button>
     </div>

@@ -54,6 +54,15 @@ const SCENARIUSZ = `(async () => {
   // gaz: program zaczyna od najmniejszych obrotów, a w Jedź wyższy gaz daje szybszą jazdę
   T.wczytaj(await (await fetch('katalog/modele/wozek.klocki')).text()); T.tryb('jedz'); T.tor('plasko'); await czekaj(1500);
   { const g0 = T.gaz(), x0 = T.jazda().x; await czekaj(1000); const v1 = Math.abs(T.jazda().x - x0); T.gaz(100); const x1 = T.jazda().x; await czekaj(1000); const v2 = Math.abs(T.jazda().x - x1); T.gaz(10); w.gaz = { g0, v1: Math.round(v1), v2: Math.round(v2), guziki: document.querySelectorAll('#jGaz button').length }; }
+  // czekanie na część od Claude'a (udawany Claude: oddaje przepis zębatki z katalogu po chwili)
+  { const zeb = await (await fetch('katalog/czesci/zebatka.json')).json(); zeb.id = 'proba-zebatki'; delete zeb.pochodzenie;
+    T.claudeUdawaj = async () => { await czekaj(400); const P = String.fromCharCode(96).repeat(3); return { text: P + 'json\\n' + JSON.stringify(zeb) + '\\n' + P }; };
+    T.claude(true); await czekaj(300); const opis = document.querySelector('#claudeOpis'); const formJest = !document.querySelector('#claudeForm').hidden;
+    if (formJest) { opis.value = 'zębatka próbna'; T.claudeWyslij(); await czekaj(150); const widac = !document.querySelector('#claudeCzeka').hidden, kroki = document.querySelectorAll('#claudeKroki li').length;
+      let gotowe = false; for (let i = 0; i < 300 && !gotowe; i++) { await czekaj(100); gotowe = !document.querySelector('#claudeWynik').hidden; }
+      w.czekanie = { formJest, widac, kroki, gotowe, schowane: document.querySelector('#claudeCzeka').hidden, ikona: !!document.querySelector('#claudeIkona svg'), stan: document.querySelector('#claudeStan').textContent, bledy: document.querySelector('#claudeBledy').textContent.slice(0, 300) }; }
+    else w.czekanie = { formJest };
+    T.claudeUdawaj = null; T.claude(false); }
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
 })()`;
@@ -81,6 +90,7 @@ try {
   ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);
   ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[0].start && wynik.silnik[1].n === 0 && wynik.silnik[1].korb === 1 && !wynik.silnik[1].start && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].korb === 0 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
   ok(wynik.gaz.g0 === 10 && wynik.gaz.guziki === 4 && wynik.gaz.v2 > wynik.gaz.v1 * 2, 'silniki ruszają na najmniejszym gazie, w Jedź są 4 prędkości i wyższa jedzie szybciej: ' + JSON.stringify(wynik.gaz));
+  ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 2 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);

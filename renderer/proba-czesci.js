@@ -23,10 +23,11 @@ export function warianty(c) {
   const widziane = new Set(); return out.filter(p => { const k = JSON.stringify(p); if (widziane.has(k)) return false; widziane.add(k); return true; });
 }
 
-export async function probaCzesci(kat, c, { policz, przetnij } = {}) {
+export async function probaCzesci(kat, c, { policz, przetnij, etap = () => {} } = {}) {
   const bledy = [], zle = t => { if (bledy.length < 12) bledy.push(t); };
   const kat2 = { ...kat, czesci: { ...kat.czesci, [c.id]: c } };
 
+  etap('bryla');
   // 1. każda wartość parametrów: bryła, zaczepy w rastrze, rozmiar, szczelność, otwory z materiałem dookoła
   for (const p of warianty(c)) {
     const opis = 'Przy ' + JSON.stringify(p);
@@ -50,6 +51,7 @@ export async function probaCzesci(kat, c, { policz, przetnij } = {}) {
   }
   if (bledy.length) return bledy;
 
+  etap('montaz');
   // 2. montaż: część przypina się do belki, ramy albo osi tak jak w oknie, bez wchodzenia w nic
   const p0 = K.domyslne(c);
   const ramy = [
@@ -71,6 +73,7 @@ export async function probaCzesci(kat, c, { policz, przetnij } = {}) {
   if (!gdzies) zle('Części nie da się przypiąć ani do belki, ani do ramy, ani do osi. Sprawdź zaczepy („rola”: „podstawa”, mocowanie, otwory w rastrze co moduł).');
   if (bledy.length || c.zebatka === undefined) return bledy;
 
+  etap('zeby');
   // 3. zębatka: zazębia się z naszą zębatką w rastrze otworów i przez cały obrót zęby się mijają
   const zeby = Math.round(K.wartosc(kat2, c, p0, c.zebatka)), rodz = c.zazebienie || 'czolowa';
   if (!(zeby >= 6 && zeby <= 80) || Math.abs(K.wartosc(kat2, c, p0, c.zebatka) - zeby) > 1e-9) return ['„zebatka” ma być całkowitą liczbą zębów od 6 do 80.'];

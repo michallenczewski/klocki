@@ -243,6 +243,23 @@ header button{-webkit-app-region:no-drag}
 .pole{width:100%;border:0;outline:0;border-radius:9px;background:var(--soft);color:var(--text);font:inherit;padding:9px 11px;resize:none;user-select:text}
 .pole:focus{box-shadow:0 0 0 1.5px var(--text) inset}
 .pole::placeholder{color:var(--muted)}
+/* czekanie na część od Claude'a: kręcąca się zębatka, kroki, czas */
+#claudeCzeka{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:12px;background:var(--soft)}
+#claudeCzeka[hidden]{display:none}
+.czk-zeb{width:44px;height:44px;color:var(--accent);animation:czkObrot 2.4s linear infinite;align-self:center}
+@keyframes czkObrot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.czk-zeb{animation:none}}
+#claudeKroki{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+#claudeKroki li{display:flex;align-items:center;gap:10px;color:var(--muted)}
+#claudeKroki li::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid currentColor;flex:none}
+#claudeKroki li.teraz{color:var(--text);font-weight:600}
+#claudeKroki li.teraz::before{background:var(--accent);border-color:var(--accent);animation:czkPuls 1s ease-in-out infinite alternate}
+#claudeKroki li.zrobione{color:var(--text2)}
+#claudeKroki li.zrobione::before{background:currentColor}
+#claudeKroki .popr{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--accent)}
+@keyframes czkPuls{from{opacity:.4}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#claudeKroki li.teraz::before{animation:none}}
+#claudeIkona svg{width:56px;height:56px;display:block;margin:0 auto 6px;stroke-width:1.4}
 .cwiersz{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
 .cwiersz .glowny{height:34px;padding:0 16px;border-radius:9px}
 #claudeBledy{display:flex;flex-direction:column;gap:6px}

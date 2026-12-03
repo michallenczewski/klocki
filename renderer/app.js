@@ -3,7 +3,7 @@
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
 import { Viewer } from './viewer.js';
 import { wczytajKatalog, sprawdzPrzepis, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku, wartosc as wartoscCzesci } from './katalog.js';
-import { nowaCzesc, zbudujModel } from './claude.js';
+import { nowaCzesc, zbudujModel, PROBY } from './claude.js';
 import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
@@ -903,16 +903,31 @@ $('#probkaBtn').onclick = zapiszProbke;
 // Claude oddaje dane (przepis albo plan), program je sprawdza; o przyjęciu części na półkę decyduje człowiek.
 const CLAUDE_BLEDY = { klucz: 'Klucz API jest nieprawidłowy albo nie ma uprawnień. Usuń go i wpisz nowy.', limit: 'Za dużo zapytań albo wyczerpany limit konta. Spróbuj później.', siec: 'Brak połączenia z internetem.',
   odmowa: 'Claude odmówił odpowiedzi na ten opis. Opisz część inaczej.', dlugie: 'Odpowiedź wyszła za długa. Opisz prostszą część.', zapytanie: 'Zapytanie zostało odrzucone.', api: 'Usługa Claude chwilowo nie odpowiada. Spróbuj później.' };
-let claudeCo = 'czesc', claudeTrwa = false, claudeMa = null, claudeBack = null;
+let claudeCo = 'czesc', claudeTrwa = false, claudeMa = null, claudeBack = null, claudeNr = 0;
+// Czekanie na Claude'a: kroki (Claude projektuje → bryła i druk → przypinanie → zęby), która to próba, ile już trwa.
+const czk = { proba: 1, etap: 'claude', zeby: false, start: 0, zegar: 0 };
+function czekanie(v) {
+  const box = $('#claudeCzeka');
+  if (v === true) { Object.assign(czk, { proba: 1, etap: 'claude', zeby: false, start: performance.now() }); clearInterval(czk.zegar); czk.zegar = setInterval(() => czekanie(), 1000); box.hidden = false; }
+  if (v === false) { clearInterval(czk.zegar); box.hidden = true; return; }
+  const kroki = claudeCo === 'czesc' ? [['claude', 'Claude projektuje część'], ['bryla', 'Sprawdzam bryłę i druk'], ['montaz', 'Przypinam do belki, ramy i osi'], ...(czk.zeby ? [['zeby', 'Sprawdzam, czy zęby pasują do LEGO']] : [])] : [['claude', 'Claude układa model']];
+  const ol = $('#claudeKroki'); ol.textContent = ''; const i0 = kroki.findIndex(k => k[0] === czk.etap);
+  kroki.forEach(([id, t], i) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = _t(t); li.append(s); li.className = i < i0 ? 'zrobione' : i === i0 ? 'teraz' : '';
+    if (i === 0 && czk.proba > 1) { const p = document.createElement('span'); p.className = 'popr'; p.textContent = _t('poprawka') + ' ' + (czk.proba - 1) + ' / ' + (PROBY - 1); li.append(p); }
+    ol.append(li); });
+  const s = Math.round((performance.now() - czk.start) / 1000); $('#claudeCzas').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' · ' + _t('zwykle od pół minuty do półtorej');
+}
 const wlasne = () => Object.values(kat.czesci).filter(c => c.pochodzenie === 'claude');
 async function claudeRysuj() {
   let st; try { st = await api.claudeStatus(); } catch (e) { st = { dostepny: false }; }
+  if (window.klockiTest && window.klockiTest.claudeUdawaj) st = { dostepny: true, klucz: true };   // sprawdzian: udawany Claude, bez klucza
   $('#claudeBrak').hidden = !!st.dostepny; $('#claudeKlucz').hidden = !st.dostepny || !!st.klucz; $('#claudeForm').hidden = !st.dostepny || !st.klucz;
   if (st.dostepny && !st.klucz) $('#kluczIn').setAttribute('placeholder', 'sk-ant-…');
   for (const b of $('#claudeCo').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.c === claudeCo); b.setAttribute('aria-pressed', String(b.dataset.c === claudeCo)); }
   $('#claudeOpis').setAttribute('placeholder', _t(claudeCo === 'czesc' ? 'Opisz część, np. „łyżka koparki z zębami” albo „skrzydło jak u nietoperza”' : 'Opisz model, np. „łódź-pająk z sześcioma nogami” albo „wóz strażacki z drabiną”'));
   $('#claudeWyslij').disabled = claudeTrwa; $('#claudeOpis').disabled = claudeTrwa;
   $('#claudeWynik').hidden = !claudeMa;
+  { const ik = $('#claudeIkona'); ik.textContent = ''; if (claudeMa && claudeMa.rodzaj === 'czesc' && Array.isArray(claudeMa.czesc.ikona)) ik.append(ikona(claudeMa.czesc.ikona)); }
   if (claudeMa) { $('#claudeNazwa').textContent = _t(claudeMa.nazwa); $('#claudeBierz').querySelector('span').textContent = _t(claudeMa.rodzaj === 'czesc' ? 'Dodaj na półkę' : 'Otwórz model'); }
   const l = $('#claudeWlasne'); l.textContent = '';
   if (wlasne().length) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Części od Claude\'a na półce'); l.append(h); }
@@ -930,16 +945,20 @@ async function claudeWyslij() {
   const opis = $('#claudeOpis').value.trim();
   if (claudeTrwa) return;
   if (opis.length < 3) { zagraj($('#claudeWyslij'), 'nie'); claudeKomunikat([], _t('Najpierw opisz, czego potrzebujesz')); return; }
-  claudeTrwa = true; claudeMa = null; claudeKomunikat([], _t('Pytam Claude\'a…')); claudeRysuj();
-  const zapytaj = (system, messages) => api.claudeAsk(system, messages), postep = nr => claudeKomunikat([], _t(nr === 1 ? 'Pytam Claude\'a…' : 'Poprawka') + (nr > 1 ? ' ' + (nr - 1) + '…' : ''));
+  claudeTrwa = true; claudeMa = null; claudeKomunikat([], ''); claudeRysuj();
+  const moje = ++claudeNr; czekanie(true);
+  const zapytaj = window.klockiTest && window.klockiTest.claudeUdawaj ? window.klockiTest.claudeUdawaj : (system, messages) => api.claudeAsk(system, messages);
+  const postep = nr => { if (moje === claudeNr) { czk.proba = nr; czk.etap = 'claude'; czekanie(); } };
+  const etap = (e, c) => { if (moje === claudeNr) { czk.etap = e; if (c && c.zebatka !== undefined) czk.zeby = true; czekanie(); } };
   let r;
   try {
     r = claudeCo === 'czesc'
-      ? await nowaCzesc(kat, opis, { zapytaj, postep, zajete: Object.keys(kat.czesci), policzBryle: async d => { const w = await bryly.czekaj('C:' + JSON.stringify(d), () => d); return w || { blad: 'bryła nie jest szczelna' }; },
+      ? await nowaCzesc(kat, opis, { zapytaj, postep, etap, zajete: Object.keys(kat.czesci), policzBryle: async d => { const w = await bryly.czekaj('C:' + JSON.stringify(d), () => d); return w || { blad: 'bryła nie jest szczelna' }; },
           przetnij: async (a, b) => { const w = await bryly.czekaj('P:' + Math.random(), () => ({ przeciecie: { a, b } })); return w ? w.objetosc : Infinity; } })
       : await zbudujModel(kat, opis, { zapytaj, postep });
   } catch (e) { r = { blad: 'api' }; errors.push('claude: ' + e.message); }
-  claudeTrwa = false;
+  if (moje !== claudeNr) return;   // przerwane: odpowiedź, która przyszła później, nic nie zmienia
+  claudeTrwa = false; czekanie(false);
   if (r.blad) claudeKomunikat([_t(CLAUDE_BLEDY[r.blad] || CLAUDE_BLEDY.api)]);
   else if (r.bledy.length) claudeKomunikat([_t('Po trzech próbach wciąż coś się nie zgadza. Spróbuj opisać to prościej albo inaczej.'), ...r.bledy.slice(0, 3)]);
   else {
@@ -974,6 +993,7 @@ $('#claudeModal .scrim').onclick = () => toggleClaude(false);
 $('#claudeWyslij').onclick = claudeWyslij;
 $('#claudeBierz').onclick = claudeBierz;
 $('#claudeOdrzuc').onclick = () => { claudeMa = null; claudeKomunikat([], ''); claudeRysuj(); };
+$('#claudePrzerwij').onclick = () => { if (!claudeTrwa) return; claudeNr++; claudeTrwa = false; czekanie(false); claudeKomunikat([], _t('Przerwane')); claudeRysuj(); };
 // klucz wpisuje użytkownik; z okna idzie prosto do procesu głównego i nie jest nigdzie pokazywany ani zapamiętywany w oknie
 $('#kluczOk').onclick = async () => {
   const k = $('#kluczIn').value.trim(), w = await api.claudeKeySet(k); $('#kluczIn').value = '';
