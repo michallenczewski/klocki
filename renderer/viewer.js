@@ -453,3 +453,22 @@ function otwory(zaczepy) {
 }
 const krz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+
+// Miniatura jednej części (np. zamówionej u Claude'a): osobna mała scena na podanym płótnie, część obraca się powoli
+// (bez ruchu, gdy system prosi o ograniczenie animacji). siatka = { v, t } z wątku brył. Oddaje funkcję, która ją wyłącza.
+export function miniatura(canvas, siatka, motyw = 'dark') {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const w = canvas.clientWidth || 220, h = canvas.clientHeight || 160; r.setSize(w, h, false);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, w / h, 1, 5000); cam.up.set(0, 0, 1);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x9a9aa2, 1.9)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.45, -0.6, 0.85); sc.add(sun);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(siatka.v, 3)); g.setIndex(new THREE.BufferAttribute(siatka.t, 1)); g.computeVertexNormals();
+  const C = COL[motyw] || COL.dark, mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: C.korpus, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: C.krawedz, transparent: true, opacity: 0.5 })));
+  g.computeBoundingSphere(); const s = g.boundingSphere; mesh.position.set(-s.center.x, -s.center.y, -s.center.z);
+  const obrot = new THREE.Group(); obrot.add(mesh); sc.add(obrot);
+  const d = s.radius / Math.sin(15 * Math.PI / 180) * 1.05; cam.position.set(-d * 0.55, -d * 0.65, d * 0.52); cam.lookAt(0, 0, 0);
+  const stoj = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0, t0 = performance.now(); const klatka = t => { obrot.rotation.z = stoj ? 0.5 : (t - t0) / 4000; r.render(sc, cam); if (!stoj) raf = requestAnimationFrame(klatka); };
+  raf = requestAnimationFrame(klatka);
+  return () => { cancelAnimationFrame(raf); g.dispose(); r.dispose(); };
+}

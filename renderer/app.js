@@ -1,8 +1,8 @@
 // Klocki — okno: półka, „część w ręce”, zaznaczenie i parametry, pliki, cofanie, motyw, język, ustawienia, skróty,
 // aktualizacje i polecenia testowe (window.klockiTest).
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
-import { Viewer } from './viewer.js';
-import { wczytajKatalog, sprawdzPrzepis, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku, wartosc as wartoscCzesci } from './katalog.js';
+import { Viewer, miniatura } from './viewer.js';
+import { wczytajKatalog, sprawdzPrzepis, domyslne, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku, wartosc as wartoscCzesci } from './katalog.js';
 import { nowaCzesc, zbudujModel, PROBY } from './claude.js';
 import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
@@ -87,10 +87,7 @@ function polka() {
     b.onclick = () => { if (k.czesci.length === 1) { otworzSzuflade(null); wezDoReki(k.czesci[0], b); } else otworzSzuflade(szuflada === k.id ? null : k.id); };
     n.append(b);
   }
-  // na końcu półki: zamawianie nowych części i modeli słowami
-  const k = document.createElement('div'), b = document.createElement('button'); k.className = 'pkre';
-  b.className = 'pk'; b.id = 'claudeBtn'; b.dataset.tip = 'Zamów u Claude\'a'; b.setAttribute('aria-label', _t('Zamów u Claude\'a'));
-  b.append(ikona([['path', { d: 'M14 4v20M4 14h20M7 7l14 14M21 7L7 21' }]])); b.onclick = () => { otworzSzuflade(null); toggleClaude(true); }; n.append(k, b);
+  // zamawianie nowych części u Claude'a ma osobną kartę pod półką (#claudeKarta) — to nie jest część z półki
   if (szuflada) otworzSzuflade(szuflada);
 }
 function otworzSzuflade(id) {
@@ -928,6 +925,7 @@ async function claudeRysuj() {
   $('#claudeWyslij').disabled = claudeTrwa; $('#claudeOpis').disabled = claudeTrwa;
   $('#claudeWynik').hidden = !claudeMa;
   { const ik = $('#claudeIkona'); ik.textContent = ''; if (claudeMa && claudeMa.rodzaj === 'czesc' && Array.isArray(claudeMa.czesc.ikona)) ik.append(ikona(claudeMa.czesc.ikona)); }
+  pokazMiniature(claudeMa && claudeMa.rodzaj === 'czesc' ? claudeMa.czesc : null);
   if (claudeMa) { $('#claudeNazwa').textContent = _t(claudeMa.nazwa); $('#claudeBierz').querySelector('span').textContent = _t(claudeMa.rodzaj === 'czesc' ? 'Dodaj na półkę' : 'Otwórz model'); }
   const l = $('#claudeWlasne'); l.textContent = '';
   if (wlasne().length) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Części od Claude\'a na półce'); l.append(h); }
@@ -967,6 +965,17 @@ async function claudeWyslij() {
   }
   claudeRysuj();
 }
+// Miniatura gotowej części: prawdziwa bryła (z wątku) obracana powoli nad nazwą; gdy jej nie ma — sama ikona
+let miniStop = null, miniDla = null;
+async function pokazMiniature(c) {
+  const cv = $('#claudeMini'); if (miniDla === c) return; miniDla = c;
+  if (miniStop) { miniStop(); miniStop = null; }
+  cv.hidden = true; if (!c) return;
+  const par = domyslne(c), prym = brylaCzesci({ ...kat, czesci: { ...kat.czesci, [c.id]: c } }, c, par), zacz = zaczepyCzesci({ ...kat, czesci: { ...kat.czesci, [c.id]: c } }, c, par);
+  const w = await bryly.czekaj('M:' + c.id + JSON.stringify(par), () => ({ prymitywy: prym, zaczepy: zacz, gora: goraDruku(c) }));
+  if (miniDla !== c || !w || !w.calosc) return;
+  cv.hidden = false; $('#claudeIkona').textContent = ''; miniStop = miniatura(cv, w.calosc, root.dataset.theme === 'light' ? 'light' : 'dark');
+}
 async function claudeBierz() {
   const m = claudeMa; if (!m) return;
   if (m.rodzaj === 'czesc') {
@@ -991,6 +1000,7 @@ $('#claudeCo').onclick = e => { const b = e.target.closest('button'); if (b && !
 $('#claudeClose').onclick = () => toggleClaude(false);
 $('#claudeModal .scrim').onclick = () => toggleClaude(false);
 $('#claudeWyslij').onclick = claudeWyslij;
+$('#claudeBtn').onclick = () => { otworzSzuflade(null); toggleClaude(true); };
 $('#claudeBierz').onclick = claudeBierz;
 $('#claudeOdrzuc').onclick = () => { claudeMa = null; claudeKomunikat([], ''); claudeRysuj(); };
 $('#claudePrzerwij').onclick = () => { if (!claudeTrwa) return; claudeNr++; claudeTrwa = false; czekanie(false); claudeKomunikat([], _t('Przerwane')); claudeRysuj(); };

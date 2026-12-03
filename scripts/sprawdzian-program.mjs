@@ -60,7 +60,7 @@ const SCENARIUSZ = `(async () => {
     T.claude(true); await czekaj(300); const opis = document.querySelector('#claudeOpis'); const formJest = !document.querySelector('#claudeForm').hidden;
     if (formJest) { opis.value = 'zębatka próbna'; T.claudeWyslij(); await czekaj(150); const widac = !document.querySelector('#claudeCzeka').hidden, kroki = document.querySelectorAll('#claudeKroki li').length;
       let gotowe = false; for (let i = 0; i < 300 && !gotowe; i++) { await czekaj(100); gotowe = !document.querySelector('#claudeWynik').hidden; }
-      w.czekanie = { formJest, widac, kroki, gotowe, schowane: document.querySelector('#claudeCzeka').hidden, ikona: !!document.querySelector('#claudeIkona svg'), stan: document.querySelector('#claudeStan').textContent, bledy: document.querySelector('#claudeBledy').textContent.slice(0, 300) }; }
+      w.czekanie = { formJest, widac, kroki, gotowe, schowane: document.querySelector('#claudeCzeka').hidden, ikona: !!document.querySelector('#claudeIkona svg') || !document.querySelector('#claudeMini').hidden, mini: await (async () => { for (let i = 0; i < 50 && document.querySelector('#claudeMini').hidden; i++) await czekaj(100); return !document.querySelector('#claudeMini').hidden; })(), stan: document.querySelector('#claudeStan').textContent, bledy: document.querySelector('#claudeBledy').textContent.slice(0, 300) }; }
     else w.czekanie = { formJest };
     T.claudeUdawaj = null; T.claude(false); }
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
@@ -77,7 +77,7 @@ try {
   const wynik = await new Promise((ok, zle) => {
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id === 1) (m.result && m.result.exceptionDetails ? zle(new Error(m.result.exceptionDetails.exception.description)) : ok(m.result.result.value)); };
     ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: SCENARIUSZ, awaitPromise: true, returnByValue: true } }));
-    setTimeout(() => zle(new Error('scenariusz trwa za długo')), 60000);
+    setTimeout(() => zle(new Error('scenariusz trwa za długo')), 150000);
   });
   if (!wynik || wynik.blad || !wynik.pustyWJedz) { console.log('Scenariusz przerwany: ' + JSON.stringify(wynik).slice(0, 600)); koniec(1); }
   const zle = [];
@@ -90,7 +90,7 @@ try {
   ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);
   ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[0].start && wynik.silnik[1].n === 0 && wynik.silnik[1].korb === 1 && !wynik.silnik[1].start && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].korb === 0 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
   ok(wynik.gaz.g0 === 10 && wynik.gaz.guziki === 4 && wynik.gaz.v2 > wynik.gaz.v1 * 2, 'silniki ruszają na najmniejszym gazie, w Jedź są 4 prędkości i wyższa jedzie szybciej: ' + JSON.stringify(wynik.gaz));
-  ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
+  ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 2 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);

@@ -84,6 +84,11 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   const mc = new Model(kat), A = mc.dodaj('belka', null, { dl: 15 }), n = mc.dodaj('belka', mc.miejsca('belka', null, { dl: 9 }).find(x => x.el === A && x.z.id === 'otw:7' && x.strona === 1), { dl: 9 });
   const k0 = n.zaczep; mc.ustawParametr(n, 'dl', 5); ok(n.zaczep === k0 && k0 === 'otw:0', 'belka przypięta końcem zostaje przypięta końcem po skróceniu: ' + k0 + ' → ' + n.zaczep); }
 
+/* --- zgłoszenie 3.12.2026: model od Claude'a miał zablokowane koła — próba modelu (claude.js probaModelu) --- */
+{ const { probaModelu } = await import('../renderer/claude.js');
+  const zle = []; for (const g of kat.modele) { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + g.id + '.klocki'), 'utf8'))); if (probaModelu(mm).length) zle.push(g.id); }
+  ok(!zle.length, 'gotowe maszyny przechodzą próbę modelu od Claude\'a: ' + zle.join(', ')); }
+
 /* --- składanie --- */
 const m = new Model(kat);
 const k1 = m.dodaj('kadlub');

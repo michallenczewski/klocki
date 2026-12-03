@@ -23,6 +23,7 @@
   <span id="stan" class="mono"></span>
 </header>
 <div id="maszynyKarta" class="karta"><button id="nowyBtn" class="pk" aria-label="Maszyny"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="5" width="7.5" height="7.5" rx="2"/><rect x="5" y="15.5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="15.5" width="7.5" height="7.5" rx="2"/></svg><span data-t="Maszyny"></span></button></div>
+<div id="claudeKarta" class="karta"><button id="claudeBtn" class="pk" aria-label="Zamów u Claude'a"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5l2.4 6.6 6.6 2.4-6.6 2.4L14 21.5l-2.4-6.6L5 12.5l6.6-2.4z"/><path d="M22 18.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><span data-t="Zamów część"></span></button></div>
 <nav id="polka" class="karta" aria-label="Półka" data-tip="Półka"></nav>
 <div id="szuflada" class="karta" role="group" aria-hidden="true"></div>
 <div id="reka" role="status" hidden><span id="rekaNazwa"></span><span class="mono" id="rekaRada"></span></div>
@@ -96,7 +97,7 @@
         <div class="cwiersz"><span id="claudeCzas" class="mono"></span><button class="tb maly" id="claudePrzerwij"><span data-t="Przerwij"></span></button></div>
       </div>
       <div id="claudeBledy"></div>
-      <div id="claudeWynik" hidden><span id="claudeIkona"></span><b id="claudeNazwa"></b><div class="pacts poziomo"><button class="act" id="claudeOdrzuc"><span data-t="Odrzuć"></span></button><button class="act mocny" id="claudeBierz"><span></span></button></div></div>
+      <div id="claudeWynik" hidden><canvas id="claudeMini" width="260" height="170" aria-hidden="true"></canvas><span id="claudeIkona"></span><b id="claudeNazwa"></b><div class="pacts poziomo"><button class="act" id="claudeOdrzuc"><span data-t="Odrzuć"></span></button><button class="act mocny" id="claudeBierz"><span></span></button></div></div>
       <div id="claudeWlasne"></div>
       <button class="tb maly" id="kluczUsun"><span data-t="Usuń klucz API z tego komputera"></span></button>
     </div>

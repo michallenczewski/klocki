@@ -4,6 +4,8 @@
 import { sprawdzPrzepis, domyslne, bryla, zaczepy, goraDruku } from './katalog.js';
 import { probaCzesci } from './proba-czesci.js';
 import { wykonaj } from './budowa.js';
+import { Mechanika } from './mechanika.js';
+import { sprawna, silnikBezRoboty } from './losuj.js';
 
 export const PROBY = 3;
 const blok = (t, o) => '```json\n' + JSON.stringify(o, null, 1) + '\n```';
@@ -139,9 +141,30 @@ export function nowaCzesc(kat, opis, { zapytaj, policzBryle, przetnij, zajete = 
 }
 
 // Model z opisu, ułożony z części na półce
+// Model od Claude'a musi działać jak nasze maszyny (zgłoszenie 3.12.2026: wózek z zablokowanymi kołami): nic w nic
+// nie wchodzi, mechanizm się nie zacina, koła się kręcą, a silnik coś napędza. Błędy wracają do Claude'a.
+export function probaModelu(m) {
+  const bledy = [], nazwa = e => m.czesc(e).nazwa + ' #' + e.id;
+  const sc = m.scisle; m.scisle = true; m.zmiana();
+  for (const [id, t] of m.uwagi()) if (bledy.length < 6) bledy.push('Część „' + nazwa(m.el(id)) + '”: ' + t[0]);
+  for (const [id, u] of m.uklad()) for (const t of u.ostrzezenia) if (bledy.length < 8) bledy.push('Część „' + nazwa(m.el(id)) + '”: ' + t);
+  m.scisle = sc; m.zmiana();
+  const mech = new Mechanika(m); mech.przelicz();
+  if (mech.konflikty.length) bledy.push('Mechanizm się nie składa: ' + [...new Set(mech.konflikty.map(k => k.rodzaj))].join(', ') + ' (zębatki za blisko albo za daleko, pętla z belek się nie domyka).');
+  const kola = [...mech.wirniki.values()].filter(w => w.czlonkowie.some(id => m.parami(m.el(id).typ)));
+  for (const w of kola) if (mech.zablokowana(w)) { bledy.push('Koła na osi #' + w.id + ' nie mogą się kręcić — coś je blokuje (oś na sztywno w dwóch częściach, zębatki w zamkniętym kole). Koła mają kręcić się swobodnie albo z napędu.'); break; }
+  const ruchome = m.elementy.some(e => m.parami(e.typ)) && !kola.length;
+  if (ruchome) bledy.push('Koła stoją na sztywno — oś kół musi siedzieć w okrągłym otworze, żeby się kręciła.');
+  if (silnikBezRoboty(m, mech)) bledy.push('Silnik niczego nie napędza: przypnij go czołem do belki albo ramy, a jego oś połącz zębatkami z kołami albo mechanizmem.');
+  // napęd (silnik, korba, pokrętło) ma kręcić mechanizmem przez cały obrót bez zacięcia
+  const naped = m.elementy.some(e => m.czesc(e).silnik || e.typ === 'korba' || e.typ === 'pokretlo');
+  if (!bledy.length && naped && !sprawna(m)) bledy.push('Mechanizm zacina się albo w ruchu części wchodzą w siebie — sprawdź zębatki i długości dźwigni.');
+  return bledy;
+}
 export function zbudujModel(kat, opis, { zapytaj, postep }) {
   return rozmowa(systemModelu(kat), 'Zbuduj: ' + opis, zapytaj, async dane => {
     const w = wykonaj(kat, dane);
-    return { bledy: w.bledy, wynik: w.bledy.length ? null : { model: w.model.doPliku(), nazwa: w.nazwa, uwagi: w.uwagi } };
+    const bledy = w.bledy.length ? w.bledy : probaModelu(w.model);
+    return { bledy, wynik: bledy.length ? null : { model: w.model.doPliku(), nazwa: w.nazwa, uwagi: w.uwagi } };
   }, postep);
 }
