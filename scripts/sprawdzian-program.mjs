@@ -34,6 +34,15 @@ const SCENARIUSZ = `(async () => {
   w.pustyWJedz = { kamera: cala(), galeria: !document.querySelector('#pusto').hidden };
   T.wczytaj(lazik); T.tryb('jedz'); await czekaj(300); w.poPustym = { kamera: cala(), jedzie: !!(T.jazda() && Number.isFinite(T.jazda().x)) };
   await T.nowy(); T.tryb('jedz'); await czekaj(200); w.jedzBezMaszyny = { kamera: cala(), galeria: !document.querySelector('#pusto').hidden };
+  // zgłoszone 3.12.2026: górny pasek zasłaniał wybór toru — każdy guzik toru musi dać się kliknąć
+  T.wczytaj(lazik); T.tryb('jedz'); await czekaj(300);
+  w.tory = [...document.querySelectorAll('#jTor button')].map(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); });
+  document.querySelectorAll('#jTor button')[1].click(); await czekaj(200); w.torPoKliknieciu = T.jazda().tor;
+  // przełącznik „Silnik”: w wózku zdejmuje silnik i zakłada go z powrotem
+  T.tryb('buduj'); T.wczytaj(await (await fetch('katalog/modele/wozek.klocki')).text()); await czekaj(200);
+  const ileS = () => T.model.elementy.filter(e => e.typ === 'silnik').length, guzik = () => { const b = document.querySelector('#silBtn'); return { widac: !b.hidden, wl: b.classList.contains('on') }; };
+  w.silnik = [{ n: ileS(), ...guzik() }]; document.querySelector('#silBtn').click(); await czekaj(200); w.silnik.push({ n: ileS(), ...guzik() });
+  document.querySelector('#silBtn').click(); await czekaj(400); w.silnik.push({ n: ileS(), ...guzik(), napedy: T.silniki().length });
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
 })()`;
@@ -55,6 +64,8 @@ try {
   ok(wynik.pustyWJedz.kamera && wynik.pustyWJedz.galeria, '„Nowy model” w Jedź wraca do galerii i nie psuje widoku: ' + JSON.stringify(wynik.pustyWJedz));
   ok(wynik.poPustym.kamera && wynik.poPustym.jedzie, 'po „Nowym modelu” następna maszyna jedzie i ją widać: ' + JSON.stringify(wynik.poPustym));
   ok(wynik.jedzBezMaszyny.kamera && wynik.jedzBezMaszyny.galeria, '„Jedź” bez maszyny zostaje przy galerii: ' + JSON.stringify(wynik.jedzBezMaszyny));
+  ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);
+  ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[1].n === 0 && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);
   ok(wynik.obrot === -30 && wynik.mech.zazebienia === 1, 'mechanizm: ćwierć obrotu korby = −30° drugiej osi (' + wynik.obrot + ')');

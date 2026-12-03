@@ -403,15 +403,68 @@ export class Model {
   silnikTrzyma(e) { const r = e.rodzic != null && this.el(e.rodzic); return !r || r.typ !== 'os' || this.spiecia.some(s => s.a === e.id || s.b === e.id); }
   // Silnik przypięty do belki albo ramy staje do niej czołem: wyjście trafia w sąsiedni otwór (oś przejdzie przez belkę),
   // a dwa otwory czoła biorą kołki. Gdy tak się nie da (za mało otworów), zostaje przypięty bokiem.
-  silnikCzolem(e) {
+  // cel = { p, n }: wyjście ma trafić dokładnie w tę oś (otwór, w którym siedzi oś napędowa).
+  silnikCzolem(e, cel) {
     const r = e.rodzic != null && this.el(e.rodzic); if (!r || r.typ === 'os' || !e.strona) return false;
-    const z0 = e.zaczep, o0 = e.obrot || 0, otw = this.zaczepy(r).filter(z => z.typ === 'okragly' && z.przelotowy && z.rola === 'gniazdo').map(z => this.wSwiecie(r, z));
+    const z0 = e.zaczep, o0 = e.obrot || 0, otw = cel ? [cel] : this.zaczepy(r).filter(z => z.typ === 'okragly' && z.przelotowy && z.rola === 'gniazdo').map(z => this.wSwiecie(r, z));
     for (const zid of this.zaczepy(e).filter(z => z.grupa === 'czolo').map(z => z.id)) for (let o = 0; o < 4; o++) {
       e.zaczep = zid; e.obrot = o; this.zmiana(); this.kolki(e);
       const w = this.wSwiecie(e, this.zaczep(e, 'wyjscie')).p;
       if (this.elementy.filter(x => x.nalezy === e.id).length === 2 && otw.some(({ p, n }) => { const d = [w[0] - p[0], w[1] - p[1], w[2] - p[2]], t = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; return Math.hypot(d[0] - t * n[0], d[1] - t * n[1], d[2] - t * n[2]) < 1; })) return true;
     }
     e.zaczep = z0; e.obrot = o0; this.zmiana(); this.kolki(e); return false;
+  }
+  // Oś, którą kręci silnik: włożona w jego wyjście albo przechodząca przez nie (oś siedzi w ramie, a silnik jest
+  // przypięty do ramy tak, że jego wyjście leży na tej osi).
+  osSilnika(e) {
+    const wl = this.dzieci(e.id).find(d => d.typ === 'os' && d.zaczepRodzica === 'wyjscie'); if (wl) return wl;
+    if (e.rodzic == null || this.el(e.rodzic).typ === 'os') return this.el(e.rodzic) || null;
+    const zw = this.zaczep(e, 'wyjscie'); if (!zw) return null; const w = this.wSwiecie(e, zw).p, u = this.uklad();
+    for (const os of this.elementy) {
+      if (os.typ !== 'os') continue; const m = u.get(os.id).m, a = [m[4], m[5], m[6]], d = [w[0] - m[12], w[1] - m[13], w[2] - m[14]], t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
+      if (Math.abs(t) <= this.parametry(os).dlugosc * M / 2 + 1 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 1) return os;
+    }
+    return null;
+  }
+  // Silnik, który da się zdjąć jednym ruchem: przypięty do części (nie do osi), nic na nim nie siedzi, a oś, którą
+  // kręci, trzyma się ramy sama.
+  silnikZdejmowalny(e) { return !!this.czesc(e).silnik && e.rodzic != null && this.el(e.rodzic).typ !== 'os' && this.dzieci(e.id).every(d => d.nalezy === e.id) && !this.spiecia.some(s => s.a === e.id || s.b === e.id) && !!this.osSilnika(e); }
+  // osie, na które można próbować założyć silnik: siedzą w przelotowym otworze części (nie w silniku ani na innej osi)
+  osieNaSilnik() { return this.elementy.filter(o => { if (o.typ !== 'os' || o.rodzic == null) return false; const r = this.el(o.rodzic), z = r.typ !== 'os' && !this.czesc(r).silnik && this.zaczep(r, o.zaczepRodzica); return !!z && z.typ === 'okragly' && !!z.przelotowy; }); }
+  // Zakłada silnik na oś siedzącą w otworze belki albo ramy: przypina go czołem do tej części (po jednej albo drugiej
+  // stronie), wyjściem na oś. Oś jest w razie potrzeby wydłużana albo skracana od strony silnika tak, żeby kończyła się
+  // w jego wyjściu; części na osi zostają tam, gdzie były. Oddaje silnik albo null (wtedy model jest nietknięty).
+  silnikNaOs(os, par) {
+    const r = os && os.typ === 'os' && os.rodzic != null && this.el(os.rodzic); if (!r || r.typ === 'os' || this.czesc(r).silnik) return null;
+    const zr = this.zaczep(r, os.zaczepRodzica); if (!zr || zr.typ !== 'okragly' || !zr.przelotowy) return null;
+    if (this.elementy.some(e => this.czesc(e).silnik && this.osSilnika(e) === os)) return null;
+    const cel = this.wSwiecie(r, zr), stan = () => JSON.stringify(this.doPliku()), przed = stan(), uw0 = this.uwagi().size;
+    const cofnij = () => { this.zPliku(JSON.parse(przed)); return null; };
+    const odl = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const kandydaci = this.miejsca('silnik').filter(x => x.el === r && x.strona && Math.abs(odl(this.wSwiecie(r, x.z).p, cel.p) - M) < 1);
+    for (const mj of kandydaci) {
+      const id = os.id, e = this.dodaj('silnik', { el: this.el(r.id), z: mj.z, strona: mj.strona }, par);
+      if (!this.silnikCzolem(e, cel)) { os = (cofnij(), this.el(id)); continue; }
+      // koniec osi po stronie silnika ma wypaść w wyjściu (od pół modułu przed jego środkiem do pół modułu za nim)
+      const o = this.el(id), mo = this.uklad().get(o.id).m, a = [mo[4], mo[5], mo[6]], w = this.wSwiecie(e, this.zaczep(e, 'wyjscie')).p;
+      const t = (w[0] - mo[12]) * a[0] + (w[1] - mo[13]) * a[1] + (w[2] - mo[14]) * a[2], zn = Math.sign(t) || 1, dl = this.parametry(o).dlugosc;
+      // koniec osi (w połówkach modułu od jej środka; teraz dl) ma wypaść w wyjściu: od jego środka do pół modułu za nim. Oś zmienia długość o całe moduły, tylko od strony silnika (d połówek, parzyste).
+      const lo = Math.abs(t) / (M / 2) - dl, hi = Math.abs(t) / (M / 2) + 1 - dl, moze = [0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10].filter(d => d >= lo - 0.01 && d <= hi + 0.01 && DL_OSI.includes(dl + d / 2));
+      let dobrze = false;
+      if (moze.length) {
+        const d = moze[0], dzieci = this.dzieci(o.id).filter(c => c.id !== e.id).map(c => [c, /^poz:(-?\d+)$/.exec(c.zaczepRodzica || '')]);
+        if (!d) dobrze = true;
+        // środek osi przesuwa się o d/2 połówek w stronę silnika (zn w układzie osi); części i otwór zostają w miejscu
+        else if (!this.spiecia.some(sp => sp.a === o.id || sp.b === o.id) && dzieci.every(([, k]) => k && Math.abs(+k[1] - zn * d / 2) <= dl + d / 2)) {
+          o.parametry = { ...o.parametry, dlugosc: dl + d / 2, wysun: this.wysun(o) - zn * d / 2 };
+          for (const [c, k] of dzieci) c.zaczepRodzica = 'poz:' + (+k[1] - zn * d / 2);
+          this.zmiana(); dobrze = true;
+        }
+      }
+      if (dobrze && this.osSilnika(e) === o && this.uwagi().size <= uw0 && !this.uklad().get(e.id).ostrzezenia.length) return e;
+      os = (cofnij(), this.el(id));
+    }
+    return null;
   }
   poprawione(c, par) { const o = {}; for (const p of c.parametry) o[p.id] = K.popraw(p, par && Object.hasOwn(par, p.id) ? par[p.id] : p.domyslnie); return o; }
   // Kołki elementu od nowa: w otwory rodzica, w które trafiają otwory elementu — pierwszy (mocowanie) i najdalszy od niego.

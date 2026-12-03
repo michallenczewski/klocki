@@ -241,20 +241,20 @@ export const MODELE = {
     // Napęd: silnik przypięty czołem do górnej belki ramy (dwa kołki), po stronie przeciwnej niż zębatki. Oś z jego wyjścia
     // przechodzi przez ramę i niesie zębatkę 40, która kręci środkową 24 — a ta obie osie kół. Korpus trzyma rama.
     const zs = m.elementy.find(e => e.typ === 'zebatka' && e.rodzic === sro.id), yZ = m.uklad().get(zs.id).m[13], yR = m.uklad().get(r.id).m[13];
-    const sil = silnikNa(r, 'bok:5:1', 'bok:4:1', yZ > yR ? -1 : 1, { rozmiar: 'sredni', moc: 30 });
-    const on = na('os', sil, 'wyjscie', { dlugosc: 6 }); naOsi('zebatka', on, kNaOsi(on, yZ), { zeby: 40 });
+    const on = na('os', r, 'bok:5:1', { dlugosc: 3 }); naOsi('zebatka', on, kNaOsi(on, yZ), { zeby: 40 });
+    if (!m.silnikNaOs(on, { rozmiar: 'sredni', moc: 30 })) throw new Error('silnik nie mieści się na ramie wózka');
   }],
   wieza: ['Wieża przełożeń 1:625', ({ m, na, naOsi, sciana, wybor }) => {
     const stopnie = wybor([2, 3, 3, 4, 4], 4), dlB = { 2: 9, 3: 11, 4: 15 }[stopnie];   // losowana wieża ma 2–4 stopnie (1:25, 1:125, 1:625)
-    const s = na('silnik', null, null, { rozmiar: 'sredni' });
-    const o1 = na('os', s, 'wyjscie', { dlugosc: 8 });
-    // dwie belki-ściany na osi silnika, stojące pionowo; między nimi i po bokach cztery stopnie 8 → 40
-    const A = sciana('belka', o1, -2, 'otw:1', { dl: dlB }, 90), B = sciana('belka', o1, 4, 'otw:1', { dl: dlB }, 90);
+    // dwie belki-ściany; między nimi i po bokach stopnie 8 → 40. Pierwszą oś kręci silnik przypięty do ściany A.
+    const A = na('belka', null, null, { dl: dlB }), o1 = na('os', A, 'otw:1', { dlugosc: 8 });
+    const B = sciana('belka', o1, 6, 'otw:1', { dl: dlB });
     const otw = [4, 7, 10, 13].slice(0, stopnie), osie = [o1, ...otw.map((i, nr) => na('os', A, 'otw:' + i, { dlugosc: nr === stopnie - 1 ? 10 : 8 }))];
-    const k = (os, p) => (os === o1 ? p - 2 : p);   // miejsca liczone od ściany A
+    const k = (os, p) => p;   // miejsca liczone od ściany A (ściana B stoi na 6)
     const plaszczyzny = [2, -2, 4, 2].slice(0, stopnie);
     plaszczyzny.forEach((p, i) => { naOsi('zebatka', osie[i], k(osie[i], p), { zeby: 8 }); naOsi('zebatka', osie[i + 1], k(osie[i + 1], p), { zeby: 40 }); });
     naOsi('belka-z-osia', osie[stopnie], 8, { dl: 3 });   // wskazówka: jeden obrót na 625 obrotów silnika
+    if (!m.silnikNaOs(o1, { rozmiar: 'sredni' })) throw new Error('silnik nie mieści się przy wieży');
   }],
   czworonog: ['Czworonóg', ({ m, na, naOsi, spnij, sciana, strona, silnikNa, kNaOsi }) => {
     const A = na('belka', null, null, { dl: 15 });
@@ -264,10 +264,8 @@ export const MODELE = {
     const otwory = [1, 4, 7, 10, 13], W = -2;   // W: która współrzędna osi siedzi w otworze ściany A (środek osi jest w +2)
     // Napęd: silnik przypięty czołem do ściany A (dwa kołki w otworach obok środkowej osi); środkowa oś wychodzi
     // prosto z wyjścia silnika, przechodzi przez obie ściany i niesie środkową zębatkę.
-    const sil = silnikNa(A, 'otw:7', 'otw:6', -1, { rozmiar: 'sredni', moc: 30 });
-    const osie = otwory.map((i, nr) => (nr === 2 ? na('os', sil, 'wyjscie', { dlugosc: 4 }) : na('os', A, 'otw:' + i, nr === 0 || nr === 4 ? { dlugosc: 5, wysun: W } : { dlugosc: 3, wysun: W })));
-    const yA = m.wSwiecie(A, m.zaczep(A, 'otw:7')).p[1];
-    const poz = (os, swiat) => (os.rodzic === sil.id ? kNaOsi(os, yA + swiat * 10) : swiat + m.wysun(os));   // miejsce na osi liczone od ściany A
+    const osie = otwory.map((i, nr) => na('os', A, 'otw:' + i, nr === 0 || nr === 4 ? { dlugosc: 5, wysun: W } : { dlugosc: 3, wysun: W }));
+    const poz = (os, swiat) => swiat + m.wysun(os);   // miejsce na osi liczone od ściany A
     const B = sciana('belka', osie[0], poz(osie[0], 4), 'otw:1', { dl: 15 });
     osie.forEach(o => naOsi('zebatka', o, poz(o, 2), { zeby: 24 }));
     const kierunek = kr => { const a = m.wSwiecie(kr, m.zaczep(kr, 'piasta')).p, b = m.wSwiecie(kr, m.zaczep(kr, 'otw:1'), 1).p; return Math.atan2(b[2] - a[2], b[0] - a[0]); };
@@ -291,6 +289,8 @@ export const MODELE = {
         if (!stoi) throw new Error('noga nie chce stanąć stopą w dół');
       }
     });
+    // napęd: silnik przypięty czołem do ściany A (dwa kołki obok środkowej osi), wyjściem na środkową oś
+    if (!m.silnikNaOs(osie[2], { rozmiar: 'sredni', moc: 30 })) throw new Error('silnik nie mieści się przy czworonogu');
   }],
   pelzak: ['Pełzak', ({ m, na, naOsi, wybor }) => {
     const lapy = wybor(['r4_4', 'r4_4', 'r6_4'], 'r4_4');

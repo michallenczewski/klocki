@@ -585,18 +585,18 @@ for (const g of kat.modele) {
   const m9 = new Model(kat), h9 = m9.dodaj('kadlub'), b9 = m9.dodaj('belka', m9.miejsca('belka').find(x => x.z.id === 'bok:2' && x.strona === 1), { dl: 5 }), x0 = punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0];
   ok(m9.wlasneOtwory(b9).length === 5 && m9.zmienOtwor(b9, 1) && b9.zaczep === 'otw:1' && Math.abs(Math.abs(punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0] - x0) - 20) < 1e-6, 'przypięcie następnym otworem przesuwa belkę o moduł'); }
 
-const kr0 = (mm, mech) => [...mech.wirniki.values()].find(w => mm.el(w.el.rodzic) && mm.czesc(mm.el(w.el.rodzic)).silnik);
+const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik), os = sil && mm.osSilnika(sil); return os && mech.wirniki.get(os.id); };   // oś, którą kręci silnik
 /* --- maszyny z klocków Technic --- */
 { const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
   const mw = wczytaj('wieza'), mech = new Mechanika(mw); mech.przelicz();
-  const os1 = mw.elementy.find(e => e.typ === 'os' && mw.el(e.rodzic).typ === 'silnik'), wsk = mw.elementy.find(e => e.typ === 'belka-z-osia'), w1 = mech.wirnik(os1.id), w5 = mech.wirnik(wsk.id);
+  const os1 = mw.osSilnika(mw.elementy.find(e => e.typ === 'silnik')), wsk = mw.elementy.find(e => e.typ === 'belka-z-osia'), w1 = mech.wirnik(os1.id), w5 = mech.wirnik(wsk.id);
   ok(mech.zazebienia.length === 4 && !mech.konflikty.length && w1.grupa === w5.grupa && Math.abs(Math.abs(w1.k / w5.k) - 625) < 1e-6, 'wieża: cztery stopnie 8 → 40 dają 1:625 (' + Math.abs(w1.k / w5.k) + ')');
   ok(mech.wirniki.size === 5 && mw.elementy.filter(e => e.typ === 'belka').every(b => !mech.wirnik(b.id)), 'wieża: kręci się pięć osi, obie ściany stoją');
   const k0 = mw.el(wsk.rodzic).kat; mech.krec(w1, 625); ok(Math.abs(Math.abs(zawin360(mw.el(wsk.rodzic).kat - k0)) - 1) < 1e-6, 'wieża: 625° silnika to 1° wskazówki');
   const mc = wczytaj('czworonog'), mechc = new Mechanika(mc); mechc.przelicz();
   ok(mechc.petle.length === 4 && mechc.zazebienia.length === 4 && !mechc.konflikty.length, 'czworonóg: cztery nogi (pętle) i rząd pięciu zębatek');
   ok(mc.elementy.some(e => e.typ === 'silnik') && !mc.elementy.some(e => e.typ === 'korba') && !!kr0(mc, mechc) && mc.elementy.filter(e => e.nalezy === mc.elementy.find(x => x.typ === 'silnik').id).length === 2, 'czworonóg: napędza go silnik przypięty czołem do ściany dwoma kołkami, bez korby');
-  const stopy = mc.elementy.filter(e => e.typ === 'belka' && mc.parametry(e).dl === 9), kr = [...mechc.wirniki.values()].find(w => mc.el(w.el.rodzic) && mc.czesc(mc.el(w.el.rodzic)).silnik), zak = stopy.map(() => [1e9, -1e9]);
+  const stopy = mc.elementy.filter(e => e.typ === 'belka' && mc.parametry(e).dl === 9), kr = kr0(mc, mechc), zak = stopy.map(() => [1e9, -1e9]);
   for (let i = 0; i < 72; i++) { mechc.krec(kr, 5); stopy.forEach((n, j) => { const x = mc.wSwiecie(n, mc.zaczep(n, 'otw:8'), 1).p[0]; zak[j][0] = Math.min(zak[j][0], x); zak[j][1] = Math.max(zak[j][1], x); }); }
   ok(stopy.every(n => mc.wSwiecie(n, mc.zaczep(n, 'otw:8'), 1).p[2] < mc.wSwiecie(n, mc.zaczep(n, 'otw:0'), 1).p[2] - 60), 'czworonóg: wszystkie stopy są pod ramą');
   ok(stopy.length === 4 && zak.every(z => z[1] - z[0] > 30), 'czworonóg: każda stopa robi krok (' + zak.map(z => Math.round((z[1] - z[0]) * 0.4) + ' mm').join(', ') + ')');
@@ -712,6 +712,14 @@ const kr0 = (mm, mech) => [...mech.wirniki.values()].find(w => mm.el(w.el.rodzic
     const pr = mr.uklad().get(r.id).m, po = mr.uklad().get(on.id).m; ok(Math.abs(po[12] - pr[12]) % 20 < 1e-6 && mech.wirniki.has(on.id) && !mech.wirnik(sil.id) && mr.uwagi().size === 0, 'oś z wyjścia silnika przechodzi przez otwór ramy i się kręci, korpus stoi'); }
   { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8'))); const mech = new Mechanika(mw); mech.przelicz(); const sil = mw.elementy.find(e => e.typ === 'silnik');
     ok(mw.el(sil.rodzic).typ === 'rama' && !silnikBezRoboty(mw, mech) && jedzie(mw), 'wózek: silnik jest przypięty do ramy, kręci kołami przez zębatki i wózek jedzie'); }
+  // przełącznik „Silnik”: w wózku, wieży i czworonogu silnik da się zdjąć i założyć z powrotem w to samo miejsce
+  for (const id of ['wozek', 'wieza', 'czworonog']) { const mx = new Model(kat); mx.scisle = true; mx.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8')));
+    const sil = mx.elementy.find(e => e.typ === 'silnik'), os = mx.osSilnika(sil), n0 = mx.elementy.length, poz0 = mx.dzieci(os.id).map(c => mx.uklad().get(c.id).m.slice(12, 15).map(Math.round).join()).join(';');
+    ok(mx.silnikZdejmowalny(sil) && mx.el(sil.rodzic).typ !== 'os', id + ': silnik jest przypięty do ramy i da się go zdjąć');
+    mx.usun(sil.id); const mech1 = new Mechanika(mx); mech1.przelicz();
+    ok(!mx.elementy.some(e => e.typ === 'silnik') && mx.elementy.length === n0 - 3 && !!mx.el(os.id) && mech1.wirniki.has(os.id) && mx.uwagi().size === 0, id + ': po zdjęciu silnika (z dwoma kołkami) oś napędowa zostaje i dalej się kręci');
+    const e = mx.osieNaSilnik().some(o => o.id === os.id) && mx.silnikNaOs(mx.el(os.id), { rozmiar: 'sredni', moc: 30 }), mech2 = new Mechanika(mx); mech2.przelicz();
+    ok(!!e && mx.osSilnika(e).id === os.id && !silnikBezRoboty(mx, mech2) && mx.uwagi().size === 0 && mx.dzieci(os.id).map(c => mx.uklad().get(c.id).m.slice(12, 15).map(Math.round).join()).join(';') === poz0, id + ': silnik wraca na tę samą oś, części na osi zostają na miejscu'); }
   ok(K.domyslne(kat.czesci.silnik).moc === 30 && !['silnik-pu', 'serwo', 'hub', 'skrzynka-baterii', 'akumulator', 'dyferencjal', 'przegub', 'amortyzator'].some(t => kat.czesci[t]), 'na półce nie ma części, które nic nie robią; silnik startuje na 30% mocy');
   // losowanie: każda maszyna przejeżdża próbę toru
   let stoi = 0; for (let z = 1; z <= 12; z++) { const ml = new Model(kat); ml.zPliku(losuj(kat, z)); if (!jedzie(ml)) stoi++; }

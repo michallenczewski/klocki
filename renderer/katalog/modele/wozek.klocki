@@ -150,6 +150,33 @@
   },
   {
    "id": 12,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 3,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:5:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 13,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 40
+   },
+   "rodzic": 12,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 14,
    "typ": "silnik",
    "parametry": {
     "rozmiar": "sredni",
@@ -165,7 +192,7 @@
    "strona": -1
   },
   {
-   "id": 20,
+   "id": 22,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -174,11 +201,11 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 12,
+   "nalezy": 14,
    "strona": -1
   },
   {
-   "id": 21,
+   "id": 23,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -187,35 +214,8 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 12,
+   "nalezy": 14,
    "strona": -1
-  },
-  {
-   "id": 22,
-   "typ": "os",
-   "parametry": {
-    "dlugosc": 6,
-    "wysun": -5
-   },
-   "rodzic": 12,
-   "zaczep": "poz:0",
-   "zaczepRodzica": "wyjscie",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0
-  },
-  {
-   "id": 23,
-   "typ": "zebatka",
-   "parametry": {
-    "zeby": 40
-   },
-   "rodzic": 22,
-   "zaczep": "piasta",
-   "zaczepRodzica": "poz:-1",
-   "obrot": 0,
-   "lustro": true,
-   "kat": 0
   }
  ],
  "polaczenia": []

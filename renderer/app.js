@@ -8,7 +8,7 @@ import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
 import { Mechanika } from './mechanika.js';
-import { losuj, silnikBezRoboty } from './losuj.js';
+import { losuj, silnikBezRoboty, sprawna } from './losuj.js';
 import { Jazda, TORY } from './jazda.js';
 import { DOPASOWANIE, PROBKA } from './bryly.js';
 import { doDruku, mf3 } from './druk.js';
@@ -251,8 +251,7 @@ function silniki() {
   const out = [], grupy = new Set();
   for (const e of model.elementy) {
     const c = model.czesc(e); if (!c || !c.silnik || !model.silnikTrzyma(e)) continue;   // silnik wiszący na samej osi niczego nie napędza
-    const r = e.rodzic != null && model.el(e.rodzic);   // oś włożona w wyjście silnika (albo stary model: silnik na osi, spięty z ramą)
-    const os = r && r.typ === 'os' ? r : model.dzieci(e.id).find(d => { const z = d.typ === 'os' && model.zaczep(e, d.zaczepRodzica); return z && z.obrotowy; }), w = os && mech.wirniki.get(os.id);
+    const os = model.osSilnika(e), w = os && mech.wirniki.get(os.id);   // oś w wyjściu silnika albo przechodząca przez nie
     if (!w || grupy.has(w.grupa)) continue; grupy.add(w.grupa);
     const par = model.parametry(e); let obroty = 300; try { obroty = wartoscCzesci(kat, c, par, typeof c.silnik === 'object' ? c.silnik.obroty : 300); } catch (err) {}
     const kier = par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1, moc = Number.isFinite(par.moc) ? par.moc / 100 : 1;
@@ -359,35 +358,72 @@ const nazwaModelu = () => (plik ? plik.name.replace(/\.klocki$/i, '') : nazwaWla
 const druk = drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, poZmianie: () => licznik() });
 const IKONY = { losuj: 'M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.6 5.6h.01M10.4 10.4h.01M8 8h.01', zapisz: 'M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10', krec: 'M5 3.5v9l7.5-4.5z', stop: 'M4.5 4.5h7v7h-7z' };
 // główne działanie trybu (pomarańczowy przycisk w pastylce)
+function silBtnStan() {
+  const lb = $('#losBtn');
+  // przełącznik „Silnik”: jest, gdy maszyna ma silnik do zdjęcia albo oś, na którą można go założyć
+  const sb = $('#silBtn'), maS = model.elementy.some(e => model.czesc(e).silnik), zdejm = model.elementy.some(e => model.silnikZdejmowalny(e));
+  sb.hidden = lb.hidden || galeriaOtwarta || !(zdejm || (!maS && model.osieNaSilnik().length > 0 && !!miejsceNaSilnik()));   // nie pokazujemy guzika, który nic nie zrobi
+  sb.classList.toggle('on', maS); sb.setAttribute('aria-pressed', String(maS)); sb.setAttribute('aria-label', _t('Silnik'));
+}
 function glowny() {
   const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'jedz' ? (jRaf ? { t: 'Stop', i: IKONY.stop } : { t: 'Jedź', i: IKONY.krec }) : (sam ? { t: 'Stop', i: IKONY.stop } : { t: 'Start', i: IKONY.krec });
   b.hidden = $('#psep').hidden = !d;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
   const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz'); lb.setAttribute('aria-label', _t('Losuj'));
+  silBtnStan();
   if (!d) return;
   b.querySelector('span').textContent = _t(d.t);
   const s = b.querySelector('svg'); s.textContent = ''; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d.i); s.append(p);
 }
 $('#losBtn').onclick = () => losujModel();
+// Przełącznik „Silnik”: zdejmuje silnik przypięty do ramy albo zakłada go na oś napędową — tam, gdzie się mieści,
+// nic nie koliduje w całym obrocie i silnik naprawdę coś napędza (w maszynie z kołami: koła).
+// Szukanie miejsca odbywa się na kopii modelu; wynik pamiętamy do następnej zmiany modelu (pyta o niego też guzik).
+let silPam = { klucz: '', po: null };
+function miejsceNaSilnik() {
+  const przed = model.doPliku(), klucz = JSON.stringify(przed.elementy) + JSON.stringify(przed.polaczenia || []); if (silPam.klucz === klucz) return silPam.po;
+  let po = null;
+  try {
+    const m2 = new Model(kat); m2.scisle = true; m2.zPliku(JSON.parse(JSON.stringify(przed))); const me = new Mechanika(m2); me.przelicz();
+    // najpierw osie, które kręcą najwięcej (napęd całej maszyny), potem te z mniejszą liczbą części
+    const osie = m2.osieNaSilnik().map(o => ({ id: o.id, w: me.wirniki.get(o.id) })).filter(x => x.w).map(x => ({ id: x.id, waga: me.grupa(x.w).length + me.zespol(x.w).length, dzieci: m2.dzieci(x.id).length })).sort((a, b) => b.waga - a.waga || a.dzieci - b.dzieci).slice(0, 8);
+    for (const { id } of osie) {
+      const e = m2.silnikNaOs(m2.el(id), { rozmiar: 'sredni', moc: 30 });
+      if (e) { const m3 = new Mechanika(m2); m3.przelicz(); if (!silnikBezRoboty(m2, m3) && sprawna(m2)) { new Mechanika(m2).przelicz(); po = m2.doPliku(); break; } }
+      m2.zPliku(JSON.parse(JSON.stringify(przed)));
+    }
+  } catch (e) { po = null; }
+  silPam = { klucz, po }; return po;
+}
+function przelaczSilnik() {
+  const zdejm = model.elementy.filter(e => model.silnikZdejmowalny(e));
+  if (zdejm.length) { zmien(() => { for (const e of zdejm) model.usun(e.id); zaz = null; }, true); return true; }
+  if (model.elementy.some(e => model.czesc(e).silnik)) return false;
+  const po = miejsceNaSilnik(); if (!po) return false;
+  zmien(() => { model.zPliku(JSON.parse(JSON.stringify(po))); zaz = null; }, true); return true;
+}
+$('#silBtn').onclick = () => { if (przelaczSilnik()) zagraj($('#silBtn'), 'tak'); else { zagraj($('#silBtn'), 'nie'); toast(_t('W tej maszynie nie ma gdzie przypiąć silnika.')); } };
 $('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') { if (jazda && jazda.stan) jazdaStart(); else jazdaRuch(!jRaf); } else krecSam(!sam); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
 // Otwarty plik jest od losowego pojazdu odpinany (po pytaniu o niezapisane zmiany), żeby „Zapisz” go nie nadpisało.
 // Losowana maszyna pochodzi z biblioteki sprawdzonych maszyn (katalog/losowe.json — każda przeszła dokładny przegląd
 // kolizji i próbę jazdy; buduje ją scripts/przeglad-kolizji.mjs --biblioteka). Bez biblioteki losuje generator.
 let losowe = null, ostatniLos = -1;
-async function losowaMaszyna(ziarno) {
+async function losowaMaszyna(ziarno, rodzaj) {
   if (!losowe) { try { const r = await fetch('katalog/losowe.json'); losowe = r.ok ? await r.json() : []; } catch (e) { losowe = []; } if (!Array.isArray(losowe)) losowe = [];
     // bezpiecznik: maszyna z silnikiem, który niczego nie napędza, nie trafia do losowania, nawet gdy jest w bibliotece
     losowe = losowe.filter(d => { try { const m2 = new Model(kat); m2.zPliku(d); const me = new Mechanika(m2); me.przelicz(); return !silnikBezRoboty(m2, me); } catch (e) { return false; } }); }
   if (!losowe.length) return losuj(kat, ziarno);
-  // bez powtórki pod rząd; numer (w sprawdzianach) wybiera zawsze tę samą
-  ostatniLos = ziarno != null ? Math.abs(Math.round(ziarno)) % losowe.length : (ostatniLos + 1 + Math.floor(Math.random() * Math.max(1, losowe.length - 1))) % losowe.length;
-  return losowe[ostatniLos];
+  // losowanie z jednej grupy (jeżdżą, chodzą, pracują w miejscu) albo ze wszystkich; bez powtórki pod rząd;
+  // numer (w sprawdzianach) wybiera zawsze tę samą
+  const pula = rodzaj && losowe.some(d => d.rodzaj === rodzaj) ? losowe.filter(d => d.rodzaj === rodzaj) : losowe, bez = pula.length > 1 ? pula.filter(d => d !== ostatniLos) : pula;
+  ostatniLos = ziarno != null ? pula[Math.abs(Math.round(ziarno)) % pula.length] : bez[Math.floor(Math.random() * bez.length)];
+  return ostatniLos;
 }
-const losujModel = ziarno => kolej(async () => {
+const losujModel = (ziarno, rodzaj) => kolej(async () => {
   if (plik && !(await pytaj())) return false;
   ustawReke(null);
-  const dane = await losowaMaszyna(ziarno);
+  const dane = await losowaMaszyna(ziarno, rodzaj);
   zmien(() => { model.zPliku(JSON.parse(JSON.stringify(dane))); zaz = null; }, true);
   if (plik) { plik = null; zapisany = false; api.fileCurrent(null); }
   nazwaWlasna = null; tytul(); sesja();   // wylosowany pojazd nie nosi nazwy poprzedniego modelu
@@ -424,7 +460,7 @@ function odswiez() {
   pokaz(); odswiezReszte();
 }
 function odswiezReszte() {
-  tytul(); licznik();
+  tytul(); licznik(); silBtnStan();
   if (tryb === 'druk') { druk.odswiez(); return; }
   if (tryb === 'jedz') return;
   panel();
@@ -717,7 +753,7 @@ function galeria() {
     const lista = kat.modele.filter(m => (m.rodzaj || 'pracuje') === id); if (!lista.length) continue;
     const gr = document.createElement('div'), n = document.createElement('div'), k = document.createElement('div'); gr.className = 'ggr'; n.className = 'gnag'; n.textContent = _t(nazwa); k.className = 'gk';
     for (const m of lista) k.append(przycisk(_t(m.nazwa), () => otworzGotowy(m.id), '', m.id));
-    if (id === 'jezdzi') k.append(przycisk(_t('Losuj'), () => losujModel(), 'los'));
+    k.append(przycisk(_t('Losuj'), () => losujModel(undefined, id), 'los'));   // losowanie w każdej grupie
     if (id === 'pracuje') k.append(przycisk(_t('Od zera'), () => nowy(), 'zero'));
     gr.append(n, k); g.append(gr);
   }
@@ -1023,6 +1059,6 @@ window.klockiTest = {
   losuj: losujModel, gotowy: otworzGotowy,
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
   claude: toggleClaude, claudeWyslij, claudeBierz, claudeStan: () => ({ trwa: claudeTrwa, ma: claudeMa && { rodzaj: claudeMa.rodzaj, nazwa: claudeMa.nazwa }, stan: $('#claudeStan').textContent, bledy: [...document.querySelectorAll('#claudeBledy .ostrz')].map(d => d.textContent), wlasne: wlasne().map(c => c.id) }),
-  silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
+  silnik: przelaczSilnik, silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

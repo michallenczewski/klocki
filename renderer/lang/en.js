@@ -85,7 +85,7 @@ window.KLOCKI_EN = {
   'Ta część nie zmieści się na stole drukarki (256 × 256 mm).': 'This part will not fit on the printer bed (256 × 256 mm).',
   'Ta część wchodzi w inną.': 'This part runs into another one.', 'Ta zębatka blokuje się z inną albo w nią wchodzi.': 'This gear jams with another one or runs into it.',
   // losuj i gotowe modele
-  'Losuj': 'Random', 'Maszyny': 'Machines', 'Od zera': 'From scratch', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
+  'Losuj': 'Random', 'Maszyny': 'Machines', 'W tej maszynie nie ma gdzie przypiąć silnika.': 'There is no place to pin a motor on this machine.', 'Od zera': 'From scratch', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
   'Rakieta wyścigowa': 'Racing rocket', 'Łódź-pająk': 'Spider boat',
   // Claude
   "Zamów u Claude'a": 'Ask Claude', "Zamów u Claude'a…": 'Ask Claude…',

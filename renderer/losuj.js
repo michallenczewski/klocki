@@ -115,7 +115,7 @@ function mechanizm(m, r, h) {
 // Losowane są tylko maszyny, które jeżdżą albo chodzą; te, które pracują w miejscu, są w galerii.
 const MASZYNY = [['wozek', 4], ['pelzak', 3], ['szprychy', 3], ['czworonog', 2], ['szescionog', 2]];
 // maszyna jest dobra, gdy nic w niej nie ostrzega, nic się nie blokuje i przez cały ruch napędu nic w nic nie wchodzi
-function sprawna(m) {
+export function sprawna(m) {
   const mech = new Mechanika(m); mech.przelicz();
   if (mech.konflikty.length || m.uwagi().size || [...m.uklad().values()].some(u => u.ostrzezenia.length)) return false;
   const ws = [...mech.wirniki.values()], w = ws.find(x => x.czlonkowie.some(id => m.el(id).typ === 'korba')) || ws.find(x => m.el(x.el.rodzic) && m.czesc(m.el(x.el.rodzic)).silnik) || ws.sort((a, b) => mech.zespol(b).length - mech.zespol(a).length)[0];
@@ -132,7 +132,7 @@ export function napedy(m, mech) {
   const out = [], ws = [...mech.wirniki.values()];
   for (const e of m.elementy) {
     const c = m.czesc(e); if (!c || !c.silnik || !m.silnikTrzyma(e)) continue;
-    const r = e.rodzic != null && m.el(e.rodzic), os = r && r.typ === 'os' ? r : m.dzieci(e.id).find(d => d.typ === 'os'), w = os && mech.wirniki.get(os.id); if (!w || out.some(x => x.w.grupa === w.grupa)) continue;
+    const os = m.osSilnika(e), w = os && mech.wirniki.get(os.id); if (!w || out.some(x => x.w.grupa === w.grupa)) continue;
     const par = m.parametry(e); let obr = 300; try { obr = typeof c.silnik === 'object' ? K.wartosc(m.kat, c, par, c.silnik.obroty) : 300; } catch (err) {}
     out.push({ w, v: obr * 6 * (Number.isFinite(par.moc) ? par.moc / 100 : 1) * (par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1) });
   }
@@ -149,7 +149,7 @@ export function silnikBezRoboty(m, mech) {
   const ws = [...mech.wirniki.values()], kolo = x => x.czlonkowie.some(id => m.parami(m.el(id).typ)), saKola = ws.some(kolo); let kreciKolami = false;
   for (const e of m.elementy) {
     const c = m.czesc(e); if (!c || !c.silnik) continue; if (!m.silnikTrzyma(e)) return true;
-    const r = e.rodzic != null && m.el(e.rodzic), os = r && r.typ === 'os' ? r : m.dzieci(e.id).find(d => d.typ === 'os'), w = os && mech.wirniki.get(os.id); if (!w) return true;
+    const os = m.osSilnika(e), w = os && mech.wirniki.get(os.id); if (!w) return true;
     const razem = ws.filter(x => x.grupa === w.grupa || x.zespol === w.zespol);
     if (!razem.some(x => x.czlonkowie.some(id => { const el = m.el(id), cz = m.czesc(el); return el.typ !== 'os' && el.id !== e.id && !cz.lacznik && !cz.silnik; }))) return true;
     if (razem.some(kolo)) kreciKolami = true;
