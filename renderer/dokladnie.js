@@ -10,14 +10,14 @@ import { Mechanika } from './mechanika.js';
 
 export const PROG = 12;   // mm³: mniej to styk ścianek, więcej to kolizja
 
-// pary, które wolno nakładać: rodzic z dzieckiem, kołek z częścią, którą trzyma, zazębione zębatki, oś z częścią na niej
+// pary, których nie sprawdzamy: kołek z częścią, którą trzyma, oś z częścią na niej, silnik z osią w wyjściu, dwie osie
 function wolno(m, a, b, zaz) {
   // rodzic z dzieckiem też sprawdzamy: przypięte części stykają się ścianą (zero wspólnej objętości), wchodzić nie mogą
   if (a.nalezy === b.id || b.nalezy === a.id) return true;
   if ((a.rodzic === b.id && b.typ === 'os') || (b.rodzic === a.id && a.typ === 'os')) return true;   // część na osi
-  if (zaz.has(a.id + '|' + b.id)) return true;
+  // zazębione zębatki NIE są zwolnione: dobre zazębienie ma najwyżej kilka mm³ wspólnej objętości (zęby się mijają),
+  // a zębatka postawiona korpusem w drugiej — setki (zgłoszenie 3.12.2026: zębatka koronowa w zębatce 40)
   const ca = m.czesc(a), cb = m.czesc(b);
-  // zębatki zazębione (zaz) mogą się stykać zębami; niezazębione sprawdzamy bryłami jak resztę
   if ((ca.silnik && m.osSilnika(a) === b) || (cb.silnik && m.osSilnika(b) === a)) return true;
   if (a.typ === 'os' && b.typ === 'os') return true;
   return false;

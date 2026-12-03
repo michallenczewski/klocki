@@ -38,7 +38,7 @@ function kolizje(m, mech) {
     const A = sw[i], B = sw[j], a = A.e, b = B.e;
     // rodzic z dzieckiem też: przypięte części stykają się ścianami (zero wspólnej objętości), a wchodzić w siebie nie mogą
     // (zgłoszenie 3.12.2026: belka nożyc podnośnika przechodziła przez krzywkę, do której była przypięta)
-    if (zazebione.has(a.id + '|' + b.id)) continue;
+    // zazębione też liczymy: dobre zazębienie to najwyżej kilka mm³ (próg 12 mm³), wejście korpusem — setki
     if (a.typ === 'os' && b.typ === 'os') continue;
     if ((m.czesc(a).silnik && m.osSilnika(a) === b) || (m.czesc(b).silnik && m.osSilnika(b) === a)) continue;   // oś w wyjściu silnika
     if ([0, 1, 2].some(k => A.b.min[k] > B.b.max[k] - 0.5 || B.b.min[k] > A.b.max[k] - 0.5)) continue;
