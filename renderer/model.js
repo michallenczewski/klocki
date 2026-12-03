@@ -191,10 +191,11 @@ export class Model {
     }
     return s;
   }
+  // połowa otworu przelotowego, w którym siedzi oś, w połówkach modułu (0 = oś nie siedzi w otworze)
+  polOtworu(os) { const r = os.rodzic != null && this.el(os.rodzic), pz = r && this.zaczep(r, os.zaczepRodzica); return pz && pz.przelotowy ? Math.round((pz.dlugosc + 2) / M) : 0; }
   // wolne miejsca na osi dla części szerokiej na w modułów: środki k (w połówkach modułu od środka osi)
   wolneNaOsi(os, w, bez) {
-    const L = this.parametry(os).dlugosc, zajete = [], r = os.rodzic != null && this.el(os.rodzic), pz = r && this.zaczep(r, os.zaczepRodzica);
-    const h = pz && pz.przelotowy ? Math.round((pz.dlugosc + 2) / M) : 0;
+    const L = this.parametry(os).dlugosc, zajete = [], h = this.polOtworu(os);
     if (h) zajete.push([-h, h]);
     for (const d of this.dzieci(os.id)) {
       if (bez && bez.has(d.id)) continue;
@@ -282,8 +283,20 @@ export class Model {
     while (ile !== out.size) { ile = out.size; for (const e of this.elementy) if ((e.rodzic != null && out.has(e.rodzic)) || (e.nalezy != null && out.has(e.nalezy))) out.add(e.id); }
     return out;
   }
+  // para kół na osi dodanej razem z nimi: przenosi się ją w całości
+  zestawKol(e) { const r = e.rodzic != null && this.el(e.rodzic), p = e.para != null && this.el(e.para); return !!(r && r.typ === 'os' && r.auto && p && p.rodzic === r.id); }
+  // miejsca, w które można przenieść element: para kół z osią idzie do innego otworu, reszta jak przy dodawaniu
+  miejscaDla(e) {
+    // para kół: do innego otworu idzie cała oś; jedno koło można też przełożyć na inne miejsce na osiach
+    if (this.zestawKol(e)) return [...this.miejsca('os', this.galaz(e.rodzic)), ...this.miejsca(e.typ, this.galaz(e.id), this.parametry(e), true)];
+    return this.miejsca(e.typ, this.galaz(e.id), this.parametry(e), e.typ === 'kolo');
+  }
   przenies(e, miejsce) {
+    if (this.zestawKol(e) && miejsce.el.typ !== 'os' && miejsce.z.przelotowy && !miejsce.strona) e = this.el(e.rodzic);
     if (this.galaz(e.id).has(miejsce.el.id)) return false;
+    if (e.typ === 'os') {   // oś (z tym, co na niej siedzi) do innego otworu: części stają przy bokach nowego rodzica
+      const h = this.polOtworu(e); e.rodzic = miejsce.el.id; e.zaczepRodzica = miejsce.z.id; delete e.strona; this.zmiana(); this.dopasujOs(e, h); return true;
+    }
     const stary = e.rodzic != null && this.el(e.rodzic);
     e.rodzic = miejsce.el.id; e.zaczepRodzica = miejsce.z.id; delete e.strona; e.lustro = false;
     if (miejsce.el.typ === 'os') e.lustro = miejsce.z.k < 0; else if (miejsce.strona) e.strona = miejsce.strona;
@@ -330,13 +343,92 @@ export class Model {
     a.para = b.id; b.para = a.id;
     return a;
   }
+  /* ---------- części idą za zmianą wymiarów rodzica ---------- */
+  // Oś po zmianie otworu, w którym siedzi (inna szerokość rodzica albo inny otwór): to, co jest na niej nasadzone,
+  // trzyma się boków rodzica, a oś dodana razem z kołami dostaje długość, na której wszystko się mieści.
+  dopasujOs(os, hStare) {
+    const dh = this.polOtworu(os) - hStare;
+    if (dh) for (const d of this.dzieci(os.id)) { const k = /^poz:(-?\d+)$/.exec(d.zaczepRodzica || ''); if (k && +k[1]) d.zaczepRodzica = 'poz:' + (+k[1] + Math.sign(+k[1]) * dh); }
+    if (dh) this.dlugoscOsi(os);
+    this.zmiana();
+  }
+  dlugoscOsi(os) {
+    if (!os.auto) return;
+    let trzeba = 0;
+    for (const d of this.dzieci(os.id)) { const k = /^poz:(-?\d+)$/.exec(d.zaczepRodzica || ''); if (k) trzeba = Math.max(trzeba, Math.abs(+k[1]) + (this.naOsi(d.typ, this.parametry(d)) || 1)); }
+    if (trzeba) os.parametry.dlugosc = DL_OSI.find(x => x >= trzeba) || DL_OSI[DL_OSI.length - 1];
+  }
+  // Gdzie stoją części przypięte do elementu, zanim zmieni wymiary: punkt przypięcia i środek części w układzie elementu.
+  kotwice(e) {
+    if (this.czesc(e).lacznik) return null;
+    const b = K.pudelko(this.bryla(e)); if (b.min[0] === Infinity) return null;
+    const doE = odwroc(this.uklad().get(e.id).m), lista = [];
+    for (const d of this.dzieci(e.id)) {
+      if (this.czesc(d).lacznik && d.typ !== 'os') continue;   // kołki stawia się od nowa
+      const z = this.zaczep(e, d.zaczepRodzica); if (!z || z.poza) continue;
+      const s = d.typ === 'os' ? z : styk(z, d.strona), pd = this.pudlo(d);
+      lista.push({ d, z, p: s.p, n: s.n, c: pd ? punkt(doE, pd.min.map((v, i) => (v + pd.max[i]) / 2)) : s.p, h: d.typ === 'os' ? this.polOtworu(d) : 0 });
+    }
+    return { b, lista };
+  }
+  // Po zmianie wymiarów: część, która stała przy krawędzi, zostaje przy tej krawędzi, a część ze środka — na środku.
+  // Każda trafia do najbliższego pasującego otworu; dwie części nie dostają tego samego.
+  zakotwicz(e, przed, hs) {
+    const b = K.pudelko(this.bryla(e)); if (b.min[0] === Infinity) return;
+    const sr = x => x.min.map((v, i) => (v + x.max[i]) / 2), s0 = sr(przed.b), s1 = sr(b), wziete = new Set();
+    const gniazda = this.zaczepy(e).filter(z => z.rola === 'gniazdo' && !z.poza), lista = przed.lista.filter(k => this.el(k.d.id) === k.d && k.d.rodzic === e.id);
+    const klucz = (d, zid) => zid + '|' + (d.typ === 'os' ? 'os' : d.strona || 0), moje = new Set(lista.map(k => k.d.id));
+    // otwory zajęte przez części, których tu nie przestawiamy (np. takie, które już wcześniej straciły miejsce)
+    for (const d of this.dzieci(e.id)) if (!moje.has(d.id) && !(this.czesc(d).lacznik && d.typ !== 'os')) wziete.add(klucz(d, d.zaczepRodzica));
+    const mozliwe = lista.map(k => {
+      const d = k.d, out = [];
+      const cel = k.p.map((v, i) => v + (Math.abs(k.c[i] - s0[i]) <= M / 2 + 0.5 ? s1[i] - s0[i] : k.c[i] < s0[i] ? b.min[i] - przed.b.min[i] : b.max[i] - przed.b.max[i]));
+      for (const z of gniazda) {
+        if (z.typ !== k.z.typ || !!z.przelotowy !== !!k.z.przelotowy) continue;
+        const s = d.typ === 'os' ? z : styk(z, d.strona); if (s.n.some((v, i) => Math.abs(v - k.n[i]) > 0.01)) continue;
+        // a: jak daleko od miejsca wynikającego z krawędzi; c: jak daleko środek części od środka rodzica (rozstrzyga remisy)
+        out.push({ z, a: Math.hypot(...s.p.map((v, i) => v - cel[i])), c: Math.hypot(...s.p.map((v, i) => k.c[i] + v - k.p[i] - s1[i])) });
+      }
+      return out;
+    });
+    // najpierw części, które mają najbliżej do swojego miejsca; część bez wolnego otworu zostaje przy starym (z ostrzeżeniem)
+    const czeka = new Set(lista.map((k, i) => i));
+    while (czeka.size) {
+      let naj = null;
+      for (const i of czeka) for (const o of mozliwe[i]) {
+        if (wziete.has(klucz(lista[i].d, o.z.id))) continue;
+        if (!naj || o.a < naj.o.a - 0.5 || (o.a < naj.o.a + 0.5 && o.c < naj.o.c - 0.5)) naj = { i, o };
+      }
+      if (!naj) { for (const i of czeka) lista[i].d.zaczepRodzica = lista[i].z.id; break; }
+      czeka.delete(naj.i); wziete.add(klucz(lista[naj.i].d, naj.o.z.id)); lista[naj.i].d.zaczepRodzica = naj.o.z.id;
+    }
+    this.zmiana();
+    for (const k of lista) if (k.d.typ === 'os') this.dopasujOs(k.d, hs.has(k.d.id) ? hs.get(k.d.id) : k.h);
+  }
   ustawParametr(el, id, v) {
     const p = this.czesc(el).parametry.find(x => x.id === id); if (!p) return;
     const zmienione = [el, el.para != null && this.el(el.para)].filter(Boolean);
+    // Kotwice pamiętamy od pierwszej zmiany wymiarów: kolejne kroki suwaka liczą się od tamtego stanu, więc powrót
+    // suwaka do starej wartości stawia części dokładnie tam, gdzie stały. Pamięć gaśnie, gdy zmieni się coś innego.
+    const slad = e => JSON.stringify(this.dzieci(e.id).map(d => [d.id, d.zaczepRodzica, d.strona || 0, d.obrot || 0, d.parametry]));
+    const pam = this._kotwice || (this._kotwice = new Map());
+    const przed = zmienione.map(e => {
+      const w = this.naOsi(e.typ, this.parametry(e)), stara = pam.get(e.id);
+      const kot = stara && stara.slad === slad(e) && this.el(e.id) === e ? stara.kot : this.kotwice(e);
+      return { e, kot, w, hs: new Map(this.dzieci(e.id).filter(d => d.typ === 'os').map(d => [d.id, this.polOtworu(d)])) };
+    });
     for (const e of zmienione) e.parametry[id] = K.popraw(p, v);
+    this.zmiana();
+    for (const { e, kot, w, hs } of przed) {
+      if (kot) this.zakotwicz(e, kot, hs);
+      // część na osi, która zmieniła szerokość, rośnie na zewnątrz (jej bok od strony środka osi zostaje w miejscu)
+      const r = e.rodzic != null && this.el(e.rodzic), k = r && r.typ === 'os' && /^poz:(-?\d+)$/.exec(e.zaczepRodzica || '');
+      if (k) { const w1 = this.naOsi(e.typ, this.parametry(e)); if (w1 !== w) { if (+k[1]) e.zaczepRodzica = 'poz:' + (+k[1] + Math.sign(+k[1]) * (w1 - w)); this.dlugoscOsi(r); } }
+    }
     this.zmiana();
     // kołki od nowa: tej części i części, które na niej stoją (po zmianie wymiarów otwory wypadają gdzie indziej)
     for (const e of zmienione) for (const x of [e, ...this.dzieci(e.id)]) if (this.el(x.id) && this.naKolkach(x)) this.kolki(x);
+    for (const { e, kot } of przed) if (kot) pam.set(e.id, { kot, slad: slad(e) }); else pam.delete(e.id);
   }
   // usuwa element z wszystkim, co na nim siedzi, z jego kołkami i z osią (dodaną razem z kołami), na której nic nie zostało
   usun(id) {

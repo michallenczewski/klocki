@@ -104,8 +104,7 @@ function wezDoReki(typ, b) {
 function miejscaReki() {
   if (!reka) return [];
   const e = rekaPrzenies != null && model.el(rekaPrzenies);
-  // przenoszone koło zmienia tylko miejsce na osiach (nowa para kół z osią to „Powiel”)
-  return e ? model.miejsca(reka, model.galaz(e.id), model.parametry(e), e.typ === 'kolo') : model.miejsca(reka, null, rekaPar);
+  return e ? model.miejscaDla(e) : model.miejsca(reka, null, rekaPar);
 }
 function ustawReke(typ, par = null, przenies = null) {
   reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null;
@@ -375,7 +374,7 @@ function lustro() {
 function powiel() { const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return; if (!model.miejsca(el.typ, null, model.parametry(el)).length) { toast(_t(brakMiejsca(el.typ))); return; } ustawReke(el.typ, model.parametry(el)); }
 function przenies() {
   const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
-  if (!model.miejsca(el.typ, model.galaz(el.id), model.parametry(el), el.typ === 'kolo').length) { toast(_t(brakMiejsca(el.typ))); return; }
+  if (!model.miejscaDla(el).length) { toast(_t(brakMiejsca(el.typ))); return; }
   ustawReke(el.typ, null, el.id);
 }
 

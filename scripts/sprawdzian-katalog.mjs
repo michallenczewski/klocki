@@ -78,9 +78,9 @@ const pkk = punkt(m.uklad().get(k2.id).m, [0, 0, 0]);
 ok(blisko(pkk, [0, 0, 40]), 'drugi kadłub stoi na górze, w rastrze: ' + pkk);
 ok(m.elementy.filter(e => e.typ === 'kolek-tarcie' && e.nalezy === k2.id).length === 2, 'dwa kołki pod drugim kadłubem');
 ok(m.uklad().get(k2.id).ostrzezenia.length === 0, 'bez ostrzeżeń');
-// zmiana wymiaru rodzica: element zostaje, program tylko ostrzega
+// zmiana wymiaru rodzica: element zostaje i przechodzi do najbliższego istniejącego otworu
 m.ustawParametr(k1, 'dl', 4);
-ok(m.uklad().get(k2.id).ostrzezenia.length > 0, 'krótszy kadłub: ostrzeżenie zamiast błędu');
+ok(m.el(k2.id) && !!m.zaczep(k1, k2.zaczepRodzica) && !m.zaczep(k1, k2.zaczepRodzica).poza, 'krótszy kadłub: część zostaje, w istniejącym otworze (' + k2.zaczepRodzica + ')');
 m.ustawParametr(k1, 'dl', 10);
 m.ustawParametr(w, 'srednica', 72);
 ok(w2.parametry.srednica === 72, 'para kół zmienia się razem');
@@ -109,7 +109,9 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   ok(m4.miejsca('kadlub').some(x => x.el.id === a.id && x.z.grupa === 'bok' && x.strona === -1), 'część na kołkach można przypiąć też do boku (koniec otworu przelotowego)');
   const kk = m4.dodaj('kolo', m4.miejsca('kolo').find(x => x.el.id === a.id && x.z.id === 'bok:9'));
   m4.ustawParametr(a, 'dl', 4);
-  ok(m4.uklad().get(kk.id).ostrzezenia.length > 0, 'ostrzeżenie osi widać na kole'); }
+  ok(m4.el(kk.rodzic).zaczepRodzica === 'bok:3' && m4.uklad().get(kk.id).ostrzezenia.length === 0, 'po skróceniu kadłuba koła przechodzą do ostatniego otworu');
+  m4.ustawParametr(m4.el(kk.rodzic), 'dlugosc', 4);
+  ok(m4.uklad().get(kk.id).ostrzezenia.length > 0, 'ostrzeżenie osi (za krótka) widać na kole'); }
 
 /* --- kolejne części: kołki, obrót, lustro, przenoszenie, powielanie --- */
 { const m5 = new Model(kat), h = m5.dodaj('kadlub'), kol = t => m5.elementy.filter(e => e.typ === t).length;
@@ -199,7 +201,10 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
   const kab = mA.dodaj('kabina', mj('kabina', x => x.z.id === 'gora:4:2')), ant = mA.dodaj('antena', mj('antena', x => x.z.id === 'gora:7:0'));
   ok(mA.uwagi().size === 0, 'zwykły pojazd nie ma kolizji: ' + [...mA.uwagi().values()].flat());
   mA.ustawParametr(h, 'sz', 8);
-  ok(mA.uwagi().has(kk.id) && mA.uwagi().has(h.id), 'szerszy kadłub wchodzi w koła: ostrzeżenie na kadłubie i kołach');
+  ok(mA.uwagi().size === 0, 'szerszy kadłub nie wchodzi w koła — koła się odsuwają: ' + [...mA.uwagi().values()].flat());
+  const zk = kk.zaczepRodzica; kk.zaczepRodzica = 'poz:4'; mA.zmiana();
+  ok(mA.uwagi().has(kk.id) && mA.uwagi().has(h.id), 'koło wsunięte w kadłub: ostrzeżenie na kadłubie i kole');
+  kk.zaczepRodzica = zk; mA.zmiana();
   mA.ustawParametr(h, 'sz', 6); ok(mA.uwagi().size === 0, 'po cofnięciu wymiaru ostrzeżenie znika');
   mA.ustawParametr(kab, 'rozmiar', 6); mA.ustawParametr(kab, 'wys', 4);
   ok(mA.uwagi().has(ant.id) && mA.uwagi().has(kab.id), 'duża kabina wchodzi w antenę');
@@ -341,6 +346,65 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   ok(z.length > 1000 && z[0] === 0x50 && z[1] === 0x4b, '3MF jest archiwum ZIP');
   const s3 = stl(d); ok(s3.length === 84 + new DataView(s3.buffer, s3.byteOffset).getUint32(80, true) * 50, 'STL ma tyle trójkątów, ile zapowiada'); }
 for (const [n, r] of [['próbka', probka(W3)], ['kołek', lacznik(W3, 'kolek-tarcie', {})], ['oś', lacznik(W3, 'os', { dlugosc: 6 })]]) ok(!r.blad && r.objetosc > 0, 'bryła do druku: ' + n);
+
+/* --- zgłoszenie Michała 3.12.2026: części idą za zmianą wymiarów rodzica, koła da się przenieść --- */
+{ const czysty = (mm, e) => !mm.uklad().get(e.id).ostrzezenia.length && !mm.uwagi().has(e.id);
+  const poz = e => +/^poz:(-?\d+)$/.exec(e.zaczepRodzica)[1];
+  const mz = new Model(kat), h = mz.dodaj('kadlub'), ka = mz.dodaj('kolo', mz.miejsca('kolo').find(x => x.z.id === 'bok:0')), kb = mz.el(ka.para), oz = mz.el(ka.rodzic);
+  const kt = mz.dodaj('kolo', mz.miejsca('kolo').find(x => x.z.id === 'bok:9')), ot = mz.el(kt.rodzic);
+  mz.ustawParametr(h, 'sz', 9);
+  ok(poz(ka) === 11 && poz(kb) === -11 && oz.parametry.dlugosc === 16, 'po poszerzeniu kadłuba koła odsuwają się na jego boki, a oś się wydłuża: ' + poz(ka) + ', ' + oz.parametry.dlugosc);
+  ok(czysty(mz, ka) && czysty(mz, kb) && czysty(mz, h), 'po poszerzeniu kadłuba koła w nic nie wchodzą');
+  mz.ustawParametr(h, 'sz', 4);
+  ok(poz(ka) === 6 && poz(kb) === -6 && oz.parametry.dlugosc === 8, 'po zwężeniu kadłuba koła wracają do jego boków: ' + poz(ka) + ', ' + oz.parametry.dlugosc);
+  mz.ustawParametr(h, 'sz', 6); mz.ustawParametr(ka, 'szer', 4);
+  ok(poz(ka) === 10 && poz(kb) === -10 && oz.parametry.dlugosc === 16 && czysty(mz, ka) && czysty(mz, kb), 'szersze koło rośnie na zewnątrz, nie w kadłub: ' + poz(ka) + ', ' + oz.parametry.dlugosc);
+  mz.ustawParametr(ka, 'szer', 2);
+  ok(poz(ka) === 8 && oz.parametry.dlugosc === 10, 'węższe koło wraca do boku kadłuba');
+  mz.ustawParametr(h, 'dl', 14);
+  ok(oz.zaczepRodzica === 'bok:0' && ot.zaczepRodzica === 'bok:13', 'po wydłużeniu kadłuba tylne koła zostają na jego końcu: ' + ot.zaczepRodzica);
+  mz.ustawParametr(h, 'dl', 9);
+  ok(oz.zaczepRodzica === 'bok:0' && ot.zaczepRodzica === 'bok:8' && czysty(mz, kt), 'po skróceniu też: ' + ot.zaczepRodzica);
+  // części na górze: przy krawędzi zostają przy krawędzi, na środku — na środku (bez dryfu przy suwaku)
+  const mg = new Model(kat), hg = mg.dodaj('kadlub'), a1 = mg.dodaj('antena', mg.miejsca('antena').find(x => x.z.id === 'gora:8:5')), a2 = mg.dodaj('antena', mg.miejsca('antena').find(x => x.z.id === 'gora:0:0'));
+  const a3 = mg.dodaj('antena', mg.miejsca('antena').find(x => x.z.id === 'gora:4:2'));
+  for (const s of [7, 8, 9, 10, 11, 12]) mg.ustawParametr(hg, 'sz', s);
+  ok(a1.zaczepRodzica === 'gora:8:11' && a2.zaczepRodzica === 'gora:0:0', 'części przy krawędziach zostają przy krawędziach: ' + a1.zaczepRodzica + ', ' + a2.zaczepRodzica);
+  ok(a3.zaczepRodzica === 'gora:4:5' || a3.zaczepRodzica === 'gora:4:6', 'część ze środka zostaje na środku: ' + a3.zaczepRodzica);
+  for (const s of [11, 10, 9, 8, 7, 6]) mg.ustawParametr(hg, 'sz', s);
+  ok(a1.zaczepRodzica === 'gora:8:5' && a2.zaczepRodzica === 'gora:0:0' && a3.zaczepRodzica === 'gora:4:2', 'i wracają dokładnie na swoje miejsca po zwężeniu: ' + a3.zaczepRodzica);
+  // przypadki z recenzji: suwak tam i z powrotem nie przestawia części, dwie osie nie lądują w jednym otworze
+  { const md = new Model(kat), hd = md.dodaj('kadlub'), w1 = md.dodaj('wiezyczka', md.miejsca('wiezyczka').find(x => x.z.id === 'gora:4:3')), w2 = md.dodaj('wiezyczka', md.miejsca('wiezyczka').find(x => x.z.id === 'gora:8:1'));
+    for (const v of [7, 6, 5, 4, 3, 4, 5, 6]) md.ustawParametr(hd, 'sz', v);
+    for (const v of [9, 8, 6, 5, 4, 10]) md.ustawParametr(hd, 'dl', v);
+    ok(w1.zaczepRodzica === 'gora:4:3' && w2.zaczepRodzica === 'gora:8:1', 'suwak tam i z powrotem: części wracają na miejsce (' + w1.zaczepRodzica + ', ' + w2.zaczepRodzica + ')');
+    const m3 = new Model(kat), h3 = m3.dodaj('kadlub'), osie = ['bok:0', 'bok:3', 'bok:9'].map(z => m3.el(m3.dodaj('kolo', m3.miejsca('kolo').find(x => x.z.id === z)).rodzic));
+    let razem = false;
+    for (const v of [9, 8, 7, 6, 5, 4, 5, 6, 7, 8, 9, 10]) { m3.ustawParametr(h3, 'dl', v); const z = osie.map(o => o.zaczepRodzica); if (new Set(z).size < 3) razem = true; }
+    ok(!razem, 'trzy osie na skracanym kadłubie nigdy nie stoją w jednym otworze');
+    ok(osie.map(o => o.zaczepRodzica).join() === 'bok:0,bok:3,bok:9', 'i po wydłużeniu wracają na swoje miejsca: ' + osie.map(o => o.zaczepRodzica));
+    // ręcznie wydłużona oś zostaje, gdy zmienia się wymiar bez związku z osią
+    const m5 = new Model(kat), h5 = m5.dodaj('kadlub'), k5 = m5.dodaj('kolo', m5.miejsca('kolo')[0]), o5 = m5.el(k5.rodzic);
+    m5.ustawParametr(o5, 'dlugosc', 16); m5.ustawParametr(k5, 'srednica', 72); m5.ustawParametr(h5, 'dl', 12);
+    ok(o5.parametry.dlugosc === 16, 'ręcznie wydłużona oś zostaje przy zmianie średnicy koła i długości kadłuba');
+    ok(m5.miejscaDla(k5).some(x => x.el === o5) && m5.miejscaDla(k5).some(x => x.el === h5), 'koło z pary: do wyboru inne otwory (cała oś) i miejsca na osi (jedno koło)'); }
+  ok([a1, a2, a3].every(a => czysty(mg, a)) && mg.elementy.filter(e => e.nalezy != null).length === 6, 'kołki idą za częściami');
+  mg.ustawParametr(hg, 'wys', 4);
+  ok(Math.abs(punkt(mg.uklad().get(a1.id).m, [0, 0, 0])[2] - 80) < 2, 'po podwyższeniu kadłuba części stoją na nowej górze');
+  // przenoszenie: para kół idzie razem z osią do innego otworu
+  const mp = new Model(kat), hp = mp.dodaj('kadlub'), kp = mp.dodaj('kolo', mp.miejsca('kolo').find(x => x.z.id === 'bok:0')), op = mp.el(kp.rodzic);
+  const gdzie = mp.miejscaDla(kp).filter(x => x.el.typ !== 'os');
+  ok(gdzie.length === 7 && gdzie.every(x => x.el === hp && x.z.przelotowy) && !gdzie.some(x => x.z.id === 'bok:0'), 'koło z osią można przenieść do każdego wolnego otworu: ' + gdzie.length);
+  ok(mp.przenies(kp, gdzie.find(x => x.z.id === 'bok:8')) && op.zaczepRodzica === 'bok:8' && kp.rodzic === op.id && mp.el(kp.para).rodzic === op.id && mp.elementy.length === 4, 'przeniesienie koła przenosi oś z obydwoma kołami');
+  ok(mp.miejsca('kolo').some(x => x.z.id === 'bok:0') && czysty(mp, kp), 'stary otwór jest znowu wolny');
+  // węższy kadłub na kadłubie: przeniesione koła dopasowują się do jego szerokości
+  const h2 = mp.dodaj('kadlub', mp.miejsca('kadlub').find(x => x.z.id === 'gora:4:2'), { dl: 6, sz: 3, wys: 2 });
+  const cel2 = mp.miejscaDla(kp).find(x => x.el === h2);
+  ok(!!cel2 && mp.przenies(kp, cel2) && poz(kp) === 5 && op.parametry.dlugosc === 7, 'koła przeniesione do węższej części stają przy jej bokach: ' + poz(kp) + ', ' + op.parametry.dlugosc);
+  // zwykła oś z zębatką też trzyma się boku
+  const mo = new Model(kat), ho = mo.dodaj('kadlub'), oo = mo.dodaj('os', mo.miejsca('os').find(x => x.z.id === 'bok:1'), { dlugosc: 12 }), zo = mo.dodaj('zebatka', mo.miejsca('zebatka').find(x => x.el === oo && x.z.k > 0));
+  const k0 = poz(zo); mo.ustawParametr(ho, 'sz', 8);
+  ok(poz(zo) === k0 + 2 && oo.parametry.dlugosc === 12, 'zębatka na zwykłej osi odsuwa się z bokiem kadłuba, oś zostaje: ' + k0 + ' → ' + poz(zo)); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;
