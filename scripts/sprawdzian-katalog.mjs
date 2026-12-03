@@ -613,13 +613,16 @@ const kr0 = (mm, mech) => [...mech.wirniki.values()].find(w => mm.el(w.el.rodzic
   const z0 = a.s.z, x0 = a.s.x, ra = jedz(a, 3);
   ok(Math.abs(a.s.x - x0) > 800 && Math.abs(a.s.z - z0) < 8 && ra.maxKat < 0.2, 'łazik na płaskim jedzie prosto i się nie zapada: ' + Math.round(a.s.x * 0.4) + ' mm w 4 s');
   ok(Math.abs(Math.abs(a.s.vx) - 300 * Math.PI / 180 * 64 * 2.5 / 2) < 40, 'prędkość jazdy wynika z obrotów i średnicy kół: ' + Math.round(Math.abs(a.s.vx)));
-  const b = start('lazik', 'schody'); jedz(b, 6);
-  ok(Math.abs(b.s.x) > 1200 && b.s.z > z0 + 150, 'łazik wjeżdża po schodach: wysokość ' + Math.round((b.s.z - z0) * 0.4) + ' mm');
+  const b = start('lazik', 'schody'); jedz(b, 3);
+  ok(Math.abs(b.s.x) > 800 && b.s.z > z0 + 90, 'łazik wjeżdża po schodach: wysokość ' + Math.round((b.s.z - z0) * 0.4) + ' mm');
   const c = start('lazik', 'szczelina'); let stanC = null; for (let i = 0; i < 2400 && !stanC; i++) stanC = c.krok(1 / 60);
   ok(stanC === 'spadla' || stanC === 'utknela', 'łazik nie przejedzie coraz szerszych dziur — wpada albo zawisa i jazda staje: ' + stanC + ' po ' + Math.round(Math.abs(c.s.x) * 0.4) + ' mm');
   const dal = start('lazik', 'plasko'); let stanM = null; for (let kl = 0; kl < 1500 && !stanM; kl++) stanM = dal.krok(1 / 60);
   ok(!stanM && Math.abs(dal.s.x) > 8000 && Math.abs(dal.s.z - z0) < 8, 'tor nie ma końca: po 25 s łazik dalej jedzie po ziemi (' + Math.round(Math.abs(dal.s.x) * 0.4 / 1000 * 10) / 10 + ' m)');
-  const sch = start('lazik', 'schody'); jedz(sch, 20); ok(sch.s.z > z0 + 34 * 15, 'schody nie mają końca: po 20 s łazik jest ' + Math.round((sch.s.z - z0) * 0.4) + ' mm wyżej');
+  // zgłoszone 3.12.2026: schody mają iść raz w górę, raz w dół (bez końca, ale nie coraz wyżej)
+  const sch = start('lazik', 'schody'); let szMax = -Infinity, szPo = Infinity, stanS = null;
+  for (let kl = 0; kl < 1200 && !stanS; kl++) { stanS = sch.krok(1 / 60); szMax = Math.max(szMax, sch.s.z); if (sch.s.z >= szMax) szPo = Infinity; else szPo = Math.min(szPo, sch.s.z); }
+  ok(!stanS && szMax > z0 + 34 * 5 && szMax < z0 + 34 * 9 && szPo < z0 + 34 * 1.5 && Math.abs(sch.s.x) > 450 + 170 * 12, 'schody idą w górę, a potem w dół: szczyt ' + Math.round((szMax - z0) * 0.4) + ' mm, potem zjazd do ' + Math.round((szPo - z0) * 0.4) + ' mm, droga ' + Math.round(Math.abs(sch.s.x) * 0.4) + ' mm');
   const d = start('koparka', 'plasko'); jedz(d, 0.5); const ms = new Model(kat); ms.dodaj('kadlub'); const mechs = new Mechanika(ms); mechs.przelicz(); const stoi = new Jazda(ms, mechs, 'plasko', null, 0), zs = stoi.s.z; jedz(stoi, 2);
   ok(Number.isFinite(d.s.x) && Math.abs(stoi.s.x) < 5 && Math.abs(stoi.s.z - zs + 260) < 8, 'część bez napędu spada i stoi na torze i nie odlatuje: x ' + Math.round(stoi.s.x) + ', z ' + Math.round(stoi.s.z - zs));
   const e = start('pelzak', 'plasko'); jedz(e, 4); ok(Math.abs(e.s.x) > 200, 'pełzak pełznie na łapach: ' + Math.round(Math.abs(e.s.x) * 0.4) + ' mm w 4 s');

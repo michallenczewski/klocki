@@ -15,8 +15,8 @@ const ROZBIEG = 450;
 export const TORY = {
   plasko: { nazwa: 'Płasko', ikona: [['path', { d: 'M3 18h22' }]], gen: (a, b) => [[a - 50, b + 50, -200, 0]] },
   garby: { nazwa: 'Garby', ikona: [['path', { d: 'M3 19h3q3-8 6 0h4q3-8 6 0h3' }]], gen: (a, b) => { const o = [[a - 50, b + 50, -200, 0]]; for (let n = Math.max(0, Math.floor((a - ROZBIEG) / 320) - 1); ROZBIEG + n * 320 < b; n++) o.push([ROZBIEG + n * 320, ROZBIEG + n * 320 + 70, 0, 14 + (n % 6) * 7]); return o; } },
-  // schody bez końca: każdy stopień to słupek o 34 jednostki (ok. 14 mm) wyższy od poprzedniego
-  schody: { nazwa: 'Schody', ikona: [['path', { d: 'M3 22h5v-5h5v-5h5v-5h7' }]], gen: (a, b) => { const o = a < ROZBIEG ? [[a - 50, ROZBIEG, -200, 0]] : []; for (let n = Math.max(0, Math.floor((a - ROZBIEG) / 170) - 1); ROZBIEG + n * 170 < b; n++) o.push([ROZBIEG + n * 170, ROZBIEG + (n + 1) * 170, -200, (n + 1) * 34]); return o; } },
+  // schody bez końca: sześć stopni w górę, sześć w dół i znowu; stopień ma 34 jednostki (ok. 14 mm)
+  schody: { nazwa: 'Schody', ikona: [['path', { d: 'M2 21h4v-5h4v-5h8v5h4v5h4' }]], gen: (a, b) => { const o = a < ROZBIEG ? [[a - 50, ROZBIEG, -200, 0]] : []; for (let n = Math.max(0, Math.floor((a - ROZBIEG) / 170) - 1); ROZBIEG + n * 170 < b; n++) o.push([ROZBIEG + n * 170, ROZBIEG + (n + 1) * 170, -200, (n % 12 < 6 ? n % 12 + 1 : 11 - n % 12) * 34]); return o; } },
   // dziury coraz szersze: 48 mm, 64 mm, 80 mm… — każda maszyna w końcu trafi na swoją
   szczelina: { nazwa: 'Dziura', ikona: [['path', { d: 'M3 15h8v8M17 23v-8h8' }]], gen: (a, b) => { const o = []; let x = -50, n = 0, dl = ROZBIEG + 50; while (x < b) { if (x + dl > a) o.push([x, x + dl, -200, 0]); x += dl + 120 + n * 40; n++; dl = 900; } return o; } },
 };
