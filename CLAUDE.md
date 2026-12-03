@@ -1,7 +1,7 @@
 # Klocki — wskazówki dla asystenta
 
-Klocki to program, w którym Stefan (z Michałem) składa pojazdy i mechanizmy z drukowanych części i prawdziwych klocków
-LEGO Technic, a potem drukuje części na Bambu P1S. Tu są tylko zasady. Procedury krok po kroku są w umiejętnościach
+Klocki to piaskownica LEGO Technic z katalogiem części do druku 3D i własnymi częściami projektowanymi przez Claude'a:
+Stefan (z Michałem) buduje w niej maszyny i mechanizmy, a brakujące części drukuje na Bambu P1S. Tu są tylko zasady. Procedury krok po kroku są w umiejętnościach
 (`.claude/skills/`), stali pomocnicy w `.claude/agents/`, budowa programu w `ARCHITEKTURA.md` — wczytuj je, gdy zadanie
 ich dotyczy. Zasady wspólne dla programów Michała są w `../rodzina/claude/CLAUDE.md`. Zakres, kierunek i kolejność pracy:
 `WYTYCZNE-klocki.md` (brief, uzgodniony 2 grudnia 2026).
@@ -9,9 +9,9 @@ ich dotyczy. Zasady wspólne dla programów Michała są w `../rodzina/claude/CL
 ## Współpraca
 
 - Program nazywa się Klocki (wcześniej roboczo „Pojazdy”, „Blocki”). Pliki modeli mają rozszerzenie `.klocki`, repozytorium to `michallenczewski/klocki`.
-- Kierunek: Klocki uzupełnia prawdziwe LEGO (w domu są tysiące klocków), a nie je zastępuje. Mechanizmy są sercem programu. Wygląd „Hala” (`projekt/makiety/`) jest kierunkiem, nie sztywnym projektem; większe odstępstwo najpierw pokaż Michałowi.
+- Kierunek (3.12.2026): Technic jest podstawą konstrukcji, części drukowane dodatkiem, mechanizmy mają być złożone. Miarą jest to, co ludzie naprawdę budują z Technic. Wygląd „Hala” (`projekt/makiety/`) jest kierunkiem, nie sztywnym projektem; większe odstępstwo najpierw pokaż Michałowi.
 - Interfejs ma być zrozumiały dla bystrego dziecka, które czyta, i wyglądać dorośle: mało napisów, zwykłe słowa („oś”, „zębatka”), bez żargonu.
-- Zakres trzymamy wąsko: nie modeler (Modo), nie slicer (Bambu Studio), bez swobodnego rzeźbienia i bez fizyki.
+- Zakres: nie modeler (Modo), nie slicer (Bambu Studio), bez swobodnego rzeźbienia. Fizyka tylko prosta, do jazdy po torze.
 
 ## Jak pracujemy
 
@@ -34,7 +34,7 @@ ich dotyczy. Zasady wspólne dla programów Michała są w `../rodzina/claude/CL
 - Domyślny język to polski; każdy napis przechodzi przez `_t`. Każda funkcja, którą da się sprawdzić bez myszy, ma polecenie w `window.klockiTest`.
 - Nie pokazujemy przycisków, które jeszcze nic nie robią.
 - **Klucz API Claude** wpisuje wyłącznie Michał. Żyje tylko w procesie głównym (zaszyfrowany przez system) i nie wraca do okna; nie loguj go i nie wysyłaj nigdzie poza API Anthropic. Zapytania idą oficjalną biblioteką `@anthropic-ai/sdk`.
-- Mechanizm liczymy z połączeń, bez fizyki: wirniki, zazębienia, przełożenia. Kręcenie nie jest krokiem cofania.
+- Mechanizm liczymy z połączeń (wirniki, zazębienia, pętle z dźwigni), bez sił. Kręcenie nie jest krokiem cofania.
 - Bryły liczy wątek (Manifold); okno najpierw pokazuje podgląd. Zgodę CSP na WebAssembly ma tylko wątek.
 - Gotowe modele powstają skryptem `scripts/gotowe-modele.mjs` — po zmianie katalogu albo formatu uruchom go ponownie.
 

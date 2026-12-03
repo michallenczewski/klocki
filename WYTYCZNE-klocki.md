@@ -1,33 +1,38 @@
-# Klocki — wytyczne nowego programu
+# Klocki — wytyczne programu
 
-Brief programu (wcześniej roboczo „Pojazdy”, potem „Blocki”). Nazwa ustalona przez Michała: **Klocki**.
-Ostatnie uzgodnienia: 2 grudnia 2026.
+Brief programu. Nazwa ustalona przez Michała: **Klocki**. Kierunek zmieniony przez Michała **3 grudnia 2026**
+(wcześniejszy, z drukowanym kadłubem w centrum, jest nieaktualny — fragmenty niżej, które go opisują, mają
+znaczenie tylko historyczne).
 
-## Po co
+## Czym są Klocki
 
-Stefan składa dziwne pojazdy i mechanizmy z gotowych elementów: kadłub, koła, kabina, skrzydła, anteny,
-śmigła, chwytaki, zębatki… Każdy element ma kilka prostych parametrów. Gotowy model drukuje się w częściach
-na Bambu P1S i składa ręcznie — razem z prawdziwymi klockami LEGO Technic.
+**Klocki = piaskownica LEGO Technic + katalog części do druku 3D + własne części projektowane przez Claude'a.**
+
+1. **Piaskownica Technic.** Buduje się z belek, ram, osi, kołków, zębatek, łączników i silników — tak jak
+   z prawdziwych klocków, otwór w otwór. Model może zaczynać się od dowolnej belki, ramy albo silnika.
+   Miarą jest to, co ludzie naprawdę budują z Technic: wieże przełożeń, maszyny kroczące, pojazdy pokonujące
+   przeszkody, chwytaki, silniki tłokowe. Mechanizmy mają być złożone i mieć wiele ruchomych części.
+2. **Katalog części do druku.** Wszystko, czego w pudle z LEGO nie ma: kadłuby i karoserie, koła i opony
+   w wielu wariantach, ramiona, łyżki, pługi, kabiny, uchwyty. Każda kategoria ma warianty. Części drukowane
+   są dodatkiem do konstrukcji z Technic, nie jej podstawą; pasują do otworów Technic.
+3. **Części od Claude'a.** Nową część (albo cały model) zamawia się zwykłymi słowami; Claude oddaje przepis,
+   program go sprawdza i dokłada na półkę.
 
 Dla kogo: Stefan czyta, jest bystry, składa zestawy LEGO o ok. 3 lata powyżej swojej kategorii wiekowej
-i fascynuje go, jak działają mechanizmy. Na razie używa programu razem z Michałem, ale interfejs ma być
-zrozumiały także dla niego samego. W domu jest kilka tysięcy klocków LEGO.
+i fascynuje go, jak działają mechanizmy. Używa programu razem z Michałem, ale interfejs ma być zrozumiały
+także dla niego samego. W domu jest kilka tysięcy klocków LEGO.
 
-## Kierunek (uzgodniony 2.12.2026)
+## Zasady kierunku
 
-1. **Klocki uzupełnia LEGO, a nie je zastępuje.** Belki, zębatki, osie i kołki są w domu i są lepsze niż
-   drukowane. Drukarka robi to, czego w LEGO nie ma: dziwne kadłuby i karoserie, koła o nietypowych kształtach,
-   chwytaki, łyżki, pazury, uchwyty łączące coś nietypowego z Technic. Prawdziwe części Technic są na półce
-   programu wcześnie, obok drukowanych.
-2. **Pojazdy i mechanizmy to jedno.** Pojazd to mechanizm na kołach; program robi jedno i drugie na tych samych
-   zasadach.
-3. **Mechanizmy są sercem programu.** Tryb „pokręć”: łapiesz korbkę albo koło, a w widoku 3D rusza się wszystko,
-   co jest z nim połączone; droga napędu podświetla się, program mówi prostymi słowami, co się dzieje
-   („to koło kręci się 3 razy wolniej, ale mocniej”). Zakleszczenie albo zły kierunek — program pokazuje gdzie,
-   ale niczego nie blokuje.
-4. **Program rośnie razem ze Stefanem.** Najpierw składanie i oglądanie, potem mechanizmy i „pokręć”, potem napęd,
-   sterowanie i programowanie ruchu. Jeden program odsłaniający więcej, a nie osobne wersje.
-5. **Nowe części zamawia się zwykłymi słowami** — Claude API robi brudną robotę (rozdział „Nowe części z Claude”).
+- **Ruch jest sercem programu.** „Pokręć” rusza od razu; każdą ruchomą część da się złapać; program mówi
+  prostymi słowami, co się dzieje (przełożenia, co rusza się razem, co się blokuje). Maszynę można też puścić
+  po torze z przeszkodami.
+- **Podstawy obsługi muszą być oczywiste:** zaznacz, zmień, przesuń o otwór, przepnij, usuń — bez szukania.
+  Części idą za zmianą wymiarów tego, do czego są przypięte.
+- **Gotowe maszyny są na wierzchu** i pokazują, co da się zbudować; „Losuj” daje pojazd z mechanizmem.
+- **Program rośnie razem ze Stefanem:** składanie i oglądanie, mechanizmy, napęd, potem sterowanie
+  i programowanie ruchu.
+- **Program ostrzega, nie zabrania** (kolizje, blokady, części poza stołem drukarki).
 
 ## Czego się nauczyliśmy z próby w OpenSCAD (i czego nie powtarzać)
 
@@ -75,7 +80,7 @@ Ustalone przed pierwszą linijką kodu, bo później ich zmiana oznaczałaby prz
 
 Czego na razie nie robimy: symulacji fizyki, silników, zębatek — tylko zostawiamy na nie miejsce.
 
-## Elementy na start (drukowane)
+## Elementy drukowane (pierwsza lista z 2.12.2026; kadłub nie jest już podstawą modelu)
 
 | Element | Parametry (proste) | Ma zaczepy dla innych |
 |---|---|---|
@@ -220,7 +225,16 @@ zaczepy w siatce Technic, ściana przy otworze grubości modułu, mieści się n
 - Licencja MIT, nowe repozytorium `michallenczewski/klocki`; dopisać program do tabeli w `rodzina/claude/CLAUDE.md`
   (to plik Michała — zaproponować zmianę).
 
-## Kolejność pracy
+## Kolejność pracy (od 3.12.2026)
+
+1. Piaskownica Technic: budowanie od belek, druga ściana, silnik, łączniki w trzech kierunkach, komplet klocków.
+2. Złożone mechanizmy i gotowe maszyny (przełożenia wielostopniowe, nogi kroczące, szprychy, siłowniki).
+3. Jazda po torze z przeszkodami.
+4. Katalog części do druku z wariantami i części od Claude'a — rozwijane równolegle.
+5. Napęd i sterowanie prawdziwym modelem (Pybricks) — później.
+
+### Kolejność pierwszej wersji (historyczna, do 3.12.2026)
+
 
 1. **Makiety** — zrobione: „Hala” (Buduj) i „Do druku”; logo wybrane.
 Stan 3 grudnia 2026: kroki 2–9 są zrobione w pierwszej wersji (szczegóły i ograniczenia: `ARCHITEKTURA.md`,
@@ -244,4 +258,5 @@ biblioteka LDraw i pętle z drążków.
 - Nie ma swobodnego rzeźbienia, edycji wierzchołków ani własnych brył — tylko elementy z półki
   (i nowe przepisy od Claude'a, sprawdzane tak samo jak wbudowane).
 - Nie ma blokowania modelu za kolizje.
-- Na razie nie ma symulacji fizyki.
+- Fizyka jest prosta i służy zabawie: jazda po torze w widoku z boku (grawitacja, tarcie, podparcie). Nie liczymy
+  wytrzymałości, luzów ani sił w mechanizmie.
