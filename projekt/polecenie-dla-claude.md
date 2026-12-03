@@ -34,6 +34,15 @@ a złożone zachowuje się jak w programie. Dopiero potem więcej maszyn i funkc
    miał cel.
 4. Dopiero potem: dyferencjał ze skręcaniem, nowe maszyny, otoczenie toru.
 
+## Części do zmierzenia na prawdziwym klocku (dopóki nie są zmierzone, mówię o nich „przyjęte”)
+- Pojemnik na baterie 88000 — położenie otworów na kołki (dziś przyjęte: wzdłuż dłuższych boków przy dole) i wysokość wtyczki.
+- Amortyzator LEGO — długość i skok (przepis z danych, nie z pomiaru).
+- Skrzynka 8881, silnik M/L/XL — wymiary z plików LDraw, niesprawdzone na klocku.
+
+## Stefan jako tester
+Raz w tygodniu wydanie, którego Stefan naprawdę używa. Jego uwagi (i Michała) wracają jako zgłoszenia: najpierw
+przypadek w sprawdzianach, potem poprawka. Liczy się to, w co Stefan gra sam, a nie liczba funkcji.
+
 ## Jak sprawdzam (zawsze)
 - `scripts/sprawdzian-katalog.mjs`, `scripts/sprawdzian-program.mjs`, `scripts/przeglad-kolizji.mjs` (pełny),
   `scripts/tlumaczenia.mjs`; nowa maszyna: `--maszyna <id> 12`; zawieszenie: `scripts/proba-zawieszenia.mjs`.
