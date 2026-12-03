@@ -35,7 +35,8 @@ function prosta(w, b, zwolnij, idy) {
 // kształt kropli (spiczasty daszek), żeby drukował się bez podpór.
 function wyciecie(w, zc, gora, d, zwolnij, idy) {
   const { Manifold } = w, z = x => { zwolnij.push(x); return x; };
-  const n = zc.n, poziomo = Math.abs(skal(n, gora)) < 0.5;
+  // gora = null: część nie jest do druku (klocek LEGO) — jej otwory są zawsze okrągłe
+  const n = zc.n, poziomo = !!gora && Math.abs(skal(n, gora)) < 0.5;
   // układ otworu: Z wzdłuż osi, Y do góry druku (gdy otwór leży) albo wzdłuż jednej z osi części
   let u = poziomo ? gora : (Math.abs(n[2]) > 0.5 ? [1, 0, 0] : [0, 0, 1]);
   const t = krz(u, n), R = d.otwor * MM / 2, N = 32;

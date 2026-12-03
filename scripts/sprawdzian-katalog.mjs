@@ -668,5 +668,10 @@ for (const g of kat.modele) {
   ok(spod.every(x => x.ile >= 200 && x.krok > 120 && x.wys > 40), 'nogi Jansena: stopa idzie płasko przez ' + spod.map(x => x.ile + '°').join(' i ') + ' obrotu, krok ' + spod.map(x => Math.round(x.krok * 0.4) + ' mm').join(' i ') + ', unosi się o ' + spod.map(x => Math.round(x.wys * 0.4) + ' mm').join(' i '));
   ok(Math.abs(spod[0].dno - spod[1].dno) < 0.5 && torj[0].every((p, i) => Math.min(p[2], torj[1][i][2]) < spod[0].dno + 6), 'nogi Jansena: obie stopy stają na tej samej wysokości i zawsze któraś stoi na ziemi (najwyżej 2,4 mm nad nią przy zmianie nogi)'); }
 
+/* --- napęd: silnik ma obroty, kierunek i moc --- */
+{ const c = kat.czesci.silnik; ok(c.silnik && K.wartosc(kat, c, K.domyslne(c), c.silnik.obroty) === 405 && K.wartosc(kat, c, { ...K.domyslne(c), rozmiar: 'duzy' }, c.silnik.obroty) === 220, 'silnik: średni 405 obr/min, duży 220 obr/min');
+  ok(c.parametry.some(p => p.id === 'bieg' && p.opcje.length === 3) && c.parametry.some(p => p.id === 'moc' && p.min === 10 && p.max === 100), 'silnik ma kierunek (naprzód, stop, wstecz) i moc');
+  const w = K.sprawdzPrzepis(kat, c, true); ok(!w.bledy.length && w.czesc.silnik && w.czesc.silnik.obroty === c.silnik.obroty, 'sprawdzian przepisu przepuszcza obroty silnika'); }
+
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

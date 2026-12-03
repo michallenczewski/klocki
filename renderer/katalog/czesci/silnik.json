@@ -45,6 +45,35 @@
     }
    ],
    "domyslnie": "sredni"
+  },
+  {
+   "id": "bieg",
+   "nazwa": "Kierunek",
+   "typ": "lista",
+   "opcje": [
+    {
+     "id": "przod",
+     "nazwa": "Naprzód"
+    },
+    {
+     "id": "stop",
+     "nazwa": "Stop"
+    },
+    {
+     "id": "tyl",
+     "nazwa": "Wstecz"
+    }
+   ],
+   "domyslnie": "przod"
+  },
+  {
+   "id": "moc",
+   "nazwa": "Moc",
+   "typ": "liczba",
+   "min": 10,
+   "max": 100,
+   "krok": 10,
+   "domyslnie": 100
   }
  ],
  "zmienne": {
@@ -161,7 +190,9 @@
  ],
  "mozeSam": true,
  "kolkiWszedzie": true,
- "silnik": true,
+ "silnik": {
+  "obroty": "rozmiar == 'duzy' ? 220 : 405"
+ },
  "druk": {
   "gora": [
    0,

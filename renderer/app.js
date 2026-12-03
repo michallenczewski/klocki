@@ -2,7 +2,7 @@
 // aktualizacje i polecenia testowe (window.klockiTest).
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
 import { Viewer } from './viewer.js';
-import { wczytajKatalog, sprawdzPrzepis, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku } from './katalog.js';
+import { wczytajKatalog, sprawdzPrzepis, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku, wartosc as wartoscCzesci } from './katalog.js';
 import { nowaCzesc, zbudujModel } from './claude.js';
 import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
@@ -199,9 +199,11 @@ function mechPanel() {
   $('#mOpis').textContent = !mech.wirniki.size ? _t('Nic się tu jeszcze nie kręci. W trybie Buduj włóż oś w otwór, a na nią koło, zębatkę albo korbę.')
     : !w ? _t('Złap koło, zębatkę, korbę albo dźwignię i przeciągnij. Zobaczysz, co rusza się razem.') : '';
   if (!w) return;
+  const sl = silniki().find(x => x.w.grupa === w.grupa && x.v), obr = q => liczba(Math.round(Math.abs(sl.obroty * q / (mech.przelozenia(sl.w).find(p => p.w === w) || { q: 1 }).q) * 10) / 10) + ' ' + _t('obr/min');
+  if (sl && sam && zwolnienie > 1.05) { const d = document.createElement('div'); d.className = 'mw'; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = _t('Pokaz zwolniony'); s.textContent = liczba(Math.round(zwolnienie * 10) / 10) + '×'; d.append(b, s); l.append(d); }
   for (const x of mech.przelozenia(w).sort((a, b) => (b.w === w) - (a.w === w))) {
     const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
-    d.className = 'mw' + (x.w === w ? ' ty' : ''); b.textContent = nazwyWirnika(x.w); s.textContent = x.w === w ? _t(chwycony ? 'ruszasz tym' : 'to się rusza') : x.q != null ? predkosc(x.q) : x.mm != null ? liczba(x.mm) + ' ' + _t('mm na obrót') : _t('rusza się razem'); d.append(b, s); l.append(d);
+    d.className = 'mw' + (x.w === w ? ' ty' : ''); b.textContent = nazwyWirnika(x.w); s.textContent = sl && x.q != null ? obr(x.q) : x.w === w ? _t(chwycony ? 'ruszasz tym' : 'to się rusza') : x.q != null ? predkosc(x.q) : x.mm != null ? liczba(x.mm) + ' ' + _t('mm na obrót') : _t('rusza się razem'); d.append(b, s); l.append(d);
   }
 }
 function krecO(w, delta) {
@@ -221,6 +223,21 @@ function wyborNapedu() {
   const ile = x => mech.zespol(x).length + mech.grupa(x).length + (model.el(x.el.rodzic) && model.czesc(model.el(x.el.rodzic)).silnik ? 1000 : 0);   // silnik napędza pierwszy
   return (ostatni && mech.wirniki.get(ostatni.id)) || wszystkie.filter(moze).sort((a, b) => (b.czlonkowie.some(id => model.el(id).typ === 'korba') - a.czlonkowie.some(id => model.el(id).typ === 'korba')) || ile(b) - ile(a) || (a.luzny - b.luzny))[0] || wszystkie[0] || null;
 }
+// Silniki w modelu: [{ el, w, v, obroty }] — w: wirnik osi w wyjściu silnika, v: prędkość w stopniach na sekundę
+// (ze znakiem; 0 — wyłączony), obroty: obroty na minutę. Prędkość wynika z przepisu silnika i jego ustawień
+// („Kierunek”, „Moc”). Dwa silniki na jednym układzie zębatek liczą się jak jeden (pierwszy).
+function silniki() {
+  const out = [], grupy = new Set();
+  for (const e of model.elementy) {
+    const c = model.czesc(e); if (!c || !c.silnik) continue;
+    const os = model.dzieci(e.id).find(d => { const z = d.typ === 'os' && model.zaczep(e, d.zaczepRodzica); return z && z.obrotowy; }), w = os && mech.wirniki.get(os.id);
+    if (!w || grupy.has(w.grupa)) continue; grupy.add(w.grupa);
+    const par = model.parametry(e); let obroty = 300; try { obroty = wartoscCzesci(kat, c, par, typeof c.silnik === 'object' ? c.silnik.obroty : 300); } catch (err) {}
+    const kier = par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1, moc = Number.isFinite(par.moc) ? par.moc / 100 : 1;
+    out.push({ el: e, w, obroty: obroty * moc * kier, v: obroty * 6 * moc * kier });
+  }
+  return out;
+}
 // Koła kręcą się zawsze: gdy główny napęd rusza czymś innym (silnik na wierzchu, ręce), osie z kołami dostają własny.
 function napedKol(glowny) {
   const w = [...mech.wirniki.values()].find(x => x.rodzaj === 'obrot' && x.czlonkowie.some(id => model.parami(model.el(id).typ)));
@@ -234,7 +251,11 @@ let jazda = null, jRaf = 0, jT = 0, jTor = store.get('tor') || 'schody';
 function jazdaRysuj(bezKamery) { if (jazda) viewer.pokaz(model, null, [], { poza: jazda.poza(), bezKamery }); }
 function jazdaStart() {
   cancelAnimationFrame(jRaf); jRaf = 0; mech.przelicz();
-  const w = wyborNapedu(), kola = napedKol(w); jazda = new Jazda(model, mech, jTor, w, w ? predkoscNapedu(w) : 0, kola ? [kola] : []);
+  const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w));
+  if (sl.length) {   // maszyna z silnikami jedzie z prawdziwymi obrotami wszystkich naraz
+    const kola = sl.some(x => x.w.czlonkowie.some(id => model.parami(model.el(id).typ))) ? null : napedKol(sl[0].w);
+    jazda = new Jazda(model, mech, jTor, sl[0].w, sl[0].v, [...sl.slice(1).map(x => ({ w: x.w, v: x.v })), ...(kola && !sl.some(x => x.w.grupa === kola.w.grupa) ? [kola] : [])]);
+  } else { const w = wyborNapedu(), kola = napedKol(w); jazda = new Jazda(model, mech, jTor, w, w ? predkoscNapedu(w) : 0, kola ? [kola] : []); }
   viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true); viewer.oddal(1.6);   // szerszy kadr: widać tor przed maszyną
   jazdaRuch(true);
 }
@@ -262,8 +283,27 @@ function trybJedz(v) {
 }
 $('#jOdNowa').onclick = () => { if (tryb === 'jedz') jazdaStart(); };
 
+// zwolnienie pokazu w „Pokręć”: prawdziwe silniki kręcą się za szybko, żeby było widać zęby — najszybsza część robi
+// najwyżej półtora obrotu na sekundę
+let zwolnienie = 1;
+function krecSilniki() {
+  const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w) && !mech.zaSlimakiem(x.w)); if (!sl.length) return false;
+  let naj = 0; for (const x of sl) for (const p of mech.przelozenia(x.w)) if (p.q != null) naj = Math.max(naj, Math.abs(x.v * p.q));
+  zwolnienie = Math.max(1, naj / 540); ostatni = sl[0].w; krecO.mowil = false; samT = performance.now();
+  const kola = sl.some(x => x.w.czlonkowie.some(id => model.parami(model.el(id).typ))) ? null : napedKol(sl[0].w), kier = sl.map(() => 1); let stoja = 0;
+  const krok = t => {
+    const dt = Math.min(0.05, (t - samT) / 1000); samT = t; let ruszyl = false;
+    if (kola && !sl.some(x => x.w.grupa === kola.w.grupa)) mech.krec(kola.w, kola.v * dt);
+    sl.forEach((x, i) => { if (mech.krec(x.w, x.v / zwolnienie * dt * kier[i])) ruszyl = true; else kier[i] = -kier[i]; });   // na końcu ruchu silnik zawraca
+    stoja = ruszyl ? 0 : stoja + 1; pokaz();
+    if (stoja > 6) { sam = 0; glowny(); return; }
+    sam = requestAnimationFrame(krok);
+  };
+  sam = requestAnimationFrame(krok); glowny(); mechPanel(); return true;
+}
 function krecSam(v) {
-  cancelAnimationFrame(sam); sam = 0; if (!v) { glowny(); return; }
+  cancelAnimationFrame(sam); sam = 0; zwolnienie = 1; if (!v) { glowny(); return; }
+  if (krecSilniki()) return;   // maszyna z silnikami: kręcą wszystkie naraz, każdy swoją osią
   const wszystkie = [...mech.wirniki.values()], moze = x => !mech.zablokowana(x) && !mech.zaSlimakiem(x);
   // najchętniej korba albo oś, która porusza najwięcej części
   const ile = x => mech.zespol(x).length + mech.grupa(x).length + (model.el(x.el.rodzic) && model.czesc(model.el(x.el.rodzic)).silnik ? 1000 : 0);   // silnik napędza pierwszy
@@ -895,5 +935,6 @@ window.klockiTest = {
   losuj: losujModel, gotowy: otworzGotowy,
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
   claude: toggleClaude, claudeWyslij, claudeBierz, claudeStan: () => ({ trwa: claudeTrwa, ma: claudeMa && { rodzaj: claudeMa.rodzaj, nazwa: claudeMa.nazwa }, stan: $('#claudeStan').textContent, bledy: [...document.querySelectorAll('#claudeBledy .ostrz')].map(d => d.textContent), wlasne: wlasne().map(c => c.id) }),
+  silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

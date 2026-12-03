@@ -151,4 +151,5 @@ window.KLOCKI_EN = {
   'Maszyna wpadła w dziurę.': 'The machine fell into a gap.', 'Maszyna utknęła. Główny przycisk zaczyna od nowa.': 'The machine got stuck. The main button starts over.',
   'Przez tę część przechodzi oś — tak nie da się tego złożyć.': 'An axle passes through this part — it cannot be built like this.', 'Ta oś przechodzi przez inną część.': 'This axle passes through another part.',
   'Pojazd na szprychach': 'Spoke-wheel rover', 'Sześcionóg': 'Six-legged walker', 'Noga Jansena': "Jansen's legs",
+  'obr/min': 'rpm', 'Pokaz zwolniony': 'Slow motion', 'Kierunek': 'Direction', 'Naprzód': 'Forward', 'Stop': 'Stop', 'Wstecz': 'Reverse', 'Moc': 'Power',
 };

@@ -126,7 +126,7 @@ export class Viewer {
     const c = model.czesc(el), par = model.parametry(el);
     // prawdziwa bryła z wątku, gdy już jest; inaczej szybki podgląd z prostych kształtów
     const kb = this.bryly && !c.lacznik ? this.bryly.klucz(el.typ, par) : null;
-    const pelna = kb ? this.bryly.wez(kb, () => ({ prymitywy: model.bryla(el), zaczepy: model.zaczepy(el), gora: goraDruku(c) })) : null;
+    const pelna = kb ? this.bryly.wez(kb, () => ({ prymitywy: model.bryla(el), zaczepy: model.zaczepy(el), gora: c.pochodzenie === 'lego' ? null : goraDruku(c) })) : null;
     const klucz = (pelna ? 'B' : 'P') + (kb || el.typ + JSON.stringify(par));
     if (this.geo.has(klucz)) return this.geo.get(klucz);
     const out = [];

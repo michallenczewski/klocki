@@ -276,7 +276,9 @@ export function sprawdzPrzepis(kat, x, swoj = false) {
   if (x.listwa && wyr(x.listwa.dlugosc) && wyr(x.listwa.wysokosc)) c.listwa = { dlugosc: x.listwa.dlugosc, wysokosc: x.listwa.wysokosc };
   // siłownik: obrót osi w wejściu przesuwa suwak w prowadnicy o „skok” jednostek na obrót
   if (x.sruba && typeof x.sruba.naped === 'string' && typeof x.sruba.tor === 'string' && Number.isFinite(x.sruba.skok) && Math.abs(x.sruba.skok) >= 0.1 && Math.abs(x.sruba.skok) <= 200) c.sruba = { naped: x.sruba.naped, tor: x.sruba.tor, skok: x.sruba.skok };
-  for (const f of ['kolkiWszedzie', 'mozeSam', 'silnik']) if (x[f] === true) c[f] = true;
+  for (const f of ['kolkiWszedzie', 'mozeSam']) if (x[f] === true) c[f] = true;
+  // silnik: true albo { obroty: obroty na minutę bez obciążenia (liczba albo wyrażenie) }
+  if (x.silnik === true) c.silnik = true; else if (x.silnik && wyr(x.silnik.obroty)) c.silnik = { obroty: x.silnik.obroty };
   const g = x.druk && x.druk.gora; c.druk = { gora: Array.isArray(g) && g.length === 3 && g.every(v => v === 0 || v === 1 || v === -1) && g.filter(v => v !== 0).length === 1 ? g.slice() : [0, 0, 1] };
   c.ikona = (Array.isArray(x.ikona) ? x.ikona : []).slice(0, 8).filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object').map(([t, a]) => [t, Object.fromEntries(Object.entries(a).filter(([k, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 300)))]);
   if (!c.ikona.length) c.ikona = [['rect', { x: 6, y: 6, width: 16, height: 16, rx: 3 }]];
