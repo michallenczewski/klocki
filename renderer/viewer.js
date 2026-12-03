@@ -10,8 +10,9 @@ const PAD_ROT = 0.6, WHEEL = 0.0018, PINCH = 0.0072;
 const AKCENT = '#ff6b1a';
 // kolory makiety „Hala”
 const COL = {
-  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', tor: '#2e2e34', korpus: '#7d7d85', nadbudowa: '#a3a3ab', dodatek: '#c9c9cf', lego: '#5f6875', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
-    'lacznik-ciemny': '#2a2a2e', 'lacznik-jasny': '#9a9aa2', krawedz: '#0d0d0e', ostrz: '#ff4d3d', plyta: '#18181b' },
+  // ciemny motyw jaśniejszy (zgłoszenie 3.12.2026: „aż za ciemny”) — części dobrze widać na tle
+  dark: { tlo: '#202124', siatka: '#2b2c30', siatka2: '#37383d', tor: '#3e3f46', korpus: '#9c9ca5', nadbudowa: '#b8b8c0', dodatek: '#d4d4da', lego: '#7f8a99', opona: '#4b4b51', felga: '#d4d4da', otwor: '#141416',
+    'lacznik-ciemny': '#3a3a40', 'lacznik-jasny': '#aeaeb6', krawedz: '#141416', ostrz: '#ff5a4a', plyta: '#2a2b2f' },
   light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', tor: '#dcdcd8', korpus: '#a9a9b1', nadbudowa: '#c6c6cc', dodatek: '#e4e4e8', lego: '#8d97a6', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
     'lacznik-ciemny': '#38383d', 'lacznik-jasny': '#a2a2aa', krawedz: '#2a2a2e', ostrz: '#e5483a', plyta: '#fbfbfa' },
 };

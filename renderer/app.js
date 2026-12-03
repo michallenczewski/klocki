@@ -266,6 +266,9 @@ function wyborNapedu() {
 // Silniki w modelu: [{ el, w, v, obroty }] — w: wirnik osi w wyjściu silnika, v: prędkość w stopniach na sekundę
 // (ze znakiem; 0 — wyłączony), obroty: obroty na minutę. Prędkość wynika z przepisu silnika i jego ustawień
 // („Kierunek”, „Moc”). Dwa silniki na jednym układzie zębatek liczą się jak jeden (pierwszy).
+// Gaz: ile mocy dają silniki (procent). Program zaczyna zawsze od najmniejszych obrotów (zgłoszenie 3.12.2026).
+const GAZ = [10, 25, 50, 100];
+let gaz = GAZ[0];
 function silniki() {
   const out = [], grupy = new Set();
   for (const e of model.elementy) {
@@ -273,7 +276,8 @@ function silniki() {
     const os = model.osSilnika(e), w = os && mech.wirniki.get(os.id);   // oś w wyjściu silnika albo przechodząca przez nie
     if (!w || grupy.has(w.grupa)) continue; grupy.add(w.grupa);
     const par = model.parametry(e); let obroty = 300; try { obroty = wartoscCzesci(kat, c, par, typeof c.silnik === 'object' ? c.silnik.obroty : 300); } catch (err) {}
-    const kier = par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1, moc = Number.isFinite(par.moc) ? par.moc / 100 : 1;
+    // prędkość wszystkich silników ustawia „gaz” (guziki w Jedź), od najmniejszych obrotów; moc w przepisie zostaje w pliku
+    const kier = par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1, moc = gaz / 100;
     out.push({ el: e, w, obroty: obroty * moc * kier, v: obroty * 6 * moc * kier });
   }
   return out;
@@ -315,18 +319,29 @@ function jazdaRuch(v) {
   glowny();
 }
 function trybJedz(v) {
-  $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v;
+  $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v; $('#jGaz').hidden = !v || !silniki().length;
   $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Ruch');
   if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); viewer.moved = false;   // po jeździe widok wraca na maszynę (kamera odjechała za nią)
     $('#mOpis').hidden = false; $('#mechPanel').classList.remove('jedz'); return; }
   const seg = $('#jTor'); seg.textContent = ''; seg.setAttribute('aria-label', _t('Tor'));
   for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.append(ikona(t.ikona)); b.dataset.tip = t.nazwa; b.setAttribute('aria-label', _t(t.nazwa)); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
   segInit(seg);
+  // gaz: cztery prędkości (więcej kresek — szybciej); zmiana działa od razu, w trakcie jazdy
+  const sg = $('#jGaz'); sg.textContent = ''; sg.setAttribute('aria-label', _t('Prędkość'));
+  GAZ.forEach((g, i) => { const b = document.createElement('button'); b.append(ikona(Array.from({ length: i + 1 }, (_, k) => ['path', { d: 'M' + (5 + k * 5) + ' 9l4 5-4 5' }]))); b.dataset.tip = _t('Prędkość') + ' ' + (i + 1); b.setAttribute('aria-label', _t('Prędkość') + ' ' + (i + 1));
+    b.classList.toggle('on', g === gaz); b.setAttribute('aria-pressed', String(g === gaz)); b.onclick = () => { gaz = g; for (const x of sg.children) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); } ustawGaz(); }; sg.append(b); });
+  segInit(sg);
   $('#mOstrz').textContent = ''; $('#mIle').textContent = '';
   $('#mOpis').textContent = ''; $('#mOpis').hidden = true; $('#mechPanel').classList.add('jedz');
   jazdaStart();
 }
 $('#jOdNowa').onclick = () => { if (tryb === 'jedz') jazdaStart(); };
+// nowy gaz w trakcie jazdy: silniki kręcą się od razu szybciej albo wolniej (te same, w tej samej kolejności co przy starcie)
+function ustawGaz() {
+  if (!jazda || jazda.zabawka) return;
+  const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w)); if (!sl.length) return;
+  jazda.predkosc = sl[0].v; jazda.dodatkowe = sl.slice(1).map(x => ({ w: x.w, v: x.v }));
+}
 
 // zwolnienie pokazu w „Pokręć”: prawdziwe silniki kręcą się za szybko, żeby było widać zęby — najszybsza część robi
 // najwyżej półtora obrotu na sekundę
@@ -378,10 +393,15 @@ function silBtnStan() {
 }
 function glowny() {
   const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'jedz' ? (jazda && jazda.zabawka ? { t: 'Popchnij', i: IKONY.pchnij } : jRaf ? { t: 'Stop', i: IKONY.stop } : { t: 'Jedź', i: IKONY.krec }) : sam ? { t: 'Stop', i: IKONY.stop } : silniki().some(x => x.v) ? { t: 'Start', i: IKONY.krec } : null;   // Start jest tylko w maszynie z silnikiem
-  b.hidden = $('#psep').hidden = !d;
+  // bez silnika Start jest wyszarzony (nie znika — pasek ma zawsze tę samą szerokość); maszynę kręci się wtedy korbą
+  b.hidden = $('#psep').hidden = false; b.disabled = !d; b.classList.toggle('wyl', !d);
+  if (!d) b.dataset.tip = _t('Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą. Albo załóż silnik.'); else delete b.dataset.tip;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
   const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz'); lb.setAttribute('aria-label', _t('Losuj'));
   silBtnStan();
+  const dd = d || { t: 'Start', i: IKONY.krec };
+  b.querySelector('span').textContent = _t(dd.t);
+  const s0 = b.querySelector('svg'); s0.textContent = ''; const p0 = document.createElementNS(SVGNS, 'path'); p0.setAttribute('d', dd.i); s0.append(p0);
   if (!d) return;
   b.querySelector('span').textContent = _t(d.t);
   const s = b.querySelector('svg'); s.textContent = ''; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d.i); s.append(p);
@@ -477,7 +497,7 @@ function odswiezReszte() {
   if (tryb === 'jedz') return;
   panel();
   // nic nie zaznaczone, a maszyna się rusza albo ktoś nią kręci: panel ruchu (co z czym i jak szybko)
-  const ruch = zaz == null && (!!sam || !!chwycony); $('#mechPanel').hidden = !ruch; if (ruch) { $('#mNazwa').textContent = _t('Ruch'); $('#jTor').hidden = $('#jOdNowa').hidden = true; $('#mLista').hidden = false; mechPanel(); }
+  const ruch = zaz == null && (!!sam || !!chwycony); $('#mechPanel').hidden = !ruch; if (ruch) { $('#mNazwa').textContent = _t('Ruch'); $('#jTor').hidden = $('#jOdNowa').hidden = $('#jGaz').hidden = true; $('#mLista').hidden = false; mechPanel(); }
   const pusto = (model.elementy.length === 0 && !reka) || galeriaOtwarta; if (pusto) galeria(); $('#pusto').hidden = !pusto; if (pusto) dopasujGalerie();
   $('#pusto').classList.toggle('nad', pusto && model.elementy.length > 0); $('#polka').hidden = galeriaOtwarta; if (galeriaOtwarta) $('#panel').hidden = $('#mechPanel').hidden = true; $('#nowyBtn').classList.toggle('on', galeriaOtwarta && model.elementy.length > 0);
 }
@@ -505,6 +525,7 @@ function panel() {
   const pp = $('#pParam'); pp.textContent = '';
   const par = model.parametry(el);
   for (const p of c.parametry) {
+    if (c.silnik && p.id === 'moc') continue;   // prędkością silników rządzi gaz w Jedź
     const w = document.createElement('div'); w.className = 'prm';
     if (p.typ === 'lista') {
       const r1 = document.createElement('div'), lab = document.createElement('span'); r1.className = 'r1'; lab.className = 'lab'; lab.textContent = _t(p.nazwa); r1.append(lab);
@@ -770,7 +791,14 @@ function galeria() {
   const g = $('#galeria'); if (!g) return;
   const stan = root.dataset.theme + '|' + _lang + '|' + kat.modele.length; if (g.dataset.stan === stan && g.childElementCount) return;   // już narysowana
   g.dataset.stan = stan; g.textContent = ''; const nr = ++galeriaNr, obrazki = [];
-  const h = document.createElement('h2'); h.textContent = _t('Wybierz maszynę i ją przerób'); g.append(h);
+  // Na górze: tytuł i dwa duże guziki (losowa maszyna, budowanie od zera); niżej trzy grupy maszyn. Kostka przy nazwie
+  // grupy losuje maszynę z tej grupy (zgłoszenie 3.12.2026: ekran startowy był niezrozumiały).
+  const KOSTKA = [['rect', { x: 4, y: 4, width: 20, height: 20, rx: 4.5 }], ...[[9.5, 9.5], [18.5, 9.5], [14, 14], [9.5, 18.5], [18.5, 18.5]].map(([cx, cy]) => ['circle', { cx, cy, r: 1.2 }])];
+  const gora = document.createElement('div'); gora.className = 'ggora';
+  const h = document.createElement('h2'); h.textContent = _t('Co budujemy?');
+  const duzy = (napis, ik, f, klasa) => { const b = document.createElement('button'), s = document.createElement('span'), k = ikona(ik); b.className = 'gduzy ' + klasa; s.textContent = napis; b.append(k, s); b.onclick = f; return b; };
+  gora.append(h, duzy(_t('Losuj maszynę'), KOSTKA, () => losujModel(), 'los'), duzy(_t('Zacznij od zera'), [['path', { d: 'M14 7v14M7 14h14' }]], () => nowy(), 'zero'));
+  g.append(gora);
   const przycisk = (napis, f, klasa, id) => {
     const b = document.createElement('button'), s = document.createElement('span'); b.className = 'gm' + (klasa ? ' ' + klasa : ''); s.textContent = napis; b.onclick = f;
     if (id) { const m = kat.modele.find(x => x.id === id), ik = ikona(m && Array.isArray(m.ikona) && m.ikona.length ? m.ikona : [['rect', { x: 6, y: 9, width: 16, height: 10, rx: 2 }]]); ik.classList.add('gik'); b.append(ik); } else if (klasa === 'zero') { const k = ikona([['path', { d: 'M14 7v14M7 14h14' }]]); k.classList.add('gik'); b.append(k); } else if (klasa === 'los') { const k = ikona([['rect', { x: 4, y: 4, width: 20, height: 20, rx: 4.5 }], ...[[9.5, 9.5], [18.5, 9.5], [14, 14], [9.5, 18.5], [18.5, 18.5]].map(([cx, cy]) => ['circle', { cx, cy, r: 1.2 }])]); k.classList.add('gkostka'); b.append(k); }
@@ -778,10 +806,9 @@ function galeria() {
   };
   for (const [id, nazwa] of GRUPY) {
     const lista = kat.modele.filter(m => (m.rodzaj || 'pracuje') === id); if (!lista.length) continue;
-    const gr = document.createElement('div'), n = document.createElement('div'), k = document.createElement('div'); gr.className = 'ggr'; n.className = 'gnag'; n.textContent = _t(nazwa); k.className = 'gk';
+    const gr = document.createElement('div'), n = document.createElement('div'), k = document.createElement('div'); gr.className = 'ggr'; n.className = 'gnag'; k.className = 'gk';
+    const nn = document.createElement('span'); nn.textContent = _t(nazwa); const kb = document.createElement('button'); kb.className = 'gkost'; kb.append(ikona(KOSTKA)); kb.dataset.tip = _t('Losuj') + ': ' + _t(nazwa); kb.setAttribute('aria-label', _t('Losuj') + ': ' + _t(nazwa)); kb.onclick = () => losujModel(undefined, id); n.append(nn, kb);
     for (const m of lista) k.append(przycisk(_t(m.nazwa), () => otworzGotowy(m.id), '', m.id));
-    k.append(przycisk(_t('Losuj'), () => losujModel(undefined, id), 'los'));   // losowanie w każdej grupie
-    if (id === 'pracuje') k.append(przycisk(_t('Od zera'), () => nowy(), 'zero'));
     gr.append(n, k); g.append(gr);
   }
   dopasujGalerie();
@@ -1097,6 +1124,6 @@ window.klockiTest = {
   losuj: losujModel, gotowy: otworzGotowy,
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
   claude: toggleClaude, claudeWyslij, claudeBierz, claudeStan: () => ({ trwa: claudeTrwa, ma: claudeMa && { rodzaj: claudeMa.rodzaj, nazwa: claudeMa.nazwa }, stan: $('#claudeStan').textContent, bledy: [...document.querySelectorAll('#claudeBledy .ostrz')].map(d => d.textContent), wlasne: wlasne().map(c => c.id) }),
-  najedz: i => { viewer.podswietl(-1); viewer.podswietl(i); return viewer.duch.children.length; }, silnik: przelaczSilnik, silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
+  najedz: i => { viewer.podswietl(-1); viewer.podswietl(i); return viewer.duch.children.length; }, gaz: g => { if (g !== undefined) { gaz = g; ustawGaz(); } return gaz; }, silnik: przelaczSilnik, silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

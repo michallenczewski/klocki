@@ -45,12 +45,15 @@ const SCENARIUSZ = `(async () => {
   T.tor('plasko'); await czekaj(1500); { const g = document.querySelector('#glowny'), x0 = T.jazda().x; const napis = g.textContent; g.click(); let ruszyla = false; for (let i = 0; i < 40 && !ruszyla; i++) { await czekaj(100); ruszyla = Math.abs(T.jazda().x - x0) > 100; } w.popchnij = { napis, ruszyla }; }   // czeka do 4 s: okno sprawdzianu bywa wolne
   // przełącznik „Silnik”: w wózku zdejmuje silnik i zakłada go z powrotem
   T.tryb('buduj'); T.wczytaj(await (await fetch('katalog/modele/wozek.klocki')).text()); await czekaj(200);
-  const ileS = () => T.model.elementy.filter(e => e.typ === 'silnik').length, guzik = () => { const b = document.querySelector('#silBtn'), g = document.querySelector('#glowny'); return { widac: !b.hidden, wl: b.classList.contains('on'), korb: T.model.elementy.filter(e => e.typ === 'korba').length, start: !g.hidden }; };
+  const ileS = () => T.model.elementy.filter(e => e.typ === 'silnik').length, guzik = () => { const b = document.querySelector('#silBtn'), g = document.querySelector('#glowny'); return { widac: !b.hidden, wl: b.classList.contains('on'), korb: T.model.elementy.filter(e => e.typ === 'korba').length, start: !g.hidden && !g.disabled }; };
   w.silnik = [{ n: ileS(), ...guzik() }]; document.querySelector('#silBtn').click(); await czekaj(200); w.silnik.push({ n: ileS(), ...guzik() });
   document.querySelector('#silBtn').click(); await czekaj(400); w.silnik.push({ n: ileS(), ...guzik(), napedy: T.silniki().length });
   // galeria mieści się bez przewijania
   // pusty model wczytany bez pytania o zapis (nowy() otworzyłby okienko systemowe)
-  T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 3, elementy: [] })); await czekaj(300); { const g = document.querySelector('#galeria'); w.galeria = { przewija: g.scrollHeight > g.clientHeight + 1, kafli: g.querySelectorAll('.gm').length, losuj: g.querySelectorAll('.gm.los').length }; }
+  T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 3, elementy: [] })); await czekaj(300); { const g = document.querySelector('#galeria'); w.galeria = { przewija: g.scrollHeight > g.clientHeight + 1, kafli: g.querySelectorAll('.gm').length, losuj: g.querySelectorAll('.gkost').length, duze: g.querySelectorAll('.gduzy').length, pasek: (() => { const p = document.querySelector('#pastylka'); const w = []; for (const t of ['buduj', 'jedz', 'druk', 'buduj']) { T.tryb(t); w.push(Math.round(p.getBoundingClientRect().width)); } return w; })() }; }
+  // gaz: program zaczyna od najmniejszych obrotów, a w Jedź wyższy gaz daje szybszą jazdę
+  T.wczytaj(await (await fetch('katalog/modele/wozek.klocki')).text()); T.tryb('jedz'); T.tor('plasko'); await czekaj(1500);
+  { const g0 = T.gaz(), x0 = T.jazda().x; await czekaj(1000); const v1 = Math.abs(T.jazda().x - x0); T.gaz(100); const x1 = T.jazda().x; await czekaj(1000); const v2 = Math.abs(T.jazda().x - x1); T.gaz(10); w.gaz = { g0, v1: Math.round(v1), v2: Math.round(v2), guziki: document.querySelectorAll('#jGaz button').length }; }
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
 })()`;
@@ -77,7 +80,8 @@ try {
   ok(/Popchnij/.test(wynik.popchnij.napis) && wynik.popchnij.ruszyla, 'w Jedź łazik bez silnika ma guzik „Popchnij” i po nim rusza: ' + JSON.stringify(wynik.popchnij));
   ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);
   ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[0].start && wynik.silnik[1].n === 0 && wynik.silnik[1].korb === 1 && !wynik.silnik[1].start && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].korb === 0 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
-  ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
+  ok(wynik.gaz.g0 === 10 && wynik.gaz.guziki === 4 && wynik.gaz.v2 > wynik.gaz.v1 * 2, 'silniki ruszają na najmniejszym gazie, w Jedź są 4 prędkości i wyższa jedzie szybciej: ' + JSON.stringify(wynik.gaz));
+  ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 2 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);
   ok(wynik.obrot === -30 && wynik.mech.zazebienia === 1, 'mechanizm: ćwierć obrotu korby = −30° drugiej osi (' + wynik.obrot + ')');
