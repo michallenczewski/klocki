@@ -22,7 +22,7 @@
    "id": 2,
    "typ": "os",
    "parametry": {
-    "dlugosc": 10,
+    "dlugosc": 6,
     "wysun": 0
    },
    "rodzic": 1,
@@ -196,20 +196,6 @@
   },
   {
    "id": 29,
-   "typ": "korba",
-   "parametry": {
-    "rodzaj": "raczka",
-    "dl": 2
-   },
-   "rodzic": 2,
-   "zaczep": "piasta",
-   "zaczepRodzica": "poz:9",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0
-  },
-  {
-   "id": 30,
    "typ": "kabina",
    "parametry": {
     "ksztalt": "kopula",
@@ -224,7 +210,7 @@
    "kat": 0
   },
   {
-   "id": 31,
+   "id": 30,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -233,10 +219,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 30
+   "nalezy": 29
   },
   {
-   "id": 32,
+   "id": 31,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -245,10 +231,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 30
+   "nalezy": 29
   },
   {
-   "id": 33,
+   "id": 32,
    "typ": "antena",
    "parametry": {
     "wys": 3,
@@ -260,10 +246,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "para": 36
+   "para": 35
   },
   {
-   "id": 34,
+   "id": 33,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -272,10 +258,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 33
+   "nalezy": 32
   },
   {
-   "id": 35,
+   "id": 34,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -284,10 +270,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 33
+   "nalezy": 32
   },
   {
-   "id": 36,
+   "id": 35,
    "typ": "antena",
    "parametry": {
     "wys": 3,
@@ -299,10 +285,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "para": 33
+   "para": 32
   },
   {
-   "id": 37,
+   "id": 36,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -311,10 +297,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 36
+   "nalezy": 35
   },
   {
-   "id": 38,
+   "id": 37,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -323,7 +309,7 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 36
+   "nalezy": 35
   }
  ],
  "polaczenia": [

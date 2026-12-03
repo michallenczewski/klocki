@@ -240,7 +240,11 @@ function jazdaStart() {
 }
 function jazdaRuch(v) {
   cancelAnimationFrame(jRaf); jRaf = 0;
-  if (v && jazda) { jT = performance.now(); const krok = t => { jazda.krok((t - jT) / 1000); jT = t; jazdaRysuj(); jRaf = requestAnimationFrame(krok); }; jRaf = requestAnimationFrame(krok); }
+  if (v && jazda) { jT = performance.now(); const krok = t => {
+    const stan = jazda.krok((t - jT) / 1000); jT = t; jazdaRysuj();
+    if (stan) { jRaf = 0; glowny(); toast(_t(stan === 'meta' ? 'Meta! Koniec toru.' : 'Maszyna wypadła z toru.')); return; }   // na końcu toru stajemy
+    jRaf = requestAnimationFrame(krok);
+  }; jRaf = requestAnimationFrame(krok); }
   glowny();
 }
 function trybJedz(v) {
@@ -301,7 +305,7 @@ function glowny() {
   const s = b.querySelector('svg'); s.textContent = ''; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d.i); s.append(p);
 }
 $('#losBtn').onclick = () => losujModel();
-$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') jazdaRuch(!jRaf); else if (tryb === 'krec') krecSam(!sam); else losujModel(); };
+$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') { if (jazda && jazda.stan) jazdaStart(); else jazdaRuch(!jRaf); } else if (tryb === 'krec') krecSam(!sam); else losujModel(); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
 // Otwarty plik jest od losowego pojazdu odpinany (po pytaniu o niezapisane zmiany), żeby „Zapisz” go nie nadpisało.
 const losujModel = ziarno => kolej(async () => {

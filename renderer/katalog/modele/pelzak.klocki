@@ -33,8 +33,8 @@
    "id": 3,
    "typ": "os",
    "parametry": {
-    "dlugosc": 8,
-    "wysun": 0
+    "dlugosc": 2,
+    "wysun": -1
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -65,7 +65,7 @@
    },
    "rodzic": 3,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:2",
+   "zaczepRodzica": "poz:1",
    "obrot": 0,
    "lustro": false,
    "kat": 0
@@ -289,11 +289,11 @@
     "rodzaj": "raczka",
     "dl": 2
    },
-   "rodzic": 3,
+   "rodzic": 2,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:-5",
+   "zaczepRodzica": "poz:7",
    "obrot": 0,
-   "lustro": true,
+   "lustro": false,
    "kat": 0
   }
  ],

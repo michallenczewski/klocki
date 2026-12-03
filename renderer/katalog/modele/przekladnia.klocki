@@ -36,8 +36,8 @@
    "id": 3,
    "typ": "os",
    "parametry": {
-    "dlugosc": 10,
-    "wysun": 0
+    "dlugosc": 6,
+    "wysun": -3
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -95,7 +95,7 @@
    },
    "rodzic": 3,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:5",
+   "zaczepRodzica": "poz:2",
    "obrot": 0,
    "lustro": false,
    "kat": 0
@@ -108,7 +108,7 @@
    },
    "rodzic": 3,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:8",
+   "zaczepRodzica": "poz:5",
    "obrot": 0,
    "lustro": false,
    "kat": 0

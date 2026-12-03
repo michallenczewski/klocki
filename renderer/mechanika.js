@@ -230,7 +230,7 @@ export class Mechanika {
       wir.forEach((w, i) => this.daj(w, w.rodzaj === 'przesuw' ? przed[i] : przed[i] + (los() * 2 - 1) * (30 + 6 * proba)));
       if (this.domknij(zespol, null) && this.wGranicach()) return true;
     }
-    wir.forEach((w, i) => this.daj(w, przed[i]));
+    wszystkie.forEach((w, i) => this.daj(w, start[i]));   // także zębatki grup, które próby przestawiły
     return false;
   }
   domknij(zespol, stala) {

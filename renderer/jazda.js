@@ -9,15 +9,17 @@ const G = 24525;          // przyspieszenie ziemskie w jednostkach LDraw na s² 
 const K_N = G * 1.5, C_N = 2 * Math.sqrt(K_N) * 0.6, C_T = 250, MI = 0.9;   // sprężyna i tłumienie styku, tarcie
 const DT = 1 / 600;
 
-// Tory: lista prostokątów [x0, x1, z0, z1] w jednostkach LDraw; start w x = 0. Przeszkody są po obu stronach,
-// bo maszyna może ruszyć w każdą z nich.
+// Tory: lista prostokątów [x0, x1, z0, z1] w jednostkach LDraw; start w x = 0, tor kończy się w ±koniec (meta).
+// Przeszkody są po obu stronach, bo maszyna może ruszyć w każdą z nich.
 const lustro = l => [...l, ...l.map(([a, b, c, d]) => [-b, -a, c, d])];
+const ziemia = k => [-k - 260, k + 260, -200, 0];
 export const TORY = {
-  plasko: { nazwa: 'Płasko', pudla: () => [[-40000, 40000, -200, 0]] },
-  garby: { nazwa: 'Garby', pudla: () => [[-40000, 40000, -200, 0], ...lustro([0, 1, 2, 3, 4, 5].map(i => [450 + i * 320, 450 + i * 320 + 70, 0, 14 + i * 7]))] },
-  schody: { nazwa: 'Schody', pudla: () => [[-40000, 40000, -200, 0], ...lustro([0, 1, 2, 3, 4].map(i => [450 + i * 170, 40000, i * 34, (i + 1) * 34]))] },
-  szczelina: { nazwa: 'Dziura', pudla: () => [[-500, 500, -200, 0], ...lustro([[640, 1700, -200, 0], [1940, 40000, -200, 0]])] },
+  plasko: { nazwa: 'Płasko', koniec: 2400, pudla: k => [ziemia(k)] },
+  garby: { nazwa: 'Garby', koniec: 2700, pudla: k => [ziemia(k), ...lustro([0, 1, 2, 3, 4, 5].map(i => [450 + i * 320, 450 + i * 320 + 70, 0, 14 + i * 7]))] },
+  schody: { nazwa: 'Schody', koniec: 2000, pudla: k => [ziemia(k), ...lustro([0, 1, 2, 3, 4].map(i => [450 + i * 170, k + 260, i * 34, (i + 1) * 34]))] },
+  szczelina: { nazwa: 'Dziura', koniec: 2900, pudla: k => [[-500, 500, -200, 0], ...lustro([[640, 1700, -200, 0], [1940, k + 260, -200, 0]])] },
 };
+const START = 260;   // z tej wysokości (ok. 10 cm) maszyna spada na tor
 
 // punkty obrysu prostej bryły w układzie części
 function probki(b) {
@@ -35,7 +37,7 @@ export class Jazda {
   // naped: wirnik, którym kręci silnik; predkosc: stopnie (albo jednostki) na sekundę;
   // dodatkowe: inne napędy [{ w, v }] — np. koła, gdy główny napęd kręci czymś innym
   constructor(model, mech, tor, naped, predkosc, dodatkowe = []) {
-    this.model = model; this.mech = mech; this.tor = TORY[tor] ? tor : 'plasko'; this.pudla = TORY[this.tor].pudla();
+    this.model = model; this.mech = mech; this.tor = TORY[tor] ? tor : 'plasko'; this.koniec = TORY[this.tor].koniec; this.pudla = TORY[this.tor].pudla(this.koniec);
     this.naped = naped; this.predkosc = predkosc; this.dodatkowe = dodatkowe;
     this.lokalne = new Map();
     for (const e of model.elementy) {
@@ -60,14 +62,15 @@ export class Jazda {
   reset() {
     this.P = this.punkty(); const { cx, cz } = this.masa(this.P);
     let minZ = Infinity; for (let i = 1; i < this.P.length; i += 2) minZ = Math.min(minZ, this.P[i]);
-    // maszyna staje nad torem środkiem w x = 0, tuż nad ziemią
-    this.s = { x: 0, z: (Number.isFinite(minZ) ? cz - minZ : 0) + 2, kat: 0, vx: 0, vz: 0, w: 0 };
-    this.czas = 0;
+    // maszyna zawisa nad torem środkiem w x = 0 i spada na niego
+    this.s = { x: 0, z: (Number.isFinite(minZ) ? cz - minZ : 0) + START, kat: 0, vx: 0, vz: 0, w: 0 };
+    this.czas = 0; this.stan = null;   // stan: null — jedzie, 'meta' — dojechała do końca toru, 'spadla' — wypadła z toru
   }
   // położenie początku układu modelu na torze i pochylenie (dla widoku)
   poza() { const { cx, cz } = this.masa(this.P), c = Math.cos(this.s.kat), s = Math.sin(this.s.kat); return { x: this.s.x - (cx * c + cz * s), z: this.s.z - (-cx * s + cz * c), kat: this.s.kat }; }
   // jeden krok animacji (dt sekund): mechanizm o kawałek dalej, potem fizyka małymi krokami
   krok(dt) {
+    if (this.stan) return this.stan;
     dt = Math.min(dt, 0.05);
     const P0 = this.P;
     if (this.naped && this.predkosc) this.mech.krec(this.naped, this.predkosc * dt);
@@ -104,7 +107,9 @@ export class Jazda {
       st.w *= 1 - 0.4 * h;   // odrobina tłumienia, żeby maszyna nie kołysała się w nieskończoność
       st.x += st.vx * h; st.z += st.vz * h; st.kat += st.w * h;
     }
-    if (![st.x, st.z, st.kat, st.vx, st.vz, st.w].every(Number.isFinite) || st.z < -3000) this.reset();   // spadła z toru albo coś poszło źle: od nowa
     this.P = P1; this.czas += dt;
+    if (![st.x, st.z, st.kat, st.vx, st.vz, st.w].every(Number.isFinite)) { this.reset(); return null; }   // coś poszło źle: od nowa
+    if (st.z < -500) this.stan = 'spadla'; else if (Math.abs(st.x) >= this.koniec) this.stan = 'meta';
+    return this.stan;
   }
 }

@@ -46,5 +46,17 @@
  {
   "id": "pelzak",
   "nazwa": "Pełzak"
+ },
+ {
+  "id": "szprychy",
+  "nazwa": "Pojazd na szprychach"
+ },
+ {
+  "id": "szescionog",
+  "nazwa": "Sześcionóg"
+ },
+ {
+  "id": "strandbeest",
+  "nazwa": "Noga Jansena"
  }
 ]

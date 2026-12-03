@@ -57,7 +57,8 @@ const MECHANIZMY = {
   },
   // ręce: korba na osi, łącznik i długa belka-ręka, która macha
   rece(m, r, b) {
-    const sz = m.parametry(b).sz, os = wBok(m, 'os', b, 'bok:1', 0, { dlugosc: 10 }); if (!os) return null;
+    // oś kończy się równo z korbami: w następnej płaszczyźnie chodzą łączniki i nie mogą trafić na oś
+    const sz = m.parametry(b).sz, os = wBok(m, 'os', b, 'bok:1', 0, { dlugosc: sz + 2 }); if (!os) return null;
     const out = [os], dl = r.z([7, 9, 11]);
     for (const st of [1, -1]) {
       const kr = naOs(m, 'belka-z-osia', os, (sz + 1) * st, { dl: 2 }); if (!kr) return out;
@@ -70,7 +71,6 @@ const MECHANIZMY = {
       const mj = stronaOtworu(m, 'belka', kr, 'otw:1', { dl: 7 }, false); if (!mj) return out;
       const la = m.dodaj('belka', mj, { dl: 7 }); if (!spnij(m, la, 'otw:6', reka, 'otw:3')) return out;
     }
-    naOs(m, 'korba', os, sz + 5, { rodzaj: 'raczka', dl: 2 });
     return out;
   },
   // przekładnia: korba z małą zębatką kręci dużą, a z nią śmigło-wiatrak albo koło
@@ -94,7 +94,14 @@ function mechanizm(m, r, h) {
     if (!czysto(m, b)) { m.usun(cokol.id); continue; }
     const przepis = r.z(Object.keys(MECHANIZMY)), dodane = MECHANIZMY[przepis](m, r, b) || [];
     const mech = new Mechanika(m); mech.przelicz();
-    const galaz = m.galaz(cokol.id), dobrze = dodane.length && !mech.konflikty.length && mech.wirniki.size >= 2 && [...galaz].every(id => !m.el(id) || m.czesc(m.el(id)).lacznik || czysto(m, m.el(id)));
+    const galaz = m.galaz(cokol.id); let dobrze = dodane.length && !mech.konflikty.length && mech.wirniki.size >= 2 && m.uwagi().size === 0 && [...galaz].every(id => !m.el(id) || m.czesc(m.el(id)).lacznik || czysto(m, m.el(id)));
+    // mechanizm nie może w nic wchodzić w całym swoim ruchu, nie tylko w ustawieniu wyjściowym
+    if (dobrze) {
+      const w = [...mech.wirniki.values()].filter(x => galaz.has(x.id)).sort((a, b) => mech.zespol(b).length - mech.zespol(a).length)[0];
+      const stan = m.elementy.map(e => [e, e.kat, e.suw]);
+      for (let i = 0; w && i < 24 && dobrze; i++) { if (!mech.krec(w, 15) || m.uwagi().size) dobrze = false; }
+      for (const [e, k, s] of stan) { e.kat = k; if (s === undefined) delete e.suw; else e.suw = s; } m.zmiana();
+    }
     if (dobrze) return true;
     m.usun(cokol.id);
   }

@@ -222,6 +222,21 @@ export class Model {
       const wchodzi = pudla.get(a.id).some(p => pudla.get(b.id).some(q => nachodza(p, q)));
       if (wchodzi) { dodaj(a.id, 'Ta część wchodzi w inną.'); dodaj(b.id, 'Ta część wchodzi w inną.'); }
     }
+    // Oś, która przechodzi przez bryłę części, a nie przez jej otwór: w prawdziwym modelu tak się nie da.
+    // Nie liczą się części nasadzone na tę oś ani ta, w której otworze oś siedzi.
+    for (const os of this.elementy) {
+      if (os.typ !== 'os' || os.rodzic == null || !this.el(os.rodzic)) continue;
+      const mo = this.uklad().get(os.id).m, L = this.parametry(os).dlugosc * M / 2, c = punkt(mo, [0, 0, 0]), a = kierunek(mo, [0, 1, 0]);
+      const obb = { c, u: [kierunek(mo, [1, 0, 0]), a, kierunek(mo, [0, 0, 1])], h: [4, L, 4] }, pMin = [0, 1, 2].map(i => c[i] - Math.abs(a[i]) * L - 6), pMax = [0, 1, 2].map(i => c[i] + Math.abs(a[i]) * L + 6);
+      for (const e of cz) {
+        if (e.rodzic === os.id || e.id === os.rodzic) continue;
+        const trafia = pudla.get(e.id).some(b => [0, 1, 2].every(k => Math.min(b.max[k], pMax[k]) - Math.max(b.min[k], pMin[k]) > 1.5) && obbNachodza(obb, b.obb || { c: b.min.map((v, i) => (v + b.max[i]) / 2), u: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: b.max.map((v, i) => (v - b.min[i]) / 2 * (b.walec ? 0.8 : 1)) }));
+        if (!trafia) continue;
+        // oś w otworze tej części (druga ściana, zębatka pośrednia na innej osi itp.) nie jest kolizją
+        const me = this.uklad().get(e.id).m, wOtworze = this.zaczepy(e).some(z => { if (z.typ !== 'okragly' && z.typ !== 'krzyzowy') return false; const q = punkt(me, z.p), d = q.map((v, i) => v - c[i]), t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return Math.abs(t) <= L + 1 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 2; });
+        if (!wOtworze) { dodaj(e.id, 'Przez tę część przechodzi oś — tak nie da się tego złożyć.'); dodaj(os.id, 'Ta oś przechodzi przez inną część.'); }
+      }
+    }
     this._uwagi = out; return out;
   }
 
@@ -308,7 +323,7 @@ export class Model {
     }
     if (typ === 'os') {   // oś przez otwór: najkrótsza, która wystaje po module z każdej strony (chyba że podano długość)
       const szer = Math.round(((miejsce.z.dlugosc || 0) + 2) / M), dl = par && par.dlugosc ? par.dlugosc : DL_OSI.find(x => x >= szer + 2) || DL_OSI[DL_OSI.length - 1];
-      return this.nowy('os', { parametry: { dlugosc: dl }, rodzic: miejsce.el.id, zaczep: 'poz:0', zaczepRodzica: miejsce.z.id });
+      return this.nowy('os', { parametry: { dlugosc: dl, ...(par && par.wysun ? { wysun: par.wysun } : {}) }, rodzic: miejsce.el.id, zaczep: 'poz:0', zaczepRodzica: miejsce.z.id });
     }
     if (miejsce.el.typ === 'os') return this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczep: K.mocowanie(this.kat, c, K.domyslne(c))[0], zaczepRodzica: miejsce.z.id, lustro: miejsce.z.k < 0 });
     if (this.parami(typ)) return this.dodajKola(miejsce.el, miejsce.z.id, par, typ);
@@ -530,7 +545,8 @@ export class Model {
     const spiete = new Set(this.spiecia.flatMap(s => [s.a + '|' + s.za + '|' + (s.sa || 0), s.b + '|' + s.zb + '|' + (s.sb || 0)]));
     // zajęty jest otwór, w którym coś siedzi (oś, kołek, część) i ten, którym część sama jest przypięta
     const siedzi = (z, st) => this.elementy.some(x => x.rodzic === e.id && x.spina == null && x.zaczepRodzica === z.id && (!x.strona || !st || x.strona === st));
-    return this.styki(e).filter(k => k.z.id !== e.zaczep && !siedzi(k.z, k.strona) && !spiete.has(e.id + '|' + k.z.id + '|' + (k.strona || 0))).map(k => ({ el: e, ...k }));
+    // otwór, którym część sama jest przypięta, jest zajęty tylko od strony rodzica (−1); druga strona jest wolna
+    return this.styki(e).filter(k => !(k.z.id === e.zaczep && (!k.strona || k.strona === -1)) && !siedzi(k.z, k.strona) && !spiete.has(e.id + '|' + k.z.id + '|' + (k.strona || 0))).map(k => ({ el: e, ...k }));
   }
   // otwory innych części, z którymi można spiąć element e
   celeSpiecia(e) { return this.elementy.filter(x => x.id !== e.id && !this.czesc(x).lacznik).flatMap(x => this.otworyDoSpiecia(x)); }
