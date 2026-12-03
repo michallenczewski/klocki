@@ -19,8 +19,8 @@
    "id": 2,
    "typ": "os",
    "parametry": {
-    "dlugosc": 8,
-    "wysun": -1
+    "dlugosc": 5,
+    "wysun": -4
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -31,13 +31,13 @@
   },
   {
    "id": 3,
-   "typ": "kolo-lego",
+   "typ": "zebatka",
    "parametry": {
-    "srednica": 49
+    "zeby": 40
    },
    "rodzic": 2,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:-5",
+   "zaczepRodzica": "poz:-2",
    "obrot": 0,
    "lustro": true,
    "kat": 0
@@ -50,30 +50,17 @@
    },
    "rodzic": 2,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:3",
+   "zaczepRodzica": "poz:2",
    "obrot": 0,
    "lustro": false,
    "kat": 0
   },
   {
    "id": 5,
-   "typ": "zebatka",
-   "parametry": {
-    "zeby": 40
-   },
-   "rodzic": 2,
-   "zaczep": "piasta",
-   "zaczepRodzica": "poz:7",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0
-  },
-  {
-   "id": 6,
    "typ": "os",
    "parametry": {
-    "dlugosc": 8,
-    "wysun": -1
+    "dlugosc": 5,
+    "wysun": -4
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -83,50 +70,37 @@
    "kat": 0
   },
   {
-   "id": 7,
-   "typ": "kolo-lego",
+   "id": 6,
+   "typ": "zebatka",
    "parametry": {
-    "srednica": 49
+    "zeby": 40
    },
-   "rodzic": 6,
+   "rodzic": 5,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:-5",
+   "zaczepRodzica": "poz:-2",
    "obrot": 0,
    "lustro": true,
    "kat": 0
   },
   {
-   "id": 8,
+   "id": 7,
    "typ": "kolo-lego",
    "parametry": {
     "srednica": 49
    },
-   "rodzic": 6,
+   "rodzic": 5,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:3",
+   "zaczepRodzica": "poz:2",
    "obrot": 0,
    "lustro": false,
    "kat": 0
   },
   {
-   "id": 9,
-   "typ": "zebatka",
-   "parametry": {
-    "zeby": 40
-   },
-   "rodzic": 6,
-   "zaczep": "piasta",
-   "zaczepRodzica": "poz:7",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0
-  },
-  {
-   "id": 10,
+   "id": 8,
    "typ": "os",
    "parametry": {
-    "dlugosc": 5,
-    "wysun": -4
+    "dlugosc": 4,
+    "wysun": 1
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -136,24 +110,91 @@
    "kat": 352.5
   },
   {
-   "id": 11,
+   "id": 9,
    "typ": "zebatka",
    "parametry": {
     "zeby": 24
    },
-   "rodzic": 10,
+   "rodzic": 8,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:4",
+   "zaczepRodzica": "poz:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 10,
+   "typ": "wahacz",
+   "parametry": {
+    "dl": 9
+   },
+   "rodzic": 8,
+   "zaczep": "otw:4",
+   "zaczepRodzica": "poz:-3",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 11,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 4,
+    "wysun": -3
+   },
+   "rodzic": 10,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:0",
    "obrot": 0,
    "lustro": false,
    "kat": 0
   },
   {
    "id": 12,
+   "typ": "kolo-lego",
+   "parametry": {
+    "srednica": 49
+   },
+   "rodzic": 11,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 13,
    "typ": "os",
    "parametry": {
-    "dlugosc": 6,
+    "dlugosc": 4,
     "wysun": -3
+   },
+   "rodzic": 10,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:8",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 14,
+   "typ": "kolo-lego",
+   "parametry": {
+    "srednica": 49
+   },
+   "rodzic": 13,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 15,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 3,
+    "wysun": 0
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -163,28 +204,28 @@
    "kat": 0
   },
   {
-   "id": 13,
+   "id": 16,
    "typ": "zebatka",
    "parametry": {
     "zeby": 40
    },
-   "rodzic": 12,
+   "rodzic": 15,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:5",
+   "zaczepRodzica": "poz:2",
    "obrot": 0,
    "lustro": false,
    "kat": 0
   },
   {
-   "id": 24,
+   "id": 27,
    "typ": "korba",
    "parametry": {
     "rodzaj": "raczka",
     "dl": 2
    },
-   "rodzic": 12,
+   "rodzic": 15,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:-5",
+   "zaczepRodzica": "poz:-2",
    "obrot": 0,
    "lustro": true,
    "kat": 0

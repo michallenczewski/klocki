@@ -265,37 +265,51 @@ export const MODELE = {
   }],
   // --- maszyny z samych klocków Technic ---
   wozek: ['Wózek na korbę', ({ m, na, naOsi, wybor, kNaOsi, naped }) => {
-    // Rama 5 × 11 stoi bokiem; dwie osie z kołami w dolnej belce, po kole z każdej strony ramy. Przekładnia jest na
-    // zewnątrz, za kołami strony B, cała na widoku: silnik na górnej belce kręci osią z górną zębatką, ta środkową
-    // zębatkę w dolnej belce, a środkowa obie zębatki na osiach kół.
-    // Przekładnie do losowania: [rozstaw osi kół od środka w otworach, zęby górnej, środkowej, na osiach kół].
-    // Zębatka środkowa tylko przekazuje ruch; przełożenie to zęby górnej do zębów na osiach kół (1:1, wolniej, szybciej).
-    const [d, zg, zs, zk] = wybor([[4, 40, 24, 40], [4, 24, 40, 24], [5, 24, 40, 40], [3, 40, 24, 24]], [4, 40, 24, 40]);
+    // Rama 5 × 11 stoi bokiem. Strona B: dwie osie z kołami w dolnej belce, a między ramą i kołami przekładnia: korba
+    // kręci osią z górną zębatką, ta środkową zębatkę w dolnej belce, a środkowa obie zębatki na osiach kół.
+    // Strona A (zawieszenie, 3.12.2026): od ramy korba, potem wahacz ze sprężyną, który wisi środkiem na osi środkowej
+    // zębatki i kołysze się na niej, a na jego końcach koła — jak wózek tylnych kół ciężarówki. Wózek stoi więc na
+    // trzech „nogach” (dwa koła strony B i oś wahacza) i wszystkie cztery koła zostają na ziemi: gdy koło strony A
+    // najedzie na przeszkodę, wahacz się przechyla, a drugie koło zostaje na ziemi. Koła strony A toczą się same.
+    // Koła stoją z obu stron 1–2 moduły od ramy: wózek jest szeroki i nie przewraca się na bok.
+    // (Napędzane koła na wahaczu wymagałyby zębatek obiegających środkową — mechanika ich jeszcze nie obraca, więc
+    // zęby by na siebie wchodziły.)
+    // Przekładnie do losowania: [rozstaw osi kół od środka w otworach, zęby górnej, środkowej, na osiach kół]. Wahacz
+    // ma 2·d + 1 otworów (najdłuższy ma 9). Przełożenie to zęby górnej do zębów na osiach kół (1:1, wolniej, szybciej).
+    const [d, zg, zs, zk] = wybor([[4, 40, 24, 40], [4, 24, 40, 24], [3, 40, 24, 24]], [4, 40, 24, 40]);
     // Koła: największa zębatka w dolnej belce nie może dotykać ziemi, koła przednie i tylne nie mogą się dotykać ani
-    // ocierać o oś środkowej zębatki, a koła strony A nie mogą wchodzić w silnik nad nimi (jego spód jest 51 jednostek
-    // nad osiami kół, a bok 29 od środka). Losujemy tylko z tego zakresu (promień w jednostkach: średnica w mm · 1,25).
+    // ocierać o oś środkowej zębatki (na niej kołysze się wahacz, więc odległość się nie zmienia), a koła strony A nie
+    // mogą wchodzić w silnik nad nimi (jego spód jest 51 jednostek nad osiami kół, a bok 29 od środka). Losujemy tylko
+    // z tego zakresu (promień w jednostkach: średnica w mm · 1,25).
     const rMin = Math.max(zs, zk) * 1.25 + 6, rMax = Math.min(20 * d - 15, Math.sqrt(48 * 48 + (20 * d - 29) ** 2) - 3);
     const mm = l => l.filter(s => s * 1.25 >= rMin && s * 1.25 < rMax), co4 = (a, b) => Array.from({ length: (b - a) / 4 + 1 }, (_, i) => a + 4 * i);
     const rodzaje = [['kolo-lego', mm([43, 49, 56, 62])], ['kolo-lego', mm([43, 49, 56, 62])], ['kolo', mm(co4(32, 96))], ['walec-drogowy', mm(co4(32, 80))]].filter(x => x[1].length);
     const [typ, srednice] = wybor(rodzaje, rodzaje[0]), sr = wybor(srednice, srednice.includes(49) ? 49 : srednice[0]);
     const par = typ === 'kolo-lego' ? { srednica: sr } : typ === 'kolo' ? { srednica: sr, szer: 2, opona: wybor(['terenowa', 'szosowa', 'balonowa', 'traktorowa'], 'terenowa'), felga: wybor(['dziurki', 'szprychy', 'gwiazda'], 'szprychy') } : { srednica: sr, szer: 2 };
-    // Napęd ręczny siedzi po stronie A obok kół: korba z dłuższym ramieniem i pokrętło tylko przy małych kołach albo
-    // szerokim rozstawie (luz: odległość od osi napędowej do koła), przekładnia — gdy jej zębatka 8 mija koło.
-    const luz = Math.hypot(20 * d, 80) - sr * 1.25, luzP = Math.hypot(20 * d - 40, 80) - sr * 1.25;
-    const reka = wybor(['korba', ...(luz >= 57 ? ['pokretlo'] : []), ...(luzP >= 38 ? ['przekladnia'] : [])], 'korba');
-    const dlK = wybor(luz >= 57 ? [2, 3] : [2], 2), uchwyt = wybor(['raczka', 'karby'], 'raczka'), dlP = wybor([2, 3, 4], 3);
+    // Napęd ręczny siedzi po stronie A, między ramą i wahaczem, wysoko (korba ma ramię 2 — dłuższa rączka zahaczałaby
+    // o sprężynę wahacza); przy przekładni korba na swojej osi stoi dalej, za kołami strony A.
+    const reka = wybor(['korba', 'pokretlo', 'przekladnia'], 'korba');
+    const dlK = 2, uchwyt = wybor(['raczka', 'karby'], 'raczka'), dlP = wybor([2, 3], 2);
     const R = na('rama', null, null, { rozmiar: 'r5x11' });
-    const wk = m.naOsi(typ, m.poprawione(m.czesc({ typ }), par)) || 1, yZ = 20 + 20 * wk;   // szerokość koła w modułach; płaszczyzna przekładni
+    // szerokość koła w modułach; płaszczyzna przekładni; środki kół strony A (za wahaczem) i B (za przekładnią)
+    const wk = m.naOsi(typ, m.poprawione(m.czesc({ typ }), par)) || 1, yZ = 20, yA = -(50 + 10 * wk), yB = 30 + 10 * wk;
     const naY = (typ, o, y, par) => naOsi(typ, o, kNaOsi(o, y), par);   // część na osi w miejscu o współrzędnej Y świata
-    // osie kół: od koła strony A do zębatki za kołem strony B; koła przy samej ramie
-    for (const i of [5 - d, 5 + d]) {
-      const o = na('os', R, 'bok:' + i + ':0', { dlugosc: 2 + 2 * wk, wysun: -1 });
-      naY(typ, o, -(10 + 10 * wk), par); naY(typ, o, 10 + 10 * wk, par); naY('zebatka', o, yZ, { zeby: zk });
-    }
-    // oś środkowej zębatki: od ramy do przekładni, między kołami strony B
-    naY('zebatka', na('os', R, 'bok:5:0', { dlugosc: 2 + wk, wysun: -(1 + wk) }), yZ, { zeby: zs });
-    // oś napędowa w górnej belce, nad środkową: zębatka na zewnątrz, drugi koniec po stronie A (silnik albo korba)
-    const on = na('os', R, 'bok:5:1', { dlugosc: 2 + wk, wysun: -(1 + wk) }); naY('zebatka', on, yZ, { zeby: zg });
+    // oś w otworze zid części r, która sięga od y0 do y1 (współrzędne Y świata, końce osi)
+    const osOd = (r, zid, y0, y1) => {
+      const dl = Math.round(Math.abs(y1 - y0) / 20), o = na('os', r, zid, { dlugosc: dl }), sr0 = (y0 + y1) / 2;
+      for (let w = -dl; w <= dl; w++) { m.ustawParametr(o, 'wysun', w); if (Math.abs(m.uklad().get(o.id).m[13] - sr0) < 1) return o; }
+      throw new Error(`oś w ${zid} nie sięga od ${y0} do ${y1}`);
+    };
+    // osie kół strony B: od ramy przez zębatkę do koła
+    for (const i of [5 - d, 5 + d]) { const o = osOd(R, 'bok:' + i + ':0', -10, yB + 10 * wk); naY('zebatka', o, yZ, { zeby: zk }); naY(typ, o, yB, par); }
+    // oś środkowej zębatki: od wahacza strony A do przekładni
+    const osS = osOd(R, 'bok:5:0', -50, yZ + 10); naY('zebatka', osS, yZ, { zeby: zs });
+    // wahacz strony A: środkiem na osi środkowej, poziomo, luźny (trzyma go sprężyna); w jego końcach osie kół
+    const w = naY('wahacz', osS, -40, { dl: 2 * d + 1 }); w.zaczep = 'otw:' + d; m.zmiana();
+    for (const k of [0, 90, 180, 270]) { w.kat = k; m.zmiana(); if (Math.abs(m.wSwiecie(w, m.zaczep(w, 'otw:0')).p[2] - m.uklad().get(osS.id).m[14]) < 1) break; }
+    for (const zid of ['otw:0', 'otw:' + 2 * d]) naY(typ, osOd(w, zid, yA - 10 * wk, -30), yA, par);
+    // oś napędowa w górnej belce, nad środkową: zębatka po stronie B, drugi koniec po stronie A (silnik albo korba)
+    const on = na('os', R, 'bok:5:1', { dlugosc: 2, wysun: -1 }); naY('zebatka', on, yZ, { zeby: zg });
     // Napęd: silnik przypięty czołem do górnej belki ramy (dwa kołki) po stronie A, wyjściem na oś napędową. Ręcznie:
     // korba albo pokrętło na tej osi, albo korba na osobnej osi w górnej belce, za kołami strony A, która zębatką 8
     // kręci zębatkę 24 na osi napędowej — trzy obroty korby na jeden obrót osi, wolno i z siłą.
@@ -305,8 +319,8 @@ export const MODELE = {
       if (reka === 'korba') naY('korba', o, -20, { rodzaj: 'raczka', dl: dlK });
       else if (reka === 'pokretlo') naY('pokretlo', o, -20, { srednica: 3, uchwyt });
       else {
-        const p = na('os', m.el(idR), 'bok:3:1', { dlugosc: 2 + wk, wysun: 1 + wk });
-        naY('zebatka', o, -20, { zeby: 24 }); naY('zebatka', p, -20, { zeby: 8 }); naY('korba', p, -yZ, { rodzaj: 'raczka', dl: dlP });
+        const yK = yA - 10 * wk - 10, p = osOd(m.el(idR), 'bok:3:1', yK - 10, 10);
+        naY('zebatka', o, -20, { zeby: 24 }); naY('zebatka', p, -20, { zeby: 8 }); naY('korba', p, yK, { rodzaj: 'raczka', dl: dlP });
       }
     });
   }],

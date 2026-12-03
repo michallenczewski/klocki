@@ -12,6 +12,7 @@
 //           kombajnie). Przednie koła są o 16 albo 32 mm większe (promień o moduł albo dwa), więc kombajn stoi poziomo.
 // Napęd: silnik → 8 na osi silnika → zębatka przednich kół → zębatka pośrednia → zębatka bębna.
 import { Mechanika } from '../mechanika.js';
+import { osWahliwa } from './os-wahliwa.js';
 
 export const nazwa = 'Kombajn';
 export const rodzaj = 'jezdzi';
@@ -21,9 +22,9 @@ export const ikona = [
   ['path', { d: 'M10 13V6h7v4h8v8' }],
 ];
 
-export const buduj = ({ m, na, naOsi, sciana, strona, kNaOsi, naped, wybor }) => {
-  // koła: duże przednie i małe tylne; promienie różnią się o cały moduł albo dwa — o tyle niżej siedzi tylna oś
-  const [dP, dT] = wybor([[68, 36], [64, 32], [72, 40], [60, 44], [64, 48]], [68, 36]), nizej = (dP - dT) / 16;
+export const buduj = ({ m, na, naOsi, sciana, strona, spnijStyk, kNaOsi, naped, wybor }) => {
+  // koła: duże przednie i małe tylne; promienie różnią się o dwa moduły — o tyle niżej siedzą osie tylnych kół
+  const [dP, dT] = wybor([[68, 36], [64, 32], [72, 40], [76, 44]], [68, 36]);
   // bęben mieści się nad ziemią: o 20–28 mm mniejszy od przednich kół (łopatki nie zahaczają o ziemię, gdy kombajn się kołysze)
   const dB = wybor([...new Set([Math.max(40, dP - 28), dP - 20])], dP - 20), szerB = wybor([2, 3, 4], 3), lopatki = wybor([6, 8, 10, 12], 8);
   // przełożenie z przednich kół na bęben: [zębatka na osi kół, pośrednia, jej otwór, na bębnie] — bęben 3 razy
@@ -32,8 +33,8 @@ export const buduj = ({ m, na, naOsi, sciana, strona, kNaOsi, naped, wybor }) =>
   const otwS = zP === 40 ? 8 : 7;   // oś silnika: zębatka 8 zazębia się z zębatką kół
   const opona = wybor(['terenowa', 'traktorowa', 'gladka'], 'terenowa'), felga = wybor(['dziurki', 'szprychy', 'pelna'], 'dziurki');
   // pokrętło mieści się tylko przy osi silnika dalej od przednich kół (otwór 8); korba przez przekładnię siedzi
-  // w otworze o dwa dalej, który musi być wolny od kołków belki L (ta przy dwóch modułach zajmuje otwory 10–14)
-  const reka = wybor(otwS === 8 ? (nizej === 2 ? ['korba', 'pokretlo'] : ['korba', 'pokretlo', 'przekladnia']) : ['korba', 'przekladnia'], 'korba');
+  // w otworze o dwa dalej
+  const reka = wybor(otwS === 8 ? ['korba', 'pokretlo', 'przekladnia'] : ['korba', 'przekladnia'], 'korba');
 
   // Y świata w połówkach modułu: ściana A w 0, ściana B w 14 (znak ustalamy po zbudowaniu pierwszej osi)
   const A = na('belka', null, null, { dl: 15 });
@@ -65,23 +66,19 @@ export const buduj = ({ m, na, naOsi, sciana, strona, kNaOsi, naped, wybor }) =>
   w('zebatka', przod, -2, { zeby: zP }); w('tulejka', przod, 16);
   const kP = { srednica: dP, szer: 3, opona, felga };
   w('kolo', przod, -6, kP); w('kolo', przod, 20, kP);
-  // tylne koła (szerokość 2) tuż przy ścianach: toczą się same
-  // tylne koła (szerokość 2): ich oś siedzi w krótkich ramionach dwóch belek L przypiętych do ścian
-  // (długie ramię w otworach 11–14 albo 10–14, krótkie w dół przy otworze 14). Toczą się same. Ta sama opona co
-  // z przodu: bieżnik podnosi oba końce tak samo
-  const belkaL = (sc, znak) => {
-    const rozm = nizej === 1 ? 'r2x4' : 'r3x5', zid = 'krotkie:' + nizej;
-    const t = m.dodaj('belka-l', strona('belka-l', sc, 'otw:14', { rozmiar: rozm }, znak), { rozmiar: rozm });
-    const x14 = m.wSwiecie(A, m.zaczep(A, 'otw:14')).p[0];
-    const dobrze = () => m.elementy.filter(e => e.nalezy === t.id).length >= 2 && m.wSwiecie(t, m.zaczep(t, zid)).p[2] < -19 * nizej && Math.abs(m.wSwiecie(t, m.zaczep(t, zid)).p[0] - x14) < 1;
-    for (let i = 0; i < 4 && !dobrze(); i++) m.obroc(t);
-    if (!dobrze()) throw new Error('belka L nie wisi ramieniem w dół');
-    return t;
-  };
-  // przy ścianie B belka L stoi od środka (lustrzane odbicie tej przy A); na zewnątrz B tulejka trzyma koło
-  const L1 = belkaL(A, -zn); belkaL(B, -zn);
-  const tyl = os(L1, 'krotkie:' + nizej, 16, 7), kT = { srednica: dT, szer: 2, opona, felga };
-  w('tulejka', tyl, 16); w('kolo', tyl, -5, kT); w('kolo', tyl, 19, kT);
+  // tylne koła (szerokość 2): na wahliwej osi za ramą (zob. os-wahliwa.js) — wahacz kołysze się na kołku pod
+  // poprzeczną osią w otworach 14, koła dwa moduły niżej niż przednie. Toczą się same, jak w prawdziwym kombajnie.
+  // Ta sama opona co z przodu: bieżnik podnosi oba końce tak samo
+  // Poprzeczna oś nie może się kręcić: trzyma ją krótka cienka belka z otworem krzyżowym, przypięta na sztywno do
+  // ściany A od zewnątrz (okrągłym otworem w otworze 13, krzyżowym na osi w otworze 14). Cienka belka ma pół modułu
+  // grubości, więc części na tej osi stoją o ćwierć modułu obok środka kombajnu — wahliwa oś jest przesunięta o 2 mm.
+  const pB = { dl: 2, konce: 'krzyzowe' }, bc = m.dodaj('belka-cienka', strona('belka-cienka', A, 'otw:13', pB, -zn), pB);
+  m.ustawLuz(bc, false);
+  const p14 = m.wSwiecie(A, m.zaczep(A, 'otw:14')).p, naOsi14 = () => { const q = m.wSwiecie(bc, m.zaczep(bc, 'krzyz:1')).p; return Math.hypot(q[0] - p14[0], q[2] - p14[2]) < 1; };
+  for (let i = 0; i < 4 && !naOsi14(); i++) m.obroc(bc);
+  if (!naOsi14()) throw new Error('cienka belka nie trafia krzyżem w otwór 14');
+  const osT = os(bc, 'krzyz:1', 9, 6.5), kT = { srednica: dT, szer: 2, opona, felga };
+  osWahliwa({ m, naOsi, kNaOsi, spnijStyk }, { os: osT, yS: Y(6.5), zn: Math.sign(xA(14) - xA(0)), dl: 9, kola: [Y(-5.5), Y(18.5)].map(y => [y, kT]) });
   // oś silnika: zębatka 8 za ścianą A, wnętrze podwozia zostaje na silnik albo korbę
   const osS = os(A, otwS, 3, 0); w('zebatka', osS, -2, { zeby: 8 });
   new Mechanika(m).przelicz();

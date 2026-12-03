@@ -88,8 +88,10 @@ export class Jazda {
     // sztywność: cały ciężar na ramieniu średniej długości ugina wahacz o ok. 0,3 rad; tłumienie prawie krytyczne
     const P = this.punkty();
     for (const z of this.zaw) {
-      let s2 = 0, s1 = 0; for (const q of z.pkt) { const r = this.ramie(z.w, P[q * 3], P[q * 3 + 1], P[q * 3 + 2]); s2 += r * r; s1 += r; }
-      z.I = s2 / n + 1; const Lm = s1 / z.pkt.length || 20; z.k = G * Lm / 0.3; z.c = 2 * 0.8 * Math.sqrt(z.k * z.I);
+      let s2 = 0, s1 = 0, r2max = 0; for (const q of z.pkt) { const r = this.ramie(z.w, P[q * 3], P[q * 3 + 1], P[q * 3 + 2]); s2 += r * r; s1 += r; r2max = Math.max(r2max, r * r); }
+      // bezwładność nie mniejsza niż tłumienie styku na najdłuższym ramieniu w jednym kroku — inaczej wahacz, na którym
+      // zostaje sama ziemia (po podskoku), rozkręca się i maszyna wylatuje (raport pomocnika 4.12.2026)
+      z.I = Math.max(s2 / n + 1, C_N * r2max * this.dt); const Lm = s1 / z.pkt.length || 20; z.k = G * Lm / 0.3; z.c = 2 * 0.8 * Math.sqrt(z.k * z.I);
     }
   }
   // odległość punktu modelu od osi obrotu wahacza

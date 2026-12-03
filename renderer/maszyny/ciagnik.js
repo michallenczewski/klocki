@@ -12,6 +12,7 @@
 // Napęd: silnik → 40 na osi 9 → 40 na tylnej osi (koła) i 24 na osi pośredniej → 24 na wałach korbowych → korby,
 // korbowody i tłoki w cylindrach. Tłoki chodzą razem z kołami.
 import { Mechanika } from '../mechanika.js';
+import { osWahliwa } from './os-wahliwa.js';
 
 export const nazwa = 'Ciągnik';
 export const rodzaj = 'jezdzi';
@@ -21,11 +22,12 @@ export const ikona = [
   ['path', { d: 'M3 17v-5h11V5h8v8' }], ['path', { d: 'M7 12V7' }],
 ];
 
-export const buduj = ({ m, na, naOsi, sciana, strona, spnij, kNaOsi, naped, wybor }) => {
-  // koła: przednie o 16 mm mniejsze od tylnych — ich oś siedzi o dwa moduły niżej (w nodze belki T), więc ciągnik
-  // stoi poziomo. Przednie toczą się same, jak w prawdziwym ciągniku z napędem na tył.
-  const [dT, dP] = wybor([[72, 40], [68, 36], [64, 32]], [72, 40]);
-  const oponaT = wybor(['traktorowa', 'traktorowa', 'terenowa'], 'traktorowa'), oponaP = oponaT;   // ta sama opona z przodu i z tyłu: bieżnik podnosi oba końce tak samo
+export const buduj = ({ m, na, naOsi, sciana, strona, spnij, spnijStyk, kNaOsi, naped, wybor }) => {
+  // koła: przednie (zwykłe koła LEGO) o 16 mm mniejsze od tylnych z bieżnikiem — ich oś siedzi o dwa moduły niżej
+  // (na wahliwej osi), więc ciągnik stoi poziomo. Przednie toczą się same, jak w prawdziwym ciągniku z napędem na tył.
+  // Koła LEGO z przodu są też potrzebne jeździe: wahliwa oś musi nieść dość dużą część ciężaru maszyny (zob. os-wahliwa.js).
+  const [dT, dP] = wybor([[72, 43], [76, 49], [72, 43]], [72, 43]);
+  const oponaT = wybor(['traktorowa', 'traktorowa', 'terenowa'], 'traktorowa');
   const felga = wybor(['dziurki', 'szprychy', 'gwiazda', 'pelna'], 'dziurki');
   const reka = wybor(['korba', 'pokretlo', 'przekladnia'], 'korba');
 
@@ -58,22 +60,10 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnij, kNaOsi, naped, wybo
   // oś pośrednia w otworze 5: zębatki 24 za obiema ścianami przenoszą ruch z osi silnika na oba wały korbowe
   const posr = os(A, 5, 11, 8);
   w('zebatka', posr, -2, { zeby: 24 }); w('zebatka', posr, 18, { zeby: 24 });
-  // przednia oś dwa moduły niżej: w nogach dwóch belek T przypiętych od środka do ścian (otwory 4–6)
-  const belkaT = (sc, znak) => {
-    // przypięta kołkami w otworach 4 i 6 (skrajnym otworem, w obu ustawieniach); środkowym przechodzi oś pośrednia
-    for (const [otw, d] of [['otw:4', -1], ['otw:6', -1], ['otw:4', 1], ['otw:6', 1]]) {
-      const t = m.dodaj('belka-t', strona('belka-t', sc, otw, undefined, znak));
-      const dobrze = () => m.elementy.filter(e => e.nalezy === t.id).length >= 2 && m.wSwiecie(t, m.zaczep(t, 'noga:2')).p[2] < -39 && Math.abs(m.wSwiecie(t, m.zaczep(t, 'noga:2')).p[0] - xA(5)) < 1;
-      m.zmienOtwor(t, d);
-      for (let i = 0; i < 4 && !dobrze(); i++) m.obroc(t);
-      if (dobrze()) return t;
-      m.usun(t.id);
-    }
-    throw new Error('belka T nie wisi nogą w dół');
-  };
-  const T1 = belkaT(A, zn); belkaT(B, -zn);
-  const przod = os(T1, 'noga:2', 16, 8);
-  for (const h of [-5, 21]) { w('kolo', przod, h, kolo(dP, oponaP)); w('kolo', tyl, h, kolo(dT, oponaT)); }
+  // tylne koła; przednie — na wahliwej osi przed ramą (zob. os-wahliwa.js): wahacz kołysze się na kołku pod osią
+  // podpory, koła dwa moduły niżej niż tylne, tak jak dawniej w nogach belek T
+  for (const h of [-5, 21]) w('kolo', tyl, h, kolo(dT, oponaT));
+  osWahliwa({ m, naOsi, kNaOsi, spnijStyk }, { os: P2, yS: Y(8), zn: Math.sign(xA(0) - xA(14)), dl: 9, kola: [Y(-5), Y(21)].map(y => [y, { srednica: dP }]), typKola: 'kolo-lego' });
   // oś silnika: zębatka 40 za ścianą A, wnętrze podwozia zostaje na silnik albo korbę
   const osS = os(A, 9, 3, 0); w('zebatka', osS, -2, { zeby: 40 });
 
