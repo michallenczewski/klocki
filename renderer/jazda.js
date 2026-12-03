@@ -4,6 +4,7 @@
 // i tarcie — dlatego koło toczy pojazd, noga go przestawia, a szprycha wciąga na stopień.
 // To zabawa, nie obliczenia: bez sił w mechanizmie, bez wywracania na bok. Bez okna — działa też w node (sprawdziany).
 import { punkt } from './macierze.js';
+const UTKNIECIE = 12;   // s bez postępu, po których jazda staje
 
 const G = 24525;          // przyspieszenie ziemskie w jednostkach LDraw na s² (9,81 m/s²)
 const K_N = G * 1.5, C_N = 2 * Math.sqrt(K_N) * 0.6, C_T = 250, MI = 0.9;   // sprężyna i tłumienie styku, tarcie
@@ -139,9 +140,10 @@ export class Jazda {
     this.nowyTor = this.ulozTor(st.x);
     const p = this.poziom(st.x); if (Number.isFinite(p)) this.dno = p;
     if (st.z < this.dno - 500) this.stan = 'spadla';   // wpadła w dziurę: jazda staje
-    // przez 4 sekundy prawie bez ruchu: maszyna utknęła (zawisła na krawędzi, oparła się o stopień) albo nie umie jechać
-    if (this.czas - this.znakT >= 4 && !this.zabawka) {   // zabawka może stać: czeka na popchnięcie
-      if (Math.abs(st.x - this.znakX) < 25 && this.czas > 5) this.stan = 'utknela'; this.znakT = this.czas; this.znakX = st.x; }
+    // przez 12 sekund prawie bez postępu: maszyna utknęła (zawisła na krawędzi, oparła się o stopień) albo nie umie jechać.
+    // Długo, bo mocowanie się z przeszkodą jest ciekawe do oglądania (Michał, 3.12.2026)
+    if (this.czas - this.znakT >= UTKNIECIE && !this.zabawka) {   // zabawka może stać: czeka na popchnięcie
+      if (Math.abs(st.x - this.znakX) < 25 && this.czas > UTKNIECIE + 1) this.stan = 'utknela'; this.znakT = this.czas; this.znakX = st.x; }
     return this.stan;
   }
 }

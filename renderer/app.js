@@ -76,6 +76,7 @@ const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.c
 const kategoriaTypu = typ => kategorie().find(k => k.czesci.includes(typ)) || null;
 const przyciskTypu = typ => { const k = kategoriaTypu(typ); return k ? $('#polka').querySelector(`[data-kat="${k.id}"]`) : null; };
 let szuflada = null;   // id otwartej kategorii
+const GWIAZDKA = [['path', { d: 'M14 3.5l2.4 6.6 6.6 2.4-6.6 2.4L14 21.5l-2.4-6.6L5 12.5l6.6-2.4z' }], ['path', { d: 'M22 18.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z' }]];
 function polka() {
   const n = $('#polka'); n.textContent = ''; let byloLego = false;
   for (const k of kategorie()) {
@@ -88,7 +89,9 @@ function polka() {
     b.onclick = () => { if (k.czesci.length === 1 && k.id !== 'moje') { otworzSzuflade(null); wezDoReki(k.czesci[0], b); } else otworzSzuflade(szuflada === k.id ? null : k.id); };
     n.append(b);
   }
-  // zamawianie u Claude'a ma osobną kartę nad „Maszyny” (#claudeKarta): Zamów część i Skonstruuj pojazd
+  // na końcu, za kreską: zamówienie nowej części u Claude'a (pojazd od Claude'a zamawia się w galerii maszyn)
+  { const kr = document.createElement('div'); kr.className = 'pkre'; const b = document.createElement('button'); b.className = 'pk claude'; b.id = 'claudeCzesc';
+    b.dataset.tip = 'Zamów część'; b.dataset.tip2 = _t('Claude ją zaprojektuje'); b.setAttribute('aria-label', _t('Zamów część')); b.append(ikona(GWIAZDKA)); b.onclick = () => otworzClaude('czesc'); n.append(kr, b); }
   if (szuflada) otworzSzuflade(szuflada);
 }
 let szukajMoje = '';
@@ -418,7 +421,8 @@ function glowny() {
   b.hidden = $('#psep').hidden = false; b.disabled = !d; b.classList.toggle('wyl', !d);
   if (!d) b.dataset.tip = _t('Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą. Albo załóż silnik.'); else delete b.dataset.tip;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
-  const lb = $('#losBtn'); lb.hidden = true;   // losuje się z galerii (guzik zostaje schowany dla skrótów i sprawdzianów)
+  // kostka w pasku: nowa losowa maszyna w Buduj i w Jedź (w druku schowana, ale trzyma miejsce — pasek nie skacze)
+  const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; lb.setAttribute('aria-label', _t('Losuj maszynę'));
   silBtnStan();
   const dd = d || { t: 'Start', i: IKONY.krec };
   b.querySelector('span').textContent = _t(dd.t);
@@ -497,7 +501,7 @@ function ustawTryb(m) {
   if (byl === 'buduj') trybKrec(false);
   if (byl === 'jedz') trybJedz(false);
   if (m !== 'buduj') { otworzSzuflade(null); reka = null; ustawReke(null); }
-  $('#polka').hidden = m !== 'buduj'; $('#claudeKarta').hidden = m !== 'buduj'; if (m !== 'buduj') { $('#panel').hidden = true; $('#pusto').hidden = true; }
+  $('#polka').hidden = m !== 'buduj'; if (m !== 'buduj') { $('#panel').hidden = true; $('#pusto').hidden = true; }
   if (m === 'druk') druk.wejdz();
   if (m === 'buduj') trybKrec(true);
   if (m !== 'jedz' && m !== 'buduj') $('#mechPanel').hidden = true;
@@ -830,7 +834,8 @@ function galeria() {
   const gora = document.createElement('div'); gora.className = 'ggora';
   const h = document.createElement('h2'); h.textContent = _t('Co budujemy?');
   const duzy = (napis, ik, f, klasa) => { const b = document.createElement('button'), s = document.createElement('span'), k = ikona(ik); b.className = 'gduzy ' + klasa; s.textContent = napis; b.append(k, s); b.onclick = f; return b; };
-  gora.append(h, duzy(_t('Losuj maszynę'), KOSTKA, () => losujModel(), 'los'), duzy(_t('Zacznij od zera'), [['path', { d: 'M14 7v14M7 14h14' }]], () => nowy(), 'zero'));
+  gora.append(h, duzy(_t('Losuj maszynę'), KOSTKA, () => losujModel(), 'los'), duzy(_t('Zacznij od zera'), [['path', { d: 'M14 7v14M7 14h14' }]], () => nowy(), 'zero'),
+    duzy(_t('Skonstruuj pojazd'), [['path', { d: 'M3 17h22v-3l-3-1h-4l-2-4H9l-1 4H5l-2 1z' }], ['circle', { cx: 8.5, cy: 20, r: 3 }], ['circle', { cx: 20, cy: 20, r: 3 }], ['path', { d: 'M23 3l.7 2 2 .7-2 .7L23 8.4l-.7-2-2-.7 2-.7z' }]], () => otworzClaude('model'), 'claude'));
   g.append(gora);
   const przycisk = (napis, f, klasa, id) => {
     const b = document.createElement('button'), s = document.createElement('span'); b.className = 'gm' + (klasa ? ' ' + klasa : ''); s.textContent = napis; b.onclick = f;
@@ -1053,8 +1058,6 @@ $('#claudeModal .scrim').onclick = () => toggleClaude(false);
 $('#claudeWyslij').onclick = claudeWyslij;
 // guziki karty Claude'a: trwające zamówienie albo gotowy, niewzięty wynik zostaje (zapytanie jest już opłacone)
 const otworzClaude = co => { otworzSzuflade(null); if (!claudeTrwa && !claudeMa && claudeCo !== co) { claudeCo = co; claudeKomunikat([], ''); } toggleClaude(true); };
-$('#claudeCzesc').onclick = () => otworzClaude('czesc');
-$('#claudeModelBtn').onclick = () => otworzClaude('model');
 $('#claudeBierz').onclick = claudeBierz;
 $('#claudeOdrzuc').onclick = () => { claudeMa = null; claudeKomunikat([], ''); claudeRysuj(); };
 $('#claudePrzerwij').onclick = () => { if (!claudeTrwa) return; claudeNr++; claudeTrwa = false; czekanie(false); claudeKomunikat([], _t('Przerwane')); claudeRysuj(); };

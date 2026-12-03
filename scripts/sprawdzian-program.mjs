@@ -63,6 +63,11 @@ const SCENARIUSZ = `(async () => {
   T.wczytaj(lazik); await czekaj(200); document.querySelector('#nowyBtn').click(); await czekaj(200); { const przed = !document.querySelector('#pusto').hidden; document.querySelector('#galeria .gduzy.los').click(); await czekaj(800); w.losujZGalerii = { przed, po: !document.querySelector('#pusto').hidden, n: T.model.elementy.length }; }
   { const p = document.querySelector('#pastylka').getBoundingClientRect(), ost = [...document.querySelectorAll('#pastylka > *')].filter(e => getComputedStyle(e).display !== 'none').pop().getBoundingClientRect(); w.pasekKoniec = Math.round(p.right - ost.right); }
   // pusty model wczytany bez pytania o zapis (nowy() otworzyłby okienko systemowe)
+  // kostka w pasku (Buduj i Jedź) i „Zamów część” na półce (prośba Michała 3.12.2026)
+  { T.wczytaj(lazik); T.tryb('buduj'); await czekaj(200); const lb = document.querySelector('#losBtn'), widac = () => !lb.hidden && lb.getBoundingClientRect().width > 0;
+    const v = { buduj: widac(), zamow: !!document.querySelector('#polka #claudeCzesc') }; T.tryb('druk'); v.druk = widac(); T.tryb('jedz'); await czekaj(300); v.jedz = widac();
+    const n0 = T.model.doPliku(); lb.click(); for (let i = 0; i < 40 && JSON.stringify(T.model.doPliku()) === JSON.stringify(n0); i++) await czekaj(100);
+    v.nowa = JSON.stringify(T.model.doPliku()) !== JSON.stringify(n0); await czekaj(500); v.jedzie = !!(T.jazda() && Number.isFinite(T.jazda().x)) && T.viewer.cam.position.toArray().every(Number.isFinite); w.losPasek = v; T.tryb('buduj'); }
   T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 3, elementy: [] })); await czekaj(300); { const g = document.querySelector('#galeria'); w.galeria = { przewija: g.scrollHeight > g.clientHeight + 1, kafli: g.querySelectorAll('.gm').length, losuj: g.querySelectorAll('.gkost').length, duze: g.querySelectorAll('.gduzy').length, pasek: (() => { const p = document.querySelector('#pastylka'); const w = []; for (const t of ['buduj', 'jedz', 'druk', 'buduj']) { T.tryb(t); w.push(Math.round(p.getBoundingClientRect().width)); } return w; })() }; }
   // gaz: program zaczyna od najmniejszych obrotów, a w Jedź wyższy gaz daje szybszą jazdę
   T.wczytaj(await (await fetch('katalog/modele/wozek.klocki')).text()); T.tryb('jedz'); T.tor('plasko'); await czekaj(1500);
@@ -109,7 +114,8 @@ try {
   ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini && wynik.czekanie.szuflada), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(wynik.pasekKoniec <= 8, 'na końcu dolnego paska nie ma pustego miejsca: ' + wynik.pasekKoniec + ' px');
   ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));
-  ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 2 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
+  ok(wynik.losPasek && wynik.losPasek.buduj && wynik.losPasek.jedz && !wynik.losPasek.druk && wynik.losPasek.nowa && wynik.losPasek.jedzie && wynik.losPasek.zamow, 'kostka w pasku losuje w Buduj i w Jedź, „Zamów część” jest na półce: ' + JSON.stringify(wynik.losPasek));
+  ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 3 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);
   ok(wynik.obrot === -30 && wynik.mech.zazebienia === 1, 'mechanizm: ćwierć obrotu korby = −30° drugiej osi (' + wynik.obrot + ')');
