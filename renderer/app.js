@@ -335,7 +335,7 @@ function jazdaStart() {
 function jazdaRuch(v) {
   cancelAnimationFrame(jRaf); jRaf = 0;
   if (v && jazda) { jT = performance.now(); const krok = t => {
-    const stan = jazda.krok((t - jT) / 1000); jT = t;
+    const stan = jazda.krok((t - jT) / 1000 * tempo); jT = t;
     if (jazda.nowyTor) viewer.pokazTor(jazda.pudla);   // tor dokłada się w miarę jazdy
     jazdaRysuj();
     if (jazda.zabawka && jazda.spoczynek()) { jRaf = 0; glowny(); return; }   // zabawka stoi: nie rysujemy, czekamy na „Popchnij”
@@ -370,13 +370,16 @@ function ustawGaz() {
 // zwolnienie pokazu w „Pokręć”: prawdziwe silniki kręcą się za szybko, żeby było widać zęby — najszybsza część robi
 // najwyżej półtora obrotu na sekundę
 let zwolnienie = 1;
+// żółw: zwolnione tempo, żeby zobaczyć, jak pracują zębatki (Michał, 3.12.2026); zając (wyłączony) — zwykłe tempo
+const ZOLW = 0.2;
+let tempo = 1;
 function krecSilniki() {
   const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w) && !mech.zaSlimakiem(x.w)); if (!sl.length) return false;
   let naj = 0; for (const x of sl) for (const p of mech.przelozenia(x.w)) if (p.q != null) naj = Math.max(naj, Math.abs(x.v * p.q));
   zwolnienie = Math.max(1, naj / 540); ostatni = sl[0].w; krecO.mowil = false; samT = performance.now();
   const kola = sl.some(x => x.w.czlonkowie.some(id => model.parami(model.el(id).typ))) ? null : napedKol(sl[0].w), kier = sl.map(() => 1); let stoja = 0;
   const krok = t => {
-    const dt = Math.min(0.05, (t - samT) / 1000); samT = t; let ruszyl = false;
+    const dt = Math.min(0.05, (t - samT) / 1000) * tempo; samT = t; let ruszyl = false;
     if (kola && !sl.some(x => x.w.grupa === kola.w.grupa)) mech.krec(kola.w, kola.v * dt);
     sl.forEach((x, i) => { if (mech.krec(x.w, x.v / zwolnienie * dt * kier[i])) ruszyl = true; else kier[i] = -kier[i]; });   // na końcu ruchu silnik zawraca
     stoja = ruszyl ? 0 : stoja + 1; pokaz();
@@ -422,6 +425,7 @@ function glowny() {
   if (!d) b.dataset.tip = _t('Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą. Albo załóż silnik.'); else delete b.dataset.tip;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
   // kostka w pasku: nowa losowa maszyna w Buduj i w Jedź (w druku schowana, ale trzyma miejsce — pasek nie skacze)
+  const tb = $('#tempoBtn'); tb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; tb.classList.toggle('on', tempo < 1); tb.setAttribute('aria-pressed', String(tempo < 1)); tb.setAttribute('aria-label', _t('Żółw: zwolnione tempo'));
   const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; lb.setAttribute('aria-label', _t('Losuj maszynę'));
   silBtnStan();
   const dd = d || { t: 'Start', i: IKONY.krec };
@@ -459,6 +463,7 @@ function przelaczSilnik() {
   const po = miejsceNaSilnik(); if (!po) return false;
   zmien(() => { model.zPliku(JSON.parse(JSON.stringify(po))); zaz = null; }, true); return true;
 }
+$('#tempoBtn').onclick = () => { tempo = tempo < 1 ? 1 : ZOLW; zagraj($('#tempoBtn'), 'tak'); glowny(); };
 $('#silBtn').onclick = () => { if (przelaczSilnik()) zagraj($('#silBtn'), 'tak'); else { zagraj($('#silBtn'), 'nie'); toast(_t('W tej maszynie nie ma gdzie przypiąć silnika.')); } };
 $('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') { if (jazda && jazda.stan) jazdaStart(); else if (jazda && jazda.zabawka) { jazda.popchnij(); if (!jRaf) jazdaRuch(true); } else jazdaRuch(!jRaf); } else krecSam(!sam); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
@@ -1230,6 +1235,7 @@ window.klockiTest = {
   losuj: losujModel, gotowy: otworzGotowy,
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
   claude: toggleClaude, claudeWyslij, claudeBierz, claudeStan: () => ({ trwa: claudeTrwa, ma: claudeMa && { rodzaj: claudeMa.rodzaj, nazwa: claudeMa.nazwa }, stan: $('#claudeStan').textContent, bledy: [...document.querySelectorAll('#claudeBledy .ostrz')].map(d => d.textContent), wlasne: wlasne().map(c => c.id) }),
+  tempo: v => { if (v !== undefined) { tempo = v; glowny(); } return tempo; },
   najedz: i => { viewer.podswietl(-1); viewer.podswietl(i); return viewer.duch.children.length; }, gaz: g => { if (g !== undefined) { gaz = g; ustawGaz(); } return gaz; }, silnik: przelaczSilnik, silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

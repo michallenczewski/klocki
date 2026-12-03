@@ -79,6 +79,10 @@ const SCENARIUSZ = `(async () => {
   // gaz: jedna stała, wolna prędkość (bez guzików w Jedź); wyższy gaz z polecenia sprawdzianu jedzie szybciej
   T.wczytaj(await (await fetch('katalog/modele/wozek.klocki')).text()); T.tryb('jedz'); T.tor('plasko'); await czekaj(1500);
   { const g0 = T.gaz(), x0 = T.jazda().x; await czekaj(1000); const v1 = Math.abs(T.jazda().x - x0); T.gaz(100); const x1 = T.jazda().x; await czekaj(1000); const v2 = Math.abs(T.jazda().x - x1); T.gaz(10); w.gaz = { g0, v1: Math.round(v1), v2: Math.round(v2), guziki: document.querySelectorAll('#jGaz button').length }; }
+  // żółw: zwolnione tempo w Jedź i Buduj (prośba Michała 3.12.2026) — ta sama jazda kilka razy wolniej
+  { const tb = document.querySelector('#tempoBtn'), widac = () => !tb.hidden && tb.getBoundingClientRect().width > 0;
+    const x0 = T.jazda().x; await czekaj(1000); const v1 = Math.abs(T.jazda().x - x0); tb.click(); const x1 = T.jazda().x; await czekaj(1000); const v2 = Math.abs(T.jazda().x - x1);
+    const on = tb.classList.contains('on'); tb.click(); const t = { v1: Math.round(v1), v2: Math.round(v2), on, potem: T.tempo(), jedz: widac() }; T.tryb('buduj'); t.buduj = widac(); T.tryb('druk'); t.druk = widac(); T.tryb('jedz'); await czekaj(300); w.zolw = t; }
   // czekanie na część od Claude'a (udawany Claude: oddaje przepis zębatki z katalogu po chwili)
   { const zeb = await (await fetch('katalog/czesci/zebatka.json')).json(); zeb.id = 'proba-zebatki'; delete zeb.pochodzenie;
     T.claudeUdawaj = async () => { await czekaj(400); const P = String.fromCharCode(96).repeat(3); return { text: P + 'json\\n' + JSON.stringify(zeb) + '\\n' + P }; };
@@ -132,6 +136,7 @@ try {
   ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini && wynik.czekanie.szuflada), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(wynik.pasekKoniec <= 8, 'na końcu dolnego paska nie ma pustego miejsca: ' + wynik.pasekKoniec + ' px');
   ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));
+  ok(wynik.zolw && wynik.zolw.on && wynik.zolw.potem === 1 && wynik.zolw.v2 < wynik.zolw.v1 / 2.5 && wynik.zolw.jedz && wynik.zolw.buduj && !wynik.zolw.druk, 'żółw zwalnia jazdę, jest w Buduj i Jedź, a nie w druku: ' + JSON.stringify(wynik.zolw));
   ok(wynik.odZera && !wynik.odZera.galeria && wynik.odZera.polka && wynik.odZera.czesc === 1 && wynik.odZera.maszynyWraca, '„Zacznij od zera” chowa galerię i pokazuje półkę, a „Maszyny” wraca do galerii: ' + JSON.stringify(wynik.odZera));
   ok(wynik.losPasek && wynik.losPasek.buduj && wynik.losPasek.jedz && !wynik.losPasek.druk && wynik.losPasek.nowa && wynik.losPasek.jedzie && wynik.losPasek.zamow, 'kostka w pasku losuje w Buduj i w Jedź, „Zamów część” jest na półce: ' + JSON.stringify(wynik.losPasek));
   ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 3 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
