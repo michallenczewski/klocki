@@ -160,7 +160,8 @@
    "typ": "pletwa",
    "parametry": {
     "wys": 4,
-    "dl": 4
+    "dl": 4,
+    "ksztalt": "statecznik"
    },
    "rodzic": 1,
    "zaczep": "spod:0",

@@ -24,7 +24,7 @@
   ],
   "zaczepy": [
     { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "i": [0, "dl - 1"], "j": [0, "sz - 1"],
-      "pomin": "(i > 1 && i < mi) || (i > mi + 1 && i < dl - 2) || ((i == mi || i == mi + 1) && j == mj)",
+      "pomin": "(i > 1 && i < mi) || (i > mi + 1 && i < dl - 2)",
       "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", "M"], "n": [0, 0, 1] },
     { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": ["mi", "mi + 1"], "j": ["mj", "mj"],
       "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", 0], "n": [0, 0, -1] },

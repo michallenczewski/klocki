@@ -1,0 +1,20 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "lemiesz", "nazwa": "Pług", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M5 14h8" }], ["path", { "d": "M13 5h9l-3 5v7l4 6H13z" }]],
+  "parametry": [
+    { "id": "szer", "nazwa": "Szerokość", "typ": "moduly", "min": 3, "max": 14, "domyslnie": 7 },
+    { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 2, "max": 4, "domyslnie": 3 }
+  ],
+  "zmienne": { "W": "szer*M - LUZ", "zb": "M + 1 - wys*M", "mid": "(M - 1 + zb)/2" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["2*M - LUZ", "M - LUZ", "M - LUZ"] },
+    { "ksztalt": "prostopadloscian", "srodek": [20, 0, "M/2"], "rozmiar": [6, "W", "M - LUZ"] },
+    { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "W",
+      "punkty": [[39, "M - 1"], [33, "M - 9"], [30, "mid"], [33, "zb + 8"], [39, "zb"], [25, "zb"], [21, "zb + 4"], [21, "M - 1"]] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] }
+  ],
+  "mocowanie": [["spod", 0], ["spod", 1]],
+  "druk": { "gora": [0, 0, -1] }
+}

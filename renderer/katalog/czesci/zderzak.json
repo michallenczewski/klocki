@@ -1,0 +1,22 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "zderzak", "nazwa": "Zderzak", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M5 12h9" }], ["rect", { "x": 14, "y": 4, "width": 6, "height": 20, "rx": 2 }]],
+  "parametry": [
+    { "id": "szer", "nazwa": "Szerokość", "typ": "moduly", "min": 3, "max": 12, "domyslnie": 6 },
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "prosty", "nazwa": "Prosty" }, { "id": "taran", "nazwa": "Taran" }], "domyslnie": "prosty" }
+  ],
+  "zmienne": { "W": "szer*M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["2*M - LUZ", "M - LUZ", "M - LUZ"] },
+    { "ksztalt": "prostopadloscian", "srodek": [20, 0, "M/2"], "rozmiar": [6, "W", "M - LUZ"] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'prosty'", "os": "y", "srodek": [0, 0, 0], "grubosc": "W",
+      "punkty": [[21, "M - 1"], [31, "M - 1"], [31, "7 - M"], [25, "1 - M"], [21, "1 - M"]] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'taran'", "os": "y", "srodek": [0, 0, 0], "grubosc": "W",
+      "punkty": [[21, "M - 1"], [29, "M - 1"], [41, "1 - M"], [21, "1 - M"]] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] }
+  ],
+  "mocowanie": [["spod", 0], ["spod", 1]],
+  "druk": { "gora": [0, 0, -1] }
+}

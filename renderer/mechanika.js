@@ -143,6 +143,20 @@ export class Mechanika {
         }
       }
     }
+    // Koła jadą po tej samej ziemi: wszystkie osie z kołami kręcą się razem, z prędkością odwrotną do średnicy.
+    // Łączymy tylko grupy, które nie są już związane zębatkami (żeby jazda niczego nie blokowała).
+    const jezdne = [];
+    for (const w of this.wirniki.values()) {
+      if (w.rodzaj !== 'obrot' || Math.abs(w.os[2]) > 0.1) continue;
+      let r = 0; for (const id of w.czlonkowie) { const e = m.el(id); if (m.parami(e.typ)) r = Math.max(r, +m.parametry(e).srednica || 40); }
+      if (r) jezdne.push({ w, r });
+    }
+    for (const j of jezdne.slice(1)) {
+      const o = jezdne[0], d = skal(o.w.os, j.w.os); if (j.w.grupa === o.w.grupa || Math.abs(d) < 0.99) continue;
+      const f = o.w.k * (o.r / j.r) * (d > 0 ? 1 : -1) / j.w.k, stara = j.w.grupa;
+      for (const x of this.wirniki.values()) if (x.grupa === stara) { x.k *= f; x.grupa = o.w.grupa; }
+      for (const k of this.konflikty) if (k.grupa === stara) k.grupa = o.w.grupa;
+    }
     // pętle: spięcia dwóch otworów; zespół to grupy powiązane spięciami
     const przodkowie = id => { const out = [], byly = new Set(); let e = m.el(id); while (e && !byly.has(e.id)) { byly.add(e.id); out.push(e); e = e.rodzic != null ? m.el(e.rodzic) : null; } return out; };
     for (const s of m.spiecia) {

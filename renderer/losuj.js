@@ -1,6 +1,7 @@
-// Losuj: dziwny pojazd jednym przyciskiem. Składa go tymi samymi krokami co użytkownik (kadłub, koła, części na wolne
+// Losuj: dziwny pojazd jednym przyciskiem, zwykle z jednym mechanizmem (silnik, machające ręce, przekładnia). Składa go tymi samymi krokami co użytkownik (kadłub, koła, części na wolne
 // miejsca), a część, która weszłaby w inną, odkłada. Bez okna — działa też w node (sprawdziany).
 import { Model } from './model.js';
+import { Mechanika } from './mechanika.js';
 
 // mały generator liczb losowych z ziarnem (mulberry32), żeby ten sam numer dawał ten sam pojazd
 export function los(ziarno) {
@@ -24,12 +25,90 @@ function parametry(c, r) {
 }
 const czysto = (m, e) => !m.uwagi().has(e.id) && !m.uklad().get(e.id).ostrzezenia.length;
 
+/* ---------- mechanizmy: stawiane na bloku (małym kadłubie) na wierzchu pojazdu ---------- */
+const naOs = (m, typ, os, k, par) => (m.wolneNaOsi(os, m.naOsi(typ, par ? m.poprawione(m.czesc({ typ }), par) : undefined) || 1).includes(k) ? m.dodaj(typ, { el: os, z: m.zaczep(os, 'poz:' + k) }, par) : null);
+const wBok = (m, typ, b, zid, strona, par) => { const mj = m.miejsca(typ, null, par).find(x => x.el === b && x.z.id === zid && (strona ? x.strona === strona : !x.strona)); return mj ? m.dodaj(typ, mj, par) : null; };
+// strona otworu części e, która leży bliżej (blizej = true) albo dalej od środka bloku
+const stronaOtworu = (m, typ, e, zid, par, blizej) => m.miejsca(typ, null, par).filter(x => x.el === e && x.z.id === zid && x.strona).sort((a, b) => (Math.abs(m.wSwiecie(e, a.z, a.strona).p[1]) - Math.abs(m.wSwiecie(e, b.z, b.strona).p[1])) * (blizej ? 1 : -1))[0];
+function spnij(m, a, za, b, zb) {
+  for (const A of m.otworyDoSpiecia(a).filter(x => x.z.id === za)) for (const B of m.otworyDoSpiecia(b).filter(x => x.z.id === zb)) {
+    const s = m.spnij(A, B), mech = new Mechanika(m); mech.przelicz();
+    if (!mech.konflikty.some(k => k.rodzaj === 'spiecie')) return s;
+    m.rozepnij(s.id);
+  }
+  return null;
+}
+// każdy przepis oddaje listę dodanych części (do usunięcia, gdyby coś nie wyszło) albo null
+const MECHANIZMY = {
+  // silnik: cylindry po bokach bloku, korby na wspólnej osi, korbowody spięte z tłokami
+  silnik(m, r, b) {
+    const sz = m.parametry(b).sz, os = wBok(m, 'os', b, 'bok:1', 0, { dlugosc: 12 }); if (!os) return null;
+    const out = [os], strony = r.szansa(0.6) ? [1, -1] : [1];
+    for (const st of strony) {
+      const cyl = wBok(m, 'cylinder', b, st === 1 ? 'bok:0' : 'bok:2', st, { skok: 3 }); if (!cyl) return out;
+      out.push(cyl);
+      const tl = m.dodaj('tlok', m.miejsca('tlok').find(x => x.el === cyl)), kr = naOs(m, 'korba', os, (sz + 5) * st, { rodzaj: 'otwor', dl: 2 }); if (!kr) return out;
+      if (st === -1) { m.obroc(kr); m.obroc(kr); }
+      const mj = stronaOtworu(m, 'belka', kr, 'czop', { dl: 3 }, true); if (!mj) return out;
+      const rod = m.dodaj('belka', mj, { dl: 3 }); if (!spnij(m, rod, 'otw:2', tl, 'sworzen')) return out;
+    }
+    naOs(m, 'zebatka', os, strony.length === 2 ? sz + 7 : -(sz + 2), { zeby: 24 });
+    return out;
+  },
+  // ręce: korba na osi, łącznik i długa belka-ręka, która macha
+  rece(m, r, b) {
+    const sz = m.parametry(b).sz, os = wBok(m, 'os', b, 'bok:1', 0, { dlugosc: 10 }); if (!os) return null;
+    const out = [os], dl = r.z([7, 9, 11]);
+    for (const st of [1, -1]) {
+      const kr = naOs(m, 'belka-z-osia', os, (sz + 1) * st, { dl: 2 }); if (!kr) return out;
+      if (st === -1) { m.obroc(kr); m.obroc(kr); }
+      const reka = wBok(m, 'belka', b, 'bok:6', st, { dl }); if (!reka) return out;
+      out.push(reka); m.ustawLuz(reka, true);
+      // ręka startuje uniesiona: z czterech ustawień bierzemy to, w którym jej koniec jest najwyżej (pętla domknie się obok)
+      let naj = -Infinity, kat = 0; for (const k of [0, 90, 180, 270]) { reka.kat = k; m.zmiana(); const z = m.wSwiecie(reka, m.zaczep(reka, 'otw:' + (dl - 1)), 1).p[2]; if (z > naj) { naj = z; kat = k; } }
+      reka.kat = kat; m.zmiana();
+      const mj = stronaOtworu(m, 'belka', kr, 'otw:1', { dl: 7 }, false); if (!mj) return out;
+      const la = m.dodaj('belka', mj, { dl: 7 }); if (!spnij(m, la, 'otw:6', reka, 'otw:3')) return out;
+    }
+    naOs(m, 'korba', os, sz + 5, { rodzaj: 'raczka', dl: 2 });
+    return out;
+  },
+  // przekładnia: korba z małą zębatką kręci dużą, a z nią śmigło-wiatrak albo koło
+  przekladnia(m, r, b) {
+    const sz = m.parametry(b).sz, para = r.z([[8, 24, 2], [16, 16, 2], [8, 40, 3]]);
+    const o1 = wBok(m, 'os', b, 'bok:7', 0, { dlugosc: 8 }), o2 = wBok(m, 'os', b, 'bok:' + (7 - para[2]), 0, { dlugosc: 8 }); if (!o1 || !o2) return [o1, o2].filter(Boolean);
+    naOs(m, 'zebatka', o1, sz + 1, { zeby: para[0] }); naOs(m, 'zebatka', o2, sz + 1, { zeby: para[1] });
+    naOs(m, 'korba', o1, -(sz + 1), { rodzaj: 'raczka', dl: 2 });
+    naOs(m, r.z(['zebatka-podwojna', 'kolo-pasowe', 'krzywka']), o2, -(sz + 3));
+    return [o1, o2];
+  },
+};
+function mechanizm(m, r, h) {
+  const mj = m.miejsca('kadlub').filter(x => x.el === h && x.z.n && x.z.n[2] === 1 && !x.strona); if (!mj.length) return false;
+  for (let i = 0; i < 6; i++) {
+    // cokół i na nim blok z otworami: korby i dźwignie kręcą się wtedy nad wierzchem pojazdu, a nie w nim
+    const cokol = m.dodaj('kadlub', r.z(mj), { ksztalt: 'skrzynia', dl: 8, sz: 3, wys: 2 });
+    const nad = czysto(m, cokol) && m.miejsca('kadlub').find(x => x.el === cokol && x.z.id === 'gora:3:1');
+    if (!nad) { m.usun(cokol.id); continue; }
+    const b = m.dodaj('kadlub', nad, { ksztalt: 'skrzynia', dl: 8, sz: 3, wys: 2 });
+    if (!czysto(m, b)) { m.usun(cokol.id); continue; }
+    const przepis = r.z(Object.keys(MECHANIZMY)), dodane = MECHANIZMY[przepis](m, r, b) || [];
+    const mech = new Mechanika(m); mech.przelicz();
+    const galaz = m.galaz(cokol.id), dobrze = dodane.length && !mech.konflikty.length && mech.wirniki.size >= 2 && [...galaz].every(id => !m.el(id) || m.czesc(m.el(id)).lacznik || czysto(m, m.el(id)));
+    if (dobrze) return true;
+    m.usun(cokol.id);
+  }
+  return false;
+}
+
 // oddaje model (dane jak w pliku .klocki)
 export function losuj(kat, ziarno = Date.now()) {
   const r = los(ziarno), m = new Model(kat), C = kat.czesci;
   const h = m.dodaj('kadlub', null, { ksztalt: r.z(['skrzynia', 'skrzynia', 'klin']), dl: r.int(7, 14), sz: r.z([4, 5, 6, 6, 7]), wys: r.z([2, 2, 3]) });
   // koła: dwie albo trzy pary, od końców kadłuba do środka; para, która wchodzi w coś, jest odkładana
   const pk = { ...parametry(C.kolo, r), szer: r.z([1, 2, 2, 3]) }; pk.srednica = Math.max(40, pk.srednica);
+  // z mechanizmem na wierzchu koła są mniejsze, żeby korby i dźwignie miały miejsce
+  const zMech = r.szansa(0.8); if (zMech) pk.srednica = Math.min(pk.srednica, 48);
   const ile = r.z([2, 2, 2, 3]), osie = m.miejsca('kolo').filter(x => x.el === h).map(x => x.z.id);
   const kolej = [osie[0], osie[osie.length - 1], osie[Math.floor(osie.length / 2)], osie[1], osie[osie.length - 2]];
   let par = 0;
@@ -50,10 +129,12 @@ export function losuj(kat, ziarno = Date.now()) {
     }
     return null;
   };
+  // mechanizm na wierzchu: stawiany przed nadbudową, żeby miał miejsce
+  if (zMech) mechanizm(m, r, h); else if (r.szansa(0.35)) proba('kadlub', x => x.el === h, { ksztalt: r.z(['skrzynia', 'klin']), dl: r.int(4, 6), sz: 3, wys: 2 });
   const kab = r.szansa(0.8) ? proba('kabina', x => x.el === h) : null;
   if (kab && r.szansa(0.6)) proba('wiezyczka', x => x.el === kab);
-  if (r.szansa(0.35)) proba('kadlub', x => x.el === h, { ksztalt: r.z(['skrzynia', 'klin']), dl: r.int(4, 6), sz: 3, wys: 2 });
   const dodatki = ['skrzydla', 'antena', 'antena', 'smiglo', 'smiglo', 'chwytak', 'pletwa', 'pletwa', 'wiezyczka'];
   for (let i = r.int(3, 6); i > 0; i--) { const t = r.z(dodatki); proba(t, null, null, t === 'antena' || t === 'pletwa' ? r.szansa(0.6) : false); }
+  new Mechanika(m).przelicz();   // zęby w luki, pętle domknięte
   return m.doPliku();
 }

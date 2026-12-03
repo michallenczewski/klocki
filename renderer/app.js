@@ -115,6 +115,7 @@ function brakMiejsca(typ) {
   const c = model.czesc({ typ });
   if (typ === 'os' || model.parami(typ)) return 'Nie ma wolnego otworu na oś';
   if (c.naOsi !== undefined && !c.mozeSam) return 'Ta część siedzi na osi — najpierw włóż oś w otwór';
+  if (!c.lacznik && (c.zaczepy.find(z => z.grupa === (c.mocowanie[0] || [])[0]) || {}).typ === 'suwak') return 'Ta część jeździ w prowadnicy albo w cylindrze — najpierw przypnij jedno z nich';
   return 'Nie ma wolnego miejsca dla tej części';
 }
 function wezDoReki(typ, b) {
@@ -259,7 +260,8 @@ const losujModel = ziarno => kolej(async () => {
   if (plik && !(await pytaj())) return false;
   ustawReke(null);
   zmien(() => { model.zPliku(losuj(kat, ziarno)); zaz = null; });
-  if (plik) { plik = null; nazwaWlasna = null; zapisany = false; tytul(); sesja(); api.fileCurrent(null); }
+  if (plik) { plik = null; zapisany = false; api.fileCurrent(null); }
+  nazwaWlasna = null; tytul(); sesja();   // wylosowany pojazd nie nosi nazwy poprzedniego modelu
   if (viewer) { viewer.moved = false; pokaz(); }
   return true;
 });
@@ -271,10 +273,10 @@ function ustawTryb(m) {
   const byl = tryb0; tryb0 = m;
   if (byl === 'druk') druk.wyjdz();
   if (byl === 'krec') trybKrec(false);
-  if (m !== 'buduj') { reka = null; ustawReke(null); }
+  if (m !== 'buduj') { otworzSzuflade(null); reka = null; ustawReke(null); }
   $('#polka').hidden = m !== 'buduj'; if (m !== 'buduj') { $('#panel').hidden = true; $('#pusto').hidden = true; }
   if (m === 'druk') druk.wejdz();
-  if (m === 'krec') trybKrec(true);
+  if (m === 'krec') { trybKrec(true); if (mech.wirniki.size && !window.klockiBezRuchu) krecSam(true); }   // wejście do „Pokręć” od razu rusza mechanizm
   glowny(); odswiez();
 }
 $('#tryby').onclick = e => { const b = e.target.closest('button'); if (b) ustawTryb(b.dataset.m); };

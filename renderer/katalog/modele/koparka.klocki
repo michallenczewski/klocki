@@ -1,0 +1,280 @@
+{
+ "format": "klocki",
+ "wersja": 2,
+ "elementy": [
+  {
+   "id": 1,
+   "typ": "podwozie",
+   "parametry": {
+    "dl": 12,
+    "sz": 9
+   },
+   "rodzic": null,
+   "zaczep": null,
+   "zaczepRodzica": null,
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 2,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 16,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "auto": true
+  },
+  {
+   "id": 3,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 48,
+    "szer": 2,
+    "opona": "traktorowa",
+    "felga": "szprychy"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:11",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 4
+  },
+  {
+   "id": 4,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 48,
+    "szer": 2,
+    "opona": "traktorowa",
+    "felga": "szprychy"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-11",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0,
+   "para": 3
+  },
+  {
+   "id": 5,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 16,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:9",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "auto": true
+  },
+  {
+   "id": 6,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 48,
+    "szer": 2,
+    "opona": "traktorowa",
+    "felga": "szprychy"
+   },
+   "rodzic": 5,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:11",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "para": 7
+  },
+  {
+   "id": 7,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 48,
+    "szer": 2,
+    "opona": "traktorowa",
+    "felga": "szprychy"
+   },
+   "rodzic": 5,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-11",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0,
+   "para": 6
+  },
+  {
+   "id": 8,
+   "typ": "obrotnica",
+   "parametry": {
+    "rozmiar": "duza"
+   },
+   "rodzic": 1,
+   "zaczep": "spod",
+   "zaczepRodzica": "gora:6:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 9,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:6:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 8
+  },
+  {
+   "id": 10,
+   "typ": "kadlub",
+   "parametry": {
+    "ksztalt": "skrzynia",
+    "dl": 4,
+    "sz": 3,
+    "wys": 2
+   },
+   "rodzic": 8,
+   "zaczep": "spod:1:1",
+   "zaczepRodzica": "gora:2:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 11,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 8,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:2:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 10
+  },
+  {
+   "id": 12,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 8,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:3:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 10
+  },
+  {
+   "id": 13,
+   "typ": "komin",
+   "parametry": {
+    "wys": 3,
+    "ksztalt": "komin"
+   },
+   "rodzic": 10,
+   "zaczep": "spod:0",
+   "zaczepRodzica": "gora:0:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 14,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 10,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:0:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 13
+  },
+  {
+   "id": 15,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 10,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:1:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 13
+  },
+  {
+   "id": 16,
+   "typ": "ramie",
+   "parametry": {
+    "dl": 10,
+    "ksztalt": "zwezany"
+   },
+   "rodzic": 10,
+   "zaczep": "otw:0",
+   "zaczepRodzica": "bok:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 330,
+   "strona": 1,
+   "luz": true
+  },
+  {
+   "id": 19,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 10,
+   "zaczep": "srodek",
+   "zaczepRodzica": "bok:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 16,
+   "strona": 1
+  },
+  {
+   "id": 20,
+   "typ": "lyzka",
+   "parametry": {
+    "szer": 3,
+    "dl": 3
+   },
+   "rodzic": 16,
+   "zaczep": "otw",
+   "zaczepRodzica": "otw:9",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 90,
+   "strona": 1,
+   "luz": true
+  },
+  {
+   "id": 22,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 16,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:9",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 20,
+   "strona": 1
+  }
+ ],
+ "polaczenia": []
+}

@@ -297,7 +297,8 @@
    "parametry": {
     "lopaty": 3,
     "dl": 2,
-    "maszt": 1
+    "maszt": 1,
+    "ksztalt": "prosta"
    },
    "rodzic": 1,
    "zaczep": "spod",

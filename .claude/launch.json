@@ -1,6 +1,21 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "klocki", "runtimeExecutable": "/Users/michal/.local/node/bin/node", "runtimeArgs": ["scripts/serve.mjs"], "port": 8774 }
+    {
+      "name": "klocki",
+      "runtimeExecutable": "/Users/michal/.local/node/bin/node",
+      "runtimeArgs": [
+        "scripts/serve.mjs"
+      ],
+      "port": 8774
+    },
+    {
+      "name": "klocki-test",
+      "runtimeExecutable": "/Users/michal/.local/node/bin/node",
+      "runtimeArgs": [
+        "scripts/serve.mjs"
+      ],
+      "port": 8790
+    }
   ]
 }

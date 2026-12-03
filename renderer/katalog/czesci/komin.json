@@ -1,0 +1,27 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "komin", "nazwa": "Komin", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M11 23V8h6v15" }], ["path", { "d": "M9 8h10M8 23h12" }]],
+  "parametry": [
+    { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 1, "max": 8, "domyslnie": 3 },
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "rura", "nazwa": "Rura" }, { "id": "komin", "nazwa": "Komin" }, { "id": "lejek", "nazwa": "Lejek" }], "domyslnie": "komin" }
+  ],
+  "zmienne": { "Z": "M - 1 + wys*M", "D": "M - 2" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["2*M - LUZ", "M - LUZ", "M - LUZ"] },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'rura'", "os": "z", "srodek": [0, 0, "(D + Z)/2"], "r": 7, "h": "Z - D", "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'rura'", "os": "z", "srodek": [0, 0, "Z - 4"], "r": 4, "h": 10, "segmenty": 24, "rola": "otwor" },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'komin'", "os": "z", "srodek": [0, 0, "(D + Z - 7)/2"], "r": 9, "r2": 7, "h": "Z - 7 - D", "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'komin'", "os": "z", "srodek": [0, 0, "Z - 7"], "r": 7, "r2": 9, "h": 2.2, "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'komin'", "os": "z", "srodek": [0, 0, "Z - 3"], "r": 9, "h": 6, "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'komin'", "os": "z", "srodek": [0, 0, "Z - 5"], "r": 5, "h": 12, "segmenty": 24, "rola": "otwor" },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'lejek'", "os": "z", "srodek": [0, 0, "(D + Z - 11)/2"], "r": 7, "h": "Z - 11 - D", "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'lejek'", "os": "z", "srodek": [0, 0, "Z - 7.5"], "r": 7, "r2": 14, "h": 7.2, "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'lejek'", "os": "z", "srodek": [0, 0, "Z - 2"], "r": 14, "h": 4, "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "ksztalt == 'lejek'", "os": "z", "srodek": [0, 0, "Z - 4"], "r": 4, "r2": 10.5, "h": 10, "segmenty": 32, "rola": "otwor" }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] }
+  ],
+  "mocowanie": [["spod", 0], ["spod", 1]],
+  "druk": { "gora": [0, 0, 1] }
+}

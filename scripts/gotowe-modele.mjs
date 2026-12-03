@@ -112,6 +112,8 @@ const MODELE = {
     for (const st of [1, -1]) {
       const kr = naOsi('belka-z-osia', os, 5 * st, { dl: 2 }, { obrot: st === 1 ? 0 : 2 });
       const reka = na('belka', h, 'bok:8', { dl: 9 }, { strona: st, luz: true });
+      // ręka startuje uniesiona: pętla domknie się obok tego ustawienia
+      { let naj = -Infinity, k0 = 0; for (const k of [0, 90, 180, 270]) { reka.kat = k; m.zmiana(); const z = m.wSwiecie(reka, m.zaczep(reka, 'otw:8'), 1).p[2]; if (z > naj) { naj = z; k0 = k; } } reka.kat = k0; m.zmiana(); }
       const mj = m.miejsca('belka', null, { dl: 7 }).filter(x => x.el === kr && x.z.id === 'otw:1').sort((a, b) => Math.abs(m.wSwiecie(kr, b.z, b.strona).p[1]) - Math.abs(m.wSwiecie(kr, a.z, a.strona).p[1]))[0];
       const lacznik = m.dodaj('belka', mj, { dl: 7 });
       spnij(lacznik, 'otw:6', reka, 'otw:3');
@@ -119,6 +121,20 @@ const MODELE = {
     naOsi('korba', os, 9, { rodzaj: 'raczka', dl: 2 });
     na('kabina', h, 'gora:3:1', { ksztalt: 'kopula', rozmiar: 2, wys: 2 });
     na('antena', h, 'gora:7:0', { wys: 3, czubek: 'kulka' }, { lustro: true });
+  }],
+  koparka: ['Koparka', ({ m, na }) => {
+    const h = na('podwozie', null, null, { dl: 12, sz: 9 });
+    for (const z of ['bok:2', 'bok:9']) na('kolo', h, z, { srednica: 48, szer: 2, opona: 'traktorowa', felga: 'szprychy' });
+    const ob = na('obrotnica', h, 'gora:6:4', { rozmiar: 'duza' });
+    const blok = na('kadlub', ob, 'gora:2:3', { ksztalt: 'skrzynia', dl: 4, sz: 3, wys: 2 });
+    na('komin', blok, 'gora:0:0');
+    const ram = na('ramie', blok, 'bok:3', { dl: 10, ksztalt: 'zwezany' }, { strona: 1, luz: true });
+    // ramię uniesione i wysunięte od obrotnicy, łyżka zwieszona
+    const koniec = e => m.wSwiecie(e, m.zaczep(e, 'otw:9'), 1).p, ustaw = (e, katy, ocena) => { let naj = -Infinity, k0 = 0; for (const k of katy) { e.kat = k; m.zmiana(); const o = ocena(); if (o > naj) { naj = o; k0 = k; } } e.kat = k0; m.zmiana(); };
+    ustaw(ram, [30, 150, 210, 330], () => { const p = koniec(ram); return p[2] > 100 ? Math.hypot(p[0], p[1]) : -1; });
+    const mj = m.miejsca('lyzka').filter(x => x.el === ram && x.z.id === 'otw:9')[0]; if (!mj) throw new Error('brak miejsca na łyżkę');
+    const ly = m.dodaj('lyzka', mj, { szer: 3, dl: 3 });
+    ustaw(ly, [0, 90, 180, 270], () => -(m.pudlo(ly).min[2] + m.pudlo(ly).max[2]));
   }],
 };
 

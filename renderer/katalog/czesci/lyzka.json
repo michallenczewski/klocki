@@ -1,0 +1,27 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "lyzka", "nazwa": "Łyżka koparki", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M6 9v10h13l4-4H10V9z" }], ["circle", { "cx": 8, "cy": 7, "r": 2 }]],
+  "parametry": [
+    { "id": "szer", "nazwa": "Szerokość", "typ": "moduly", "min": 2, "max": 6, "domyslnie": 3 },
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 2, "max": 4, "domyslnie": 3 }
+  ],
+  "zmienne": { "T": "M - LUZ", "W": "szer*M - LUZ", "Lb": "dl*M", "dno": "-1.5*M + 1" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "(dno + 11)/2"], "rozmiar": ["T", "T", "11 - dno"] },
+    { "ksztalt": "prostopadloscian", "srodek": ["(Lb - 9)/2", 0, "dno + 4"], "rozmiar": ["Lb + 9", "W", 8] },
+    { "ksztalt": "prostopadloscian", "srodek": [-5, 0, "dno + 9"], "rozmiar": [8, "W", 18] },
+    { "ksztalt": "profil", "os": "y", "srodek": [0, "W/2 - 4", 0], "grubosc": 8, "punkty": [[-9, "dno"], ["Lb", "dno"], ["Lb", "dno + 6"], [-1, "dno + 18"], [-9, "dno + 18"]] },
+    { "ksztalt": "profil", "os": "y", "srodek": [0, "4 - W/2", 0], "grubosc": 8, "punkty": [[-9, "dno"], ["Lb", "dno"], ["Lb", "dno + 6"], [-1, "dno + 18"], [-9, "dno + 18"]] },
+    { "ksztalt": "szereg", "ile": "szer", "krok": [0, "M", 0], "elementy": [
+      { "ksztalt": "profil", "os": "z", "srodek": [0, 0, "dno + 4"], "grubosc": 8,
+        "punkty": [["Lb - 1", "2 - szer*M/2"], ["Lb + 9", "6 - szer*M/2"], ["Lb + 9", "14 - szer*M/2"], ["Lb - 1", "18 - szer*M/2"]] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw"]],
+  "naOsi": 1,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 0, 1] }
+}

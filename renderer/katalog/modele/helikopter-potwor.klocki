@@ -161,7 +161,8 @@
    "parametry": {
     "lopaty": 4,
     "dl": 8,
-    "maszt": 4
+    "maszt": 4,
+    "ksztalt": "prosta"
    },
    "rodzic": 1,
    "zaczep": "spod",
@@ -187,7 +188,8 @@
    "typ": "pletwa",
    "parametry": {
     "wys": 3,
-    "dl": 2
+    "dl": 2,
+    "ksztalt": "statecznik"
    },
    "rodzic": 1,
    "zaczep": "spod:0",

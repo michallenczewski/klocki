@@ -1,0 +1,25 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "skrzynia-ladunkowa", "nazwa": "Paka", "pochodzenie": "wbudowana", "rola": "nadbudowa",
+  "ikona": [["path", { "d": "M4 9v11h20V9" }], ["path", { "d": "M4 16h20" }]],
+  "parametry": [
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 4, "max": 12, "krok": 2, "domyslnie": 6 },
+    { "id": "sz", "nazwa": "Szerokość", "typ": "moduly", "min": 3, "max": 9, "krok": 2, "domyslnie": 5 },
+    { "id": "burta", "nazwa": "Burta", "typ": "moduly", "min": 1, "max": 3, "domyslnie": 1 },
+    { "id": "tyl", "nazwa": "Tył", "typ": "lista", "opcje": [{ "id": "zamkniety", "nazwa": "Zamknięty" }, { "id": "otwarty", "nazwa": "Otwarty" }], "domyslnie": "zamkniety" }
+  ],
+  "zmienne": { "L": "dl*M - LUZ", "S": "sz*M - LUZ", "Hb": "burta*M", "Zs": "M - 2 + (burta*M + 1)/2" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["L", "S", "M - LUZ"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, "S/2 - 4", "Zs"], "rozmiar": ["L", 8, "Hb + 1"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, "4 - S/2", "Zs"], "rozmiar": ["L", 8, "Hb + 1"] },
+    { "ksztalt": "prostopadloscian", "srodek": ["L/2 - 4", 0, "Zs"], "rozmiar": [8, "S", "Hb + 1"] },
+    { "ksztalt": "prostopadloscian", "gdy": "tyl == 'zamkniety'", "srodek": ["4 - L/2", 0, "Zs"], "rozmiar": [8, "S", "Hb + 1"] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] },
+    { "grupa": "dno", "typ": "okragly", "rola": "gniazdo", "i": [1, "dl - 2"], "j": [1, "sz - 2"], "pomin": "j == (sz - 1)/2 && (i == dl/2 - 1 || i == dl/2)",
+      "p": ["(i + 0.5)*M - dl*M/2", "(j - (sz - 1)/2)*M", "M"], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["spod", 0], ["spod", 1]],
+  "druk": { "gora": [0, 0, 1] }
+}

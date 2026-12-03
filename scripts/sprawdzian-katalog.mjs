@@ -216,15 +216,17 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
   ok(m10.uwagi().size === 0, 'kadłub 160 mm mieści się na stole'); }
 
 /* --- Losuj i gotowe modele: zawsze poprawny, czysty model --- */
-{ let zleL = 0, malo = 0, bezKol = 0; const typy = new Set();
+{ let zleL = 0, malo = 0, bezKol = 0, zMech = 0, konf = 0; const typy = new Set();
   for (let z = 1; z <= 60; z++) {
     const mL = new Model(kat); mL.zPliku(losuj(kat, z));
     const czyste = [...mL.uklad().values()].every(u => !u.ostrzezenia.length) && mL.uwagi().size === 0; if (!czyste) zleL++;
+    const mechL = new Mechanika(mL); mechL.przelicz(); if (mechL.konflikty.length) konf++; if (mechL.petle.length || mechL.zazebienia.length) zMech++;
     const cz = mL.elementy.filter(e => !mL.czesc(e).lacznik); for (const e of cz) typy.add(e.typ);
     if (cz.length < 4) malo++; if (cz.filter(e => e.typ === 'kolo').length < 2) bezKol++;
   }
   ok(zleL === 0, 'Losuj: 60 pojazdów bez kolizji i ostrzeżeń (z błędem: ' + zleL + ')');
   ok(malo === 0 && bezKol === 0, 'Losuj: każdy pojazd ma koła i co najmniej cztery części (za małych: ' + malo + ', bez kół: ' + bezKol + ')');
+  ok(zMech >= 25 && konf === 0, 'Losuj: co najmniej 25 z 60 pojazdów ma mechanizm (silnik, ręce, przekładnia), żaden się nie blokuje: ' + zMech + ', konflikty: ' + konf);
   ok(typy.size >= 8, 'Losuj używa wielu rodzajów części: ' + [...typy].join(', '));
   ok(JSON.stringify(losuj(kat, 7)) === JSON.stringify(losuj(kat, 7)) && JSON.stringify(losuj(kat, 7)) !== JSON.stringify(losuj(kat, 8)), 'ten sam numer daje ten sam pojazd, inny numer — inny');
   ok(kat.modele.length >= 8, 'są gotowe modele, także z mechanizmami: ' + kat.modele.length);
@@ -522,6 +524,15 @@ for (const g of kat.modele) {
   for (let i = 0; i < 72; i++) { mech.krec(kr, 5); tloki.forEach((t, j) => { zakres[j][0] = Math.min(zakres[j][0], t.suw || 0); zakres[j][1] = Math.max(zakres[j][1], t.suw || 0); }); razem = Math.max(razem, Math.abs((tloki[0].suw || 0) + (tloki[1].suw || 0) - (zakres[0][0] + zakres[0][1] + zakres[1][0] + zakres[1][1]) / 2)); }
   ok(tloki.length === 2 && zakres.every(z => Math.abs(z[1] - z[0] - 40) < 0.5), 'silnik: skok każdego tłoka to dwa ramiona korby (16 mm): ' + zakres.map(z => (z[1] - z[0]).toFixed(1)));
   ok(mech.wirniki.size === 5 && mech.petle.length === 2, 'silnik: oś, dwa korbowody i dwa tłoki w dwóch pętlach'); }
+
+/* --- zgłoszenie Michała 3.12.2026: pojazd na czterech kołach — kręcą się wszystkie --- */
+{ const mm = new Model(kat), h = mm.dodaj('kadlub'), k1 = mm.dodaj('kolo', mm.miejsca('kolo').find(x => x.z.id === 'bok:0'), { srednica: 56 }), k2 = mm.dodaj('kolo', mm.miejsca('kolo').find(x => x.z.id === 'bok:9'), { srednica: 56 });
+  const mech = new Mechanika(mm); mech.przelicz();
+  const o1 = mm.el(k1.rodzic), o2 = mm.el(k2.rodzic), w1 = mech.wirnik(k1.id);
+  ok(mech.grupa(w1).length === 2 && !mech.konflikty.length, 'dwie osie z kołami tworzą jedną grupę (jazda)');
+  mech.krec(w1, 90); ok(Math.abs(o1.kat - 90) < 1e-9 && Math.abs(o2.kat - 90) < 1e-9, 'obrót przednich kół obraca tylne tak samo: ' + o2.kat);
+  mm.ustawParametr(k2, 'srednica', 96); mech.przelicz(); const p0 = o2.kat; mech.krec(mech.wirnik(k1.id), 96);
+  ok(Math.abs(o2.kat - p0 - 56) < 1e-6, 'większe koła kręcą się wolniej (ta sama droga): ' + (o2.kat - p0)); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

@@ -82,15 +82,20 @@ export function zbuduj(w, prymitywy, zaczepy, gora = [0, 0, 1], dopasowanie = DO
   try {
     const wg = new Map(), ujemne = [], idy = new Set();
     for (const b of prymitywy) {
-      const s = prosta(w, b, zwolnij, b.rola === 'otwor' ? idy : null);
+      const s = prosta(w, b, zwolnij, null);   // wycięcia z przepisu (okna, wgłębienia) mają kolor części; ciemne są tylko otwory Technic
       if (b.rola === 'otwor') ujemne.push(s); else { if (!wg.has(b.rola)) wg.set(b.rola, []); wg.get(b.rola).push(s); }
     }
     for (const zc of zaczepy) if (zc.typ === 'okragly' || zc.typ === 'krzyzowy') ujemne.push(wyciecie(w, zc, gora, dopasowanie, zwolnij, idy));
     const minus = ujemne.length ? z(Manifold.union(ujemne)) : null, role = [], pelne = [];
     for (const [rola, l] of wg) {
       let s = l.length > 1 ? z(Manifold.union(l)) : l[0];
+      // kolejna rola (np. felga po oponie) nie powtarza tego, co zajmują wcześniejsze — inaczej dwie ścianki leżą
+      // w jednej płaszczyźnie i migoczą
+      const wczesniej = pelne.length ? (pelne.length > 1 ? z(Manifold.union(pelne)) : pelne[0]) : null;
       pelne.push(s);
+      if (wczesniej) s = z(s.subtract(wczesniej));
       if (minus) s = z(s.subtract(minus));
+      if (s.isEmpty()) continue;
       const x = siatka(s, idy);
       role.push({ rola, v: x.v, t: x.t });
       if (x.to.length) role.push({ rola: 'otwor', v: x.v.slice(), t: x.to });
