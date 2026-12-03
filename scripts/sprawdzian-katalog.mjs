@@ -89,6 +89,12 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   const zle = []; for (const g of kat.modele) { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + g.id + '.klocki'), 'utf8'))); if (probaModelu(mm).length) zle.push(g.id); }
   ok(!zle.length, 'gotowe maszyny przechodzą próbę modelu od Claude\'a: ' + zle.join(', ')); }
 
+/* --- zgłoszenie 3.12.2026: dwie zębatki koronowe obok siebie wchodziły w siebie, a program nie ostrzegał --- */
+{ const m = new Model(kat), b = m.dodaj('belka', null, { dl: 9 }), os = z => m.dodaj('os', m.miejsca('os').find(x => x.el === b && x.z.id === z), { dlugosc: 6 });
+  const na = (o, t) => m.dodaj(t, m.miejsca(t).filter(x => x.el === o).sort((p, q) => Math.abs(p.z.k - 4) - Math.abs(q.z.k - 4))[0]);
+  const k1 = na(os('otw:2'), 'zebatka-koronowa'), k2 = na(os('otw:4'), 'zebatka-koronowa');
+  ok(m.uwagi().has(k1.id) && m.uwagi().has(k2.id), 'dwie zębatki koronowe na sąsiednich osiach, w jednej płaszczyźnie, dostają ostrzeżenie'); }
+
 /* --- składanie --- */
 const m = new Model(kat);
 const k1 = m.dodaj('kadlub');

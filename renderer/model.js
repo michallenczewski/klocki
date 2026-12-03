@@ -248,8 +248,11 @@ export class Model {
         if (rown && A.czol && B.czol && A.z > 0 && B.z > 0) {
           const d = [0, 1, 2].map(i => B.c[i] - A.c[i]), wz = d[0] * A.n[0] + d[1] * A.n[1] + d[2] * A.n[2], odl = Math.hypot(...d.map((v, i) => v - wz * A.n[i]));
           if (Math.abs(wz) <= 10 && odl < (A.z + B.z) * 1.25 - 1.5 && (odl > 1 || Math.abs(wz) < 9)) { dodaj(a.id, 'Ta zębatka wchodzi w drugą — stoją za blisko, żeby się zazębić.'); dodaj(b.id, 'Ta zębatka wchodzi w drugą — stoją za blisko, żeby się zazębić.'); }
+          continue;
         }
-        continue;
+        // osie pod kątem prostym (stożkowe, koronowa z czołową, ślimak) zazębia mechanika; pozostałe pary (np. dwie koronowe
+        // obok siebie) sprawdzamy pudełkami jak zwykłe części (zgłoszenie 3.12.2026: dwie koronowe wchodziły w siebie)
+        if (!rown) continue;
       }
       // para rodzic–dziecko styka się ścianą: tu wymagamy wyraźnego wejścia (jak w zwykłym trybie), nie dotyku
       const rd = a.rodzic === b.id || b.rodzic === a.id, P0 = PROG; if (rd) PROG = Math.max(PROG, 1.5);
