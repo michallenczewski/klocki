@@ -176,7 +176,7 @@ const zablokowane = () => new Set(mech.konflikty.flatMap(k => k.ids));
 function pokaz() {
   if (!viewer || tryb === 'druk') return;
   if (tryb === 'jedz') { jazdaRysuj(true); return; }
-  if (tryb === 'krec') { const w = chwycony || najechany || (sam && ostatni && mech.wirniki.get(ostatni.id)) || null; viewer.pokaz(model, null, [], { wybrane: new Set(w ? mech.zespol(w).flatMap(x => x.czlonkowie) : []), zle: zablokowane(), stoj: krecStoi }); krecStoi = true; return; }
+  if (tryb === 'buduj' && (sam || chwycony)) { const w = chwycony || (sam && ostatni && mech.wirniki.get(ostatni.id)) || null; viewer.pokaz(model, null, [], { wybrane: new Set(w ? mech.zespol(w).flatMap(x => x.czlonkowie) : []), zle: zablokowane(), stoj: krecStoi }); krecStoi = true; return; }
   viewer.pokaz(model, zaz, miejscaReki(), { zle: new Set([...zablokowane(), ...model.uwagi().keys()]) });
 }
 
@@ -196,7 +196,7 @@ function mechPanel() {
   if (mech.konflikty.some(k => k.rodzaj === 'blokada')) ostrz('Czerwone zębatki się blokują: łączą te same osie na dwa różne sposoby. Zdejmij jedną z nich.');
   if (mech.konflikty.some(k => k.rodzaj === 'wchodza')) ostrz('Czerwone zębatki wchodzą w siebie — stoją za blisko.');
   if (mech.konflikty.some(k => k.rodzaj === 'spiecie')) ostrz('Czerwone części są spięte, ale ich otwory się nie spotykają. Zmień długość albo rozepnij.');
-  $('#mOpis').textContent = !mech.wirniki.size ? _t('Nic się tu jeszcze nie kręci. W trybie Buduj włóż oś w otwór, a na nią koło, zębatkę albo korbę.')
+  $('#mOpis').textContent = !mech.wirniki.size ? _t('Nic się tu jeszcze nie rusza. Włóż oś w otwór, a na nią koło, zębatkę albo korbę.')
     : !w ? _t('Złap koło, zębatkę, korbę albo dźwignię i przeciągnij. Zobaczysz, co rusza się razem.') : '';
   if (!w) return;
   const sl = silniki().find(x => x.w.grupa === w.grupa && x.v), obr = q => liczba(Math.round(Math.abs(sl.obroty * q / (mech.przelozenia(sl.w).find(p => p.w === w) || { q: 1 }).q) * 10) / 10) + ' ' + _t('obr/min');
@@ -272,7 +272,7 @@ function jazdaRuch(v) {
 }
 function trybJedz(v) {
   $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v;
-  $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Pokręć');
+  $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Ruch');
   if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); return; }
   const seg = $('#jTor'); seg.textContent = ''; seg.setAttribute('aria-label', _t('Tor'));
   for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.textContent = _t(t.nazwa); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
@@ -299,10 +299,10 @@ function krecSilniki() {
     if (stoja > 6) { sam = 0; glowny(); return; }
     sam = requestAnimationFrame(krok);
   };
-  sam = requestAnimationFrame(krok); glowny(); mechPanel(); return true;
+  sam = requestAnimationFrame(krok); glowny(); odswiezReszte(); return true;
 }
 function krecSam(v) {
-  cancelAnimationFrame(sam); sam = 0; zwolnienie = 1; if (!v) { glowny(); return; }
+  cancelAnimationFrame(sam); const szedl = !!sam; sam = 0; zwolnienie = 1; if (!v) { glowny(); if (szedl && tryb === 'buduj') { $('#mechPanel').hidden = true; pokaz(); } return; }
   if (krecSilniki()) return;   // maszyna z silnikami: kręcą wszystkie naraz, każdy swoją osią
   const wszystkie = [...mech.wirniki.values()], moze = x => !mech.zablokowana(x) && !mech.zaSlimakiem(x);
   // najchętniej korba albo oś, która porusza najwięcej części
@@ -318,16 +318,15 @@ function krecSam(v) {
     if (!krecO(w, v0 * dt)) { if (mech.zablokowana(w) || mech.zaSlimakiem(w) || ++odbicia > 3) { sam = 0; glowny(); return; } v0 = -v0; } else odbicia = 0;
     sam = requestAnimationFrame(krok);
   };
-  sam = requestAnimationFrame(krok); glowny();
+  sam = requestAnimationFrame(krok); glowny(); odswiezReszte();
 }
 function trybKrec(v) {
-  $('#mechPanel').hidden = !v; chwycony = najechany = null; krecStoi = false; krecSam(false);
+  chwycony = najechany = null; krecStoi = false; krecSam(false);
   if (!viewer) return;
-  viewer.onChwyt = v ? id => { const w = mech.wirnik(id); if (!w) return null; krecSam(false); chwycony = ostatni = w; krecO.mowil = false; pokaz(); mechPanel(); return { p: w.p, n: w.os }; } : null;
+  viewer.onChwyt = v ? id => { if (reka || spinam) return null; const w = mech.wirnik(id); if (!w) return null; krecSam(false); chwycony = ostatni = w; krecO.mowil = false; pokaz(); mechPanel(); return { p: w.p, n: w.os }; } : null;
   viewer.onKrec = v ? d => { if (chwycony) krecO(chwycony, d); } : null;
-  viewer.onPusc = v ? () => { chwycony = null; pokaz(); mechPanel(); } : null;
-  viewer.onNajazd = v ? id => { const w = id != null ? mech.wirnik(id) : null; if (w !== najechany) { najechany = w; if (!sam) { pokaz(); mechPanel(); } } return !!w; } : null;
-  if (v) mechPanel();
+  viewer.onPusc = v ? () => { chwycony = null; pokaz(); odswiezReszte(); } : null;
+  viewer.onNajazd = v ? id => { const w = id != null && !reka && !spinam ? mech.wirnik(id) : null; najechany = w; return !!w; } : null;
 }
 
 /* ---------- tryby: Buduj i Do druku ---------- */
@@ -338,16 +337,16 @@ const druk = drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, poZm
 const IKONY = { losuj: 'M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.6 5.6h.01M10.4 10.4h.01M8 8h.01', zapisz: 'M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10', krec: 'M5 3.5v9l7.5-4.5z', stop: 'M4.5 4.5h7v7h-7z' };
 // główne działanie trybu (pomarańczowy przycisk w pastylce)
 function glowny() {
-  const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'jedz' ? (jRaf ? { t: 'Stop', i: IKONY.stop } : { t: 'Jedź', i: IKONY.krec }) : tryb === 'krec' ? (sam ? { t: 'Stop', i: IKONY.stop } : { t: 'Kręć', i: IKONY.krec }) : { t: 'Losuj', i: IKONY.losuj };
+  const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'jedz' ? (jRaf ? { t: 'Stop', i: IKONY.stop } : { t: 'Jedź', i: IKONY.krec }) : (sam ? { t: 'Stop', i: IKONY.stop } : { t: 'Start', i: IKONY.krec });
   b.hidden = $('#psep').hidden = !d;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
-  const lb = $('#losBtn'); lb.hidden = !(tryb === 'krec' || tryb === 'jedz'); lb.setAttribute('aria-label', _t('Losuj'));
+  const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz'); lb.setAttribute('aria-label', _t('Losuj'));
   if (!d) return;
   b.querySelector('span').textContent = _t(d.t);
   const s = b.querySelector('svg'); s.textContent = ''; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d.i); s.append(p);
 }
 $('#losBtn').onclick = () => losujModel();
-$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') { if (jazda && jazda.stan) jazdaStart(); else jazdaRuch(!jRaf); } else if (tryb === 'krec') krecSam(!sam); else losujModel(); };
+$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') { if (jazda && jazda.stan) jazdaStart(); else jazdaRuch(!jRaf); } else krecSam(!sam); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
 // Otwarty plik jest od losowego pojazdu odpinany (po pytaniu o niezapisane zmiany), żeby „Zapisz” go nie nadpisało.
 const losujModel = ziarno => kolej(async () => {
@@ -357,24 +356,25 @@ const losujModel = ziarno => kolej(async () => {
   if (plik) { plik = null; zapisany = false; api.fileCurrent(null); }
   nazwaWlasna = null; tytul(); sesja();   // wylosowany pojazd nie nosi nazwy poprzedniego modelu
   if (viewer) { viewer.moved = false; pokaz(); }
-  if (tryb === 'krec' && mech.wirniki.size) krecSam(true);   // nowa maszyna od razu w ruchu
+  if (tryb === 'buduj' && mech.wirniki.size) krecSam(true);   // nowa maszyna od razu w ruchu
   return true;
 });
 let tryb0 = 'buduj';
 function ustawTryb(m) {
+  if (m === 'krec') { if (tryb !== 'buduj') ustawTryb('buduj'); if (mech.wirniki.size) krecSam(true); return; }   // dawny tryb „Pokręć”: ruch jest teraz w „Buduj”
   if (m === tryb || !viewer) return;
   tryb = m; closeMenu();
   for (const b of $('#tryby').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', String(b.dataset.m === m)); }
   const byl = tryb0; tryb0 = m;
   if (byl === 'druk') druk.wyjdz();
-  if (byl === 'krec') trybKrec(false);
+  if (byl === 'buduj') trybKrec(false);
   if (byl === 'jedz') trybJedz(false);
   if (m !== 'buduj') { otworzSzuflade(null); reka = null; ustawReke(null); }
   $('#polka').hidden = m !== 'buduj'; if (m !== 'buduj') { $('#panel').hidden = true; $('#pusto').hidden = true; }
   if (m === 'druk') druk.wejdz();
-  if (m === 'krec') trybKrec(true);
+  if (m === 'buduj') trybKrec(true);
+  if (m !== 'jedz' && m !== 'buduj') $('#mechPanel').hidden = true;
   glowny(); odswiez();
-  if (m === 'krec' && mech.wirniki.size) krecSam(true);   // wejście do „Pokręć” od razu rusza mechanizm
 }
 $('#tryby').onclick = e => { const b = e.target.closest('button'); if (b) ustawTryb(b.dataset.m); };
 function odswiez() {
@@ -388,10 +388,11 @@ function odswiez() {
 function odswiezReszte() {
   tytul(); licznik();
   if (tryb === 'druk') { druk.odswiez(); return; }
-  if (tryb === 'krec') { mechPanel(); return; }
   if (tryb === 'jedz') return;
   panel();
-  $('#pusto').hidden = model.elementy.length > 0;
+  // nic nie zaznaczone, a maszyna się rusza albo ktoś nią kręci: panel ruchu (co z czym i jak szybko)
+  const ruch = zaz == null && (!!sam || !!chwycony); $('#mechPanel').hidden = !ruch; if (ruch) { $('#mNazwa').textContent = _t('Ruch'); $('#jTor').hidden = $('#jOdNowa').hidden = true; $('#mLista').hidden = false; mechPanel(); }
+  const pusto = model.elementy.length === 0 && !reka; if (pusto) galeria(); $('#pusto').hidden = !pusto;
 }
 function licznik() {
   const n = czesciowe().length, l = model.elementy.length - n, d = druk.stan();
@@ -637,6 +638,21 @@ async function zapisz(jako) {
   toast(_t('Zapisano') + ': ' + r.name); return true;
 }
 // gotowy model z katalogu: otwiera się jako nowy, niezapisany model pod swoją nazwą
+// Galeria na pustym ekranie: gotowe maszyny w trzech grupach i losowanie. Stąd się zaczyna — bierze się maszynę
+// i ją przerabia; budowanie od zera to wzięcie części z półki.
+const GRUPY = [['jezdzi', 'Jeżdżą'], ['chodzi', 'Chodzą'], ['pracuje', 'Pracują w miejscu']];
+function galeria() {
+  const g = $('#galeria'); if (!g) return; g.textContent = '';
+  const h = document.createElement('h2'), o = document.createElement('p'); h.textContent = _t('Wybierz maszynę i ją przerób'); o.className = 'gopis'; o.textContent = _t('albo weź pierwszą część z półki po lewej i zbuduj coś od zera'); g.append(h, o);
+  const przycisk = (napis, f, klasa) => { const b = document.createElement('button'); b.className = 'gm' + (klasa ? ' ' + klasa : ''); b.textContent = napis; b.onclick = f; return b; };
+  for (const [id, nazwa] of GRUPY) {
+    const lista = kat.modele.filter(m => (m.rodzaj || 'pracuje') === id); if (!lista.length) continue;
+    const gr = document.createElement('div'), n = document.createElement('div'), k = document.createElement('div'); gr.className = 'ggr'; n.className = 'gnag'; n.textContent = _t(nazwa); k.className = 'gk';
+    for (const m of lista) k.append(przycisk(_t(m.nazwa), () => otworzGotowy(m.id)));
+    if (id === 'jezdzi') k.append(przycisk(_t('Losuj'), () => losujModel(), 'los'));
+    gr.append(n, k); g.append(gr);
+  }
+}
 const otworzGotowy = id => kolej(async () => {
   const g = kat.modele.find(x => x.id === id); if (!g || !(await pytaj())) return false;
   let t; try { const r = await fetch('katalog/modele/' + encodeURIComponent(g.id) + '.klocki'); if (!r.ok) throw new Error(r.status); t = await r.text(); } catch (e) { toast(_t('Nie udało się otworzyć pliku')); return false; }
@@ -846,7 +862,7 @@ function keysFill() {
   const groups = [
     [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
     [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Przesuń o otwór'), '← ↑ ↓ →'], [_t('Przypnij innym otworem'), ', .'], [_t('Niech się obraca / na sztywno'), 'O'], [_t('Zepnij z inną częścią'), 'P'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
-    [_t('Widok'), [[[_t('Buduj'), _t('Pokręć'), _t('Do druku'), _t('Jedź')].join(', '), '1, 2, 3, 4'], [_t('Kręć') + ' / ' + _t('Stop'), _t('spacja')], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
+    [_t('Widok'), [[[_t('Buduj'), _t('Jedź'), _t('Do druku')].join(', '), '1, 2, 3'], [_t('Start') + ' / ' + _t('Stop'), _t('spacja')], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
     [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
     [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
   ];
@@ -889,8 +905,8 @@ addEventListener('keydown', e => {
   if (e.key === '?') { toggleKeys(!keys); e.preventDefault(); return; }
   if (keys || menuOpen() || !viewer) return;
   if (k === 'z') viewer.fit();
-  else if (k === '1') ustawTryb('buduj'); else if (k === '2') ustawTryb('krec'); else if (k === '3') ustawTryb('druk'); else if (k === '4') ustawTryb('jedz');
-  else if (tryb === 'krec') { if (e.key === ' ') { e.preventDefault(); krecSam(!sam); } return; }
+  else if (k === '1') ustawTryb('buduj'); else if (k === '2') ustawTryb('jedz'); else if (k === '3') ustawTryb('druk');
+  else if (tryb === 'buduj' && e.key === ' ') { e.preventDefault(); krecSam(!sam); }
   else if (tryb === 'jedz') { if (e.key === ' ') { e.preventDefault(); jazdaRuch(!jRaf); } return; }
   else if (tryb === 'druk') return;
   else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
@@ -917,6 +933,7 @@ async function start() {
   return r.open;
 }
 const naStart = await kolej(start);
+if (viewer) trybKrec(true);   // w „Buduj” ruchome części da się od razu łapać i kręcić
 if (naStart) otworzSciezke(naStart);
 
 /* ---------- polecenia testowe ---------- */

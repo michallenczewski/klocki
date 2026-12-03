@@ -22,7 +22,6 @@ window.KLOCKI_EN = {
   'Nie udało się otworzyć pliku': 'Could not open the file', 'Nie ma już tego pliku': 'This file no longer exists',
   'Nie udało się zapisać pliku': 'Could not save the file', 'Zapisano': 'Saved', 'Ostatnie': 'Recent',
   'Klocki otwierają tylko pliki .klocki': 'Klocki opens only .klocki files',
-  'Zacznij od belki, ramy albo kadłuba z półki po lewej': 'Start with a beam, a frame or a hull from the shelf on the left',
   'Widok 3D': '3D view', 'Ustawienia': 'Settings', 'Półka': 'Shelf', 'Usuń': 'Delete',
   // aktualizacje i ustawienia
   'Nowa wersja': 'New version', 'Sprawdzam aktualizacje…': 'Checking for updates…', 'Dostępna wersja': 'Version available',
@@ -78,11 +77,10 @@ window.KLOCKI_EN = {
   'Oś jest za krótka — ta część już się na niej nie mieści.': 'The axle is too short — this part no longer fits on it.',
   'Zębatka': 'Gear', 'Zęby': 'Teeth', 'Belka': 'Beam', 'Korba': 'Crank', 'Ramię': 'Arm',
   // pokręć
-  'Pokręć': 'Spin', 'Kręć': 'Spin', 'Stop': 'Stop', 'spacja': 'space', 'szybciej': 'faster', 'wolniej': 'slower', 'tak samo szybko': 'same speed',
+  'Pokręć': 'Spin', 'Stop': 'Stop', 'spacja': 'space', 'szybciej': 'faster', 'wolniej': 'slower', 'tak samo szybko': 'same speed',
   'w przeciwną stronę': 'the other way', 'część ruchoma': 'moving part', 'części ruchome': 'moving parts', 'części ruchomych': 'moving parts',
   'Czerwone zębatki się blokują: łączą te same osie na dwa różne sposoby. Zdejmij jedną z nich.': 'The red gears are jammed: they link the same axles in two different ways. Take one of them off.',
   'Czerwone zębatki wchodzą w siebie — stoją za blisko.': 'The red gears run into each other — they are too close.',
-  'Nic się tu jeszcze nie kręci. W trybie Buduj włóż oś w otwór, a na nią koło, zębatkę albo korbę.': 'Nothing turns here yet. In Build mode put an axle into a hole, then a wheel, a gear or a crank onto it.',
   // uwagi
   'Ta część nie zmieści się na stole drukarki (256 × 256 mm).': 'This part will not fit on the printer bed (256 × 256 mm).',
   'Ta część wchodzi w inną.': 'This part runs into another one.', 'Ta zębatka blokuje się z inną albo w nią wchodzi.': 'This gear jams with another one or runs into it.',
@@ -152,4 +150,7 @@ window.KLOCKI_EN = {
   'Przez tę część przechodzi oś — tak nie da się tego złożyć.': 'An axle passes through this part — it cannot be built like this.', 'Ta oś przechodzi przez inną część.': 'This axle passes through another part.',
   'Pojazd na szprychach': 'Spoke-wheel rover', 'Sześcionóg': 'Six-legged walker', 'Noga Jansena': "Jansen's legs",
   'obr/min': 'rpm', 'Pokaz zwolniony': 'Slow motion', 'Kierunek': 'Direction', 'Naprzód': 'Forward', 'Stop': 'Stop', 'Wstecz': 'Reverse', 'Moc': 'Power',
+  'Start': 'Start', 'Ruch': 'Motion',
+  'Nic się tu jeszcze nie rusza. Włóż oś w otwór, a na nią koło, zębatkę albo korbę.': 'Nothing moves here yet. Put an axle in a hole and a wheel, gear or crank on it.',
+  'Jeżdżą': 'They drive', 'Chodzą': 'They walk', 'Pracują w miejscu': 'They work in place', 'Wybierz maszynę i ją przerób': 'Pick a machine and rebuild it', 'albo weź pierwszą część z półki po lewej i zbuduj coś od zera': 'or take the first part from the shelf on the left and build something from scratch',
 };

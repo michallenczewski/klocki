@@ -70,6 +70,9 @@ export function budowa(kat, r) {
   return { r, wybor, m, na, naOsi, spnij, sciana, strona, ustaw, celuj, przeciecie, xz, spnijStyk };
 }
 
+// do której grupy w galerii należy maszyna
+export const RODZAJ = { lazik: 'jezdzi', 'latajacy-czolg': 'jezdzi', 'helikopter-potwor': 'jezdzi', 'rakieta-wyscigowa': 'jezdzi', 'lodz-pajak': 'jezdzi', koparka: 'jezdzi', szprychy: 'jezdzi', pelzak: 'jezdzi',
+  czworonog: 'chodzi', szescionog: 'chodzi', strandbeest: 'chodzi', silnik: 'pracuje', przekladnia: 'pracuje', wieza: 'pracuje', machacz: 'pracuje' };
 export const MODELE = {
   lazik: ['Łazik', ({ na }) => {
     const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 13, sz: 5, wys: 2 });

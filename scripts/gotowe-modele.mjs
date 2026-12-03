@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import * as K from '../renderer/katalog.js';
 import { Model } from '../renderer/model.js';
 import { Mechanika } from '../renderer/mechanika.js';
-import { budowa, MODELE } from '../renderer/maszyny.js';
+import { budowa, MODELE, RODZAJ } from '../renderer/maszyny.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
 const kat = await K.wczytajKatalog(async u => JSON.parse(readFileSync(join(R, u), 'utf8')));
@@ -21,7 +21,7 @@ for (const [id, [nazwa, f]] of Object.entries(MODELE)) {
   const uw = [...b.m.uklad()].flatMap(([i, u]) => u.ostrzezenia.map(t => `${b.m.el(i).typ}: ${t}`)).concat([...b.m.uwagi()].flatMap(([i, t]) => t.map(x => `${b.m.el(i).typ}: ${x}`)));
   if (uw.length) { console.log(`${nazwa}:\n  ` + [...new Set(uw)].join('\n  ')); zle++; }
   writeFileSync(join(R, 'katalog', 'modele', id + '.klocki'), JSON.stringify(b.m.doPliku(), null, 1) + '\n');
-  spis.push({ id, nazwa });
+  spis.push({ id, nazwa, rodzaj: RODZAJ[id] || 'pracuje' });
 }
 writeFileSync(join(R, 'katalog', 'modele', 'spis.json'), JSON.stringify(spis, null, 1) + '\n');
 console.log(zle ? `Do poprawy: ${zle}.` : `W porządku: ${spis.length} modeli.`);

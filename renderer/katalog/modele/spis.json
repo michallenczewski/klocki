@@ -1,62 +1,77 @@
 [
  {
   "id": "lazik",
-  "nazwa": "Łazik"
+  "nazwa": "Łazik",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "latajacy-czolg",
-  "nazwa": "Latający czołg"
+  "nazwa": "Latający czołg",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "helikopter-potwor",
-  "nazwa": "Helikopter-potwór"
+  "nazwa": "Helikopter-potwór",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "rakieta-wyscigowa",
-  "nazwa": "Rakieta wyścigowa"
+  "nazwa": "Rakieta wyścigowa",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "lodz-pajak",
-  "nazwa": "Łódź-pająk"
+  "nazwa": "Łódź-pająk",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "silnik",
-  "nazwa": "Silnik dwutłokowy"
+  "nazwa": "Silnik dwutłokowy",
+  "rodzaj": "pracuje"
  },
  {
   "id": "przekladnia",
-  "nazwa": "Przekładnia"
+  "nazwa": "Przekładnia",
+  "rodzaj": "pracuje"
  },
  {
   "id": "machacz",
-  "nazwa": "Robot machający"
+  "nazwa": "Robot machający",
+  "rodzaj": "pracuje"
  },
  {
   "id": "koparka",
-  "nazwa": "Koparka"
+  "nazwa": "Koparka",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "wieza",
-  "nazwa": "Wieża przełożeń 1:625"
+  "nazwa": "Wieża przełożeń 1:625",
+  "rodzaj": "pracuje"
  },
  {
   "id": "czworonog",
-  "nazwa": "Czworonóg"
+  "nazwa": "Czworonóg",
+  "rodzaj": "chodzi"
  },
  {
   "id": "pelzak",
-  "nazwa": "Pełzak"
+  "nazwa": "Pełzak",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "szprychy",
-  "nazwa": "Pojazd na szprychach"
+  "nazwa": "Pojazd na szprychach",
+  "rodzaj": "jezdzi"
  },
  {
   "id": "szescionog",
-  "nazwa": "Sześcionóg"
+  "nazwa": "Sześcionóg",
+  "rodzaj": "chodzi"
  },
  {
   "id": "strandbeest",
-  "nazwa": "Noga Jansena"
+  "nazwa": "Noga Jansena",
+  "rodzaj": "chodzi"
  }
 ]
