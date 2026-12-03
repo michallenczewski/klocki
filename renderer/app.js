@@ -3,7 +3,7 @@
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
 import { Viewer, miniatura, miniaturaObraz } from './viewer.js';
 import { wczytajKatalog, sprawdzPrzepis, domyslne, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku, wartosc as wartoscCzesci } from './katalog.js';
-import { nowaCzesc, zbudujModel, PROBY } from './claude.js';
+import { nowaCzesc, zbudujPojazd, PROBY } from './claude.js';
 import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
@@ -424,7 +424,7 @@ function glowny() {
   b.hidden = $('#psep').hidden = false; b.disabled = !d; b.classList.toggle('wyl', !d);
   if (!d) b.dataset.tip = _t('Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą. Albo załóż silnik.'); else delete b.dataset.tip;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
-  // kostka w pasku: nowa losowa maszyna w Buduj i w Jedź (w druku schowana, ale trzyma miejsce — pasek nie skacze)
+  // kostka obok „Maszyny”: nowa losowa maszyna w Buduj i w Jedź (w druku i w galerii schowana)
   const tb = $('#tempoBtn'); tb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; tb.classList.toggle('on', tempo < 1); tb.setAttribute('aria-pressed', String(tempo < 1)); tb.setAttribute('aria-label', _t('Żółw: zwolnione tempo'));
   const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; lb.setAttribute('aria-label', _t('Losuj maszynę'));
   silBtnStan();
@@ -950,17 +950,19 @@ const CLAUDE_BLEDY = { klucz: 'Klucz API jest nieprawidłowy albo nie ma uprawni
   odmowa: 'Claude odmówił odpowiedzi na ten opis. Opisz część inaczej.', dlugie: 'Odpowiedź wyszła za długa. Opisz prostszą część.', zapytanie: 'Zapytanie zostało odrzucone.', api: 'Usługa Claude chwilowo nie odpowiada. Spróbuj później.' };
 let claudeCo = 'czesc', claudeTrwa = false, claudeMa = null, claudeBack = null, claudeNr = 0;
 // Czekanie na Claude'a: kroki (Claude projektuje → bryła i druk → przypinanie → zęby), która to próba, ile już trwa.
-const czk = { proba: 1, etap: 'claude', zeby: false, start: 0, zegar: 0 };
+const czk = { proba: 1, etap: 'claude', zeby: false, start: 0, zegar: 0, braki: [] };   // braki: części dorabiane do pojazdu
 function czekanie(v) {
   const box = $('#claudeCzeka');
-  if (v === true) { Object.assign(czk, { proba: 1, etap: 'claude', zeby: false, start: performance.now() }); clearInterval(czk.zegar); czk.zegar = setInterval(() => czekanie(), 1000); box.hidden = false; }
+  if (v === true) { Object.assign(czk, { proba: 1, etap: claudeCo === 'czesc' ? 'claude' : 'braki', zeby: false, start: performance.now(), braki: [] }); clearInterval(czk.zegar); czk.zegar = setInterval(() => czekanie(), 1000); box.hidden = false; }
   if (v === false) { clearInterval(czk.zegar); box.hidden = true; return; }
-  const kroki = claudeCo === 'czesc' ? [['claude', 'Claude projektuje część'], ['bryla', 'Sprawdzam bryłę i druk'], ['montaz', 'Przypinam do belki, ramy i osi'], ...(czk.zeby ? [['zeby', 'Sprawdzam, czy zęby pasują do LEGO']] : [])] : [['claude', 'Claude układa model']];
-  const ol = $('#claudeKroki'); ol.textContent = ''; const i0 = kroki.findIndex(k => k[0] === czk.etap);
+  // pojazd: sprawdzenie półki → każda dorabiana część → układanie pojazdu (poprawki liczą się przy bieżącym kroku)
+  const kroki = claudeCo === 'czesc' ? [['claude', 'Claude projektuje część'], ['bryla', 'Sprawdzam bryłę i druk'], ['montaz', 'Przypinam do belki, ramy i osi'], ...(czk.zeby ? [['zeby', 'Sprawdzam, czy zęby pasują do LEGO']] : [])]
+    : [['braki', 'Claude sprawdza, czego brakuje na półce'], ...czk.braki.map((b, i) => ['czesc' + i, _t('Claude dorabia część') + ': ' + b.nazwa]), ['model', 'Claude układa pojazd']];
+  const ol = $('#claudeKroki'); ol.textContent = ''; const i0 = kroki.findIndex(k => k[0] === czk.etap), prob = claudeCo === 'czesc' ? 0 : i0;
   kroki.forEach(([id, t], i) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = _t(t); li.append(s); li.className = i < i0 ? 'zrobione' : i === i0 ? 'teraz' : '';
-    if (i === 0 && czk.proba > 1) { const p = document.createElement('span'); p.className = 'popr'; p.textContent = _t('poprawka') + ' ' + (czk.proba - 1) + ' / ' + (PROBY - 1); li.append(p); }
+    if (i === prob && czk.proba > 1) { const p = document.createElement('span'); p.className = 'popr'; p.textContent = _t('poprawka') + ' ' + (czk.proba - 1) + ' / ' + (PROBY - 1); li.append(p); }
     ol.append(li); });
-  const s = Math.round((performance.now() - czk.start) / 1000); $('#claudeCzas').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' · ' + _t('zwykle od pół minuty do półtorej');
+  const s = Math.round((performance.now() - czk.start) / 1000); $('#claudeCzas').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' · ' + _t(claudeCo === 'czesc' || !czk.braki.length ? 'zwykle od pół minuty do półtorej' : 'z nowymi częściami zwykle kilka minut');
 }
 const wlasne = () => Object.values(kat.czesci).filter(c => c.pochodzenie === 'claude');
 async function claudeRysuj() {
@@ -994,23 +996,29 @@ async function claudeWyslij() {
   claudeTrwa = true; claudeMa = null; claudeKomunikat([], ''); claudeRysuj();
   const co = claudeCo;   // rodzaj zamówienia z chwili wysłania
   const moje = ++claudeNr; czekanie(true);
-  const zapytaj = window.klockiTest && window.klockiTest.claudeUdawaj ? window.klockiTest.claudeUdawaj : (system, messages) => api.claudeAsk(system, messages);
-  const postep = nr => { if (moje === claudeNr) { czk.proba = nr; czk.etap = 'claude'; czekanie(); } };
+  const zapytaj0 = window.klockiTest && window.klockiTest.claudeUdawaj ? window.klockiTest.claudeUdawaj : (system, messages) => api.claudeAsk(system, messages);
+  // po „Przerwij” porzucone zamówienie nie zadaje już płatnych pytań ani nie liczy brył (zgłoszenie recenzenta 3.12.2026)
+  const przerwane = () => moje !== claudeNr, zapytaj = (system, messages) => przerwane() ? Promise.resolve({ error: 'przerwane' }) : zapytaj0(system, messages);
+  const postep = nr => { if (moje === claudeNr) { czk.proba = nr; if (co === 'czesc') czk.etap = 'claude'; czekanie(); } };
+  // etapy pojazdu: lista dorabianych części, która jest teraz w robocie, potem układanie
+  const etapPojazdu = (e, d) => { if (moje !== claudeNr) return; if (e === 'lista') czk.braki = d; else { czk.etap = e === 'czesc' ? 'czesc' + d.nr : e; czk.proba = 1; } czekanie(); };
+  const policzBryle = async d => { if (przerwane()) return { blad: 'przerwane' }; const w = await bryly.czekaj('C:' + JSON.stringify(d), () => d); return w || { blad: 'bryła nie jest szczelna' }; };
+  const przetnij = async (a, b) => { if (przerwane()) return Infinity; const w = await bryly.czekaj('P:' + Math.random(), () => ({ przeciecie: { a, b } })); return w ? w.objetosc : Infinity; };
   const etap = (e, c) => { if (moje === claudeNr) { czk.etap = e; if (c && c.zebatka !== undefined) czk.zeby = true; czekanie(); } };
   let r;
   try {
     r = co === 'czesc'
-      ? await nowaCzesc(kat, opis, { zapytaj, postep, etap, zajete: Object.keys(kat.czesci), policzBryle: async d => { const w = await bryly.czekaj('C:' + JSON.stringify(d), () => d); return w || { blad: 'bryła nie jest szczelna' }; },
-          przetnij: async (a, b) => { const w = await bryly.czekaj('P:' + Math.random(), () => ({ przeciecie: { a, b } })); return w ? w.objetosc : Infinity; } })
-      : await zbudujModel(kat, opis, { zapytaj, postep });
+      ? await nowaCzesc(kat, opis, { zapytaj, postep, etap, zajete: Object.keys(kat.czesci), policzBryle, przetnij })
+      : await zbudujPojazd(kat, opis, { zapytaj, postep, etap: etapPojazdu, policzBryle, przetnij });
   } catch (e) { r = { blad: 'api' }; errors.push('claude: ' + e.message); }
   if (moje !== claudeNr) return;   // przerwane: odpowiedź, która przyszła później, nic nie zmienia
   claudeTrwa = false; czekanie(false);
   if (r.blad) claudeKomunikat([_t(CLAUDE_BLEDY[r.blad] || CLAUDE_BLEDY.api)]);
   else if (r.bledy.length) claudeKomunikat([_t('Po trzech próbach wciąż coś się nie zgadza. Spróbuj opisać to prościej albo inaczej.'), ...r.bledy.slice(0, 3)]);
   else {
-    claudeMa = co === 'czesc' ? { rodzaj: 'czesc', nazwa: r.wynik.nazwa, czesc: r.wynik } : { rodzaj: 'model', nazwa: r.wynik.nazwa || 'Model od Claude\'a', model: r.wynik.model };
-    claudeKomunikat([], _t('Gotowe') + (r.proby > 1 ? ' · ' + _ile(r.proby - 1, 'poprawka', 'poprawki', 'poprawek') : '') + (r.pominiete ? ' · ' + _t('bez') + ' ' + _ile(r.pominiete, 'części, która nie pasowała', 'części, które nie pasowały', 'części, które nie pasowały') : ''));
+    claudeMa = co === 'czesc' ? { rodzaj: 'czesc', nazwa: r.wynik.nazwa, czesc: r.wynik } : { rodzaj: 'model', nazwa: r.wynik.nazwa || 'Model od Claude\'a', model: r.wynik.model, nowe: r.nowe || [] };
+    const nowe = co === 'czesc' ? [] : (r.nowe || []).map(c => c.nazwa), nieudane = co === 'czesc' ? [] : r.nieudane || [], nieuzyte = co === 'czesc' ? [] : r.nieuzyte || [];
+    claudeKomunikat([...(nieudane.length ? [_t('Tych części nie udało się zrobić, pojazd jest bez nich') + ': ' + nieudane.join(', ')] : []), ...(nieuzyte.length ? [_t('Claude zrobił te części, ale ich nie użył') + ': ' + nieuzyte.join(', ')] : [])], _t('Gotowe') + (r.proby > 1 ? ' · ' + _ile(r.proby - 1, 'poprawka', 'poprawki', 'poprawek') : '') + (r.pominiete ? ' · ' + _t('bez') + ' ' + _ile(r.pominiete, 'części, która nie pasowała', 'części, które nie pasowały', 'części, które nie pasowały') : '') + (nowe.length ? ' · ' + _t('nowe części') + ': ' + nowe.join(', ') : ''));
   }
   claudeRysuj();
 }
@@ -1062,7 +1070,25 @@ async function claudeBierz() {
     kat.czesci[m.czesc.id] = m.czesc; claudeMa = null; polka(); toggleClaude(false); toast(_t('Nowa część jest na półce') + ': ' + _t(m.czesc.nazwa));
   } else {
     toggleClaude(false);
-    kolej(async () => { if (!(await pytaj())) return; if (wczytaj(JSON.stringify(m.model), null)) { nazwaWlasna = m.nazwa; zapisany = false; tytul(); sesja(); claudeMa = null; } });
+    kolej(async () => { if (!(await pytaj())) return;
+      // części dorobione do pojazdu idą na półkę („Moje części”) razem z nim
+      // id zajęte w międzyczasie przez inną część (np. z otwartego pliku): część dostaje nowe id, a model idzie za nią
+      const plikM = JSON.parse(JSON.stringify(m.model)); let zle = 0;
+      for (const c0 of m.nowe || []) {
+        let c = c0;
+        if (kat.czesci[c.id] && JSON.stringify(kat.czesci[c.id]) !== JSON.stringify(c)) {
+          let n = 2, id; do { const k = '-' + n++; id = c0.id.slice(0, 31 - k.length) + k; } while (kat.czesci[id]);
+          c = { ...c0, id };
+          for (const e of [...plikM.elementy, ...((plikM.naped && plikM.naped.schowek) || [])]) if (e.typ === c0.id) e.typ = id;
+          plikM.czesci = (plikM.czesci || []).map(x => (x.id === c0.id ? c : x));
+        }
+        if (kat.czesci[c.id]) continue;
+        const w = await api.partSave(c); if (w && !w.error) kat.czesci[c.id] = c; else zle++;
+      }
+      if (zle) toast(_t('Nie udało się zapisać części'));
+      if ((m.nowe || []).length) polka();
+      m.model = plikM;
+      if (wczytaj(JSON.stringify(m.model), null)) { nazwaWlasna = m.nazwa; zapisany = false; tytul(); sesja(); claudeMa = null; } });
   }
 }
 async function usunWlasna(id, b) {

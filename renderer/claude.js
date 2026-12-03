@@ -132,7 +132,7 @@ async function rozmowa(system, opis, zapytaj, sprawdz, postep) {
 export function nowaCzesc(kat, opis, { zapytaj, policzBryle, przetnij, zajete = [], postep, etap }) {
   return rozmowa(systemCzesci(kat), 'Zaprojektuj część: ' + opis, zapytaj, async dane => {
     const w = sprawdzPrzepis(kat, dane); if (w.bledy.length) return { bledy: w.bledy };
-    const c = w.czesc; let n = 2; const id0 = c.id; while (zajete.includes(c.id) || Object.hasOwn(kat.czesci, c.id)) c.id = id0 + '-' + n++;
+    const c = w.czesc; let n = 2; const id0 = c.id; while (zajete.includes(c.id) || Object.hasOwn(kat.czesci, c.id)) { const k = '-' + n++; c.id = id0.slice(0, 31 - k.length) + k; }   // id najwyżej 31 znaków (sprawdzPrzepis)
     // pełna próba: każda wartość parametrów, montaż na belce, ramie i osi, a zębatka — zazębienie z zębatką LEGO
     const bl = await probaCzesci(kat, c, { policz: policzBryle && ((prymitywy, zaczepy, gora) => policzBryle({ prymitywy, zaczepy, gora })), przetnij, etap: e => etap && etap(e, c) });
     if (bl.length) return { bledy: bl };
@@ -180,6 +180,46 @@ export function ratujModel(m) {
   const n = czesci();
   if (n < 4 || n < n0 / 2 || probaModelu(m).length) return null;
   return usuniete;
+}
+// Pojazd z brakującymi częściami (Michał, 3.12.2026: „sam dorabia”): Claude najpierw mówi, czego charakterystycznego
+// nie ma na półce (najwyżej NOWE_NA_POJAZD części), program zamawia je jak „Zamów część” (z pełną próbą), a potem
+// Claude układa pojazd z półki razem z nimi. Część, która nie przejdzie próby, przepada — pojazd powstaje bez niej.
+export const NOWE_NA_POJAZD = 2;
+export function systemBrakow(kat) {
+  const lista = Object.values(kat.czesci).map(c => '- ' + c.id + ' — ' + c.nazwa).join('\n');
+  return `Jesteś konstruktorem w programie „Klocki”: dzieci składają dziwne pojazdy z drukowanych części i klocków LEGO Technic.
+Dziecko opisuje pojazd. Zanim go złożysz z części na półce, powiedz, czego charakterystycznego z opisu NIE da się sensownie złożyć z tych części
+(np. „żyrafa” do kabiny, „skrzela”, „smoczy łeb”). Zwykłe rzeczy — koła, ramy, belki, osie, zębatki, kabina, wieża, ogon z belek — są na półce.
+Najwyżej ${NOWE_NA_POJAZD} części; jeśli wszystko da się złożyć, oddaj pustą listę. Każda brakująca część ma być jedną drukowaną bryłą,
+którą da się przypiąć do belki albo ramy (bez ruchomych elementów w środku).
+Odpowiadasz wyłącznie jednym blokiem \`\`\`json:
+{"brakujace": [{"nazwa": "Żyrafa", "opis": "figurka żyrafy z długą szyją na podstawie z dwoma otworami na kołki"}]}
+
+PÓŁKA
+${lista}`;
+}
+export async function brakujaceCzesci(kat, opis, zapytaj) {
+  let r; try { r = await zapytaj(systemBrakow(kat), [{ role: 'user', content: 'Pojazd: ' + opis }]); } catch (e) { return []; }
+  const d = r && !r.error ? wyjmijJson(r.text) : null, l = d && Array.isArray(d.brakujace) ? d.brakujace : [];
+  return l.filter(x => x && typeof x.nazwa === 'string' && typeof x.opis === 'string' && x.nazwa.trim() && x.opis.trim())
+    .slice(0, NOWE_NA_POJAZD).map(x => ({ nazwa: x.nazwa.trim().slice(0, 40), opis: x.opis.trim().slice(0, 300) }));
+}
+// etap(nazwa, dane): 'braki' → ('czesc', { nr, nazwa }) dla każdej części → 'model'
+export async function zbudujPojazd(kat, opis, { zapytaj, postep, etap = () => {}, policzBryle, przetnij }) {
+  etap('braki');
+  const braki = await brakujaceCzesci(kat, opis, zapytaj), kat2 = { ...kat, czesci: { ...kat.czesci } }, nowe = [], nieudane = [];
+  etap('lista', braki);
+  for (let i = 0; i < braki.length; i++) {
+    etap('czesc', { nr: i, nazwa: braki[i].nazwa });
+    const r = await nowaCzesc(kat2, braki[i].nazwa + ': ' + braki[i].opis, { zapytaj, postep, policzBryle, przetnij, zajete: Object.keys(kat2.czesci) });
+    if (r && r.blad) return { ...r, nowe: [], nieudane: [] };   // klucz, limit, sieć: dalej nie ma sensu
+    if (r && !r.bledy.length && r.wynik) { kat2.czesci[r.wynik.id] = r.wynik; nowe.push(r.wynik); } else nieudane.push(braki[i].nazwa);
+  }
+  etap('model');
+  const dop = nowe.length ? '\n\nNa półce są nowe części zrobione specjalnie do tego pojazdu — użyj ich: ' + nowe.map(c => c.id + ' (' + c.nazwa + ')').join(', ') + '.' : '';
+  const r = await zbudujModel(kat2, opis + dop, { zapytaj, postep });
+  const uzyte = new Set(r && r.wynik ? r.wynik.model.elementy.map(e => e.typ) : []);
+  return { ...r, nowe: nowe.filter(c => uzyte.has(c.id)), nieuzyte: nowe.filter(c => !uzyte.has(c.id)).map(c => c.nazwa), nieudane };
 }
 export async function zbudujModel(kat, opis, { zapytaj, postep }) {
   let ostatni = null;

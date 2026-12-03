@@ -11,7 +11,7 @@ import { Mechanika } from '../renderer/mechanika.js';
 import { losuj, jedzie, napedy, silnikBezRoboty } from '../renderer/losuj.js';
 import { Jazda, TORY, odcinek } from '../renderer/jazda.js';
 import { wykonaj } from '../renderer/budowa.js';
-import { nowaCzesc, zbudujModel, wyjmijJson, systemCzesci, systemModelu, ratujModel, probaModelu } from '../renderer/claude.js';
+import { nowaCzesc, zbudujModel, zbudujPojazd, NOWE_NA_POJAZD, wyjmijJson, systemCzesci, systemModelu, ratujModel, probaModelu } from '../renderer/claude.js';
 import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
@@ -341,6 +341,20 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   ok(/nie ma dla niej żadnego wolnego miejsca|Wolne miejsca/.test(wykonaj(kat2, { kroki: [...plan.kroki, { typ: 'korba', na: 'a.os', zaczep: 'poz:-9' }] }).bledy.join(' ')), 'oś pod parą kół jest na wymiar: korba się na niej nie mieści i plan dostaje jasny błąd');
   const kolizja = JSON.parse(JSON.stringify(plan)); kolizja.kroki[1].parametry.srednica = 96; kolizja.kroki[2].parametry.srednica = 96; kolizja.kroki[2].zaczep = 'bok:3';
   ok(wykonaj(kat2, kolizja).bledy.some(t => /wchodzą w siebie/.test(t)), 'plan z kolizją wraca do poprawki');
+  // pojazd z dorobionymi częściami (Michał, 3.12.2026: „sam dorabia”): najwyżej NOWE_NA_POJAZD, nieudana przepada, udana trafia do modelu
+  { const kolejki = { braki: [{ text: odp({ brakujace: [{ nazwa: 'Róg', opis: 'róg jak u jednorożca' }, { nazwa: 'Zepsuta', opis: 'część w dwóch kawałkach' }, { nazwa: 'Trzecia', opis: 'za dużo' }] }) }],
+      czesc: [{ text: odp(rog) }, { text: odp(dziura) }, { text: odp(dziura) }, { text: odp(dziura) }], model: [] }, etapy = [];
+    const planR = JSON.parse(JSON.stringify(plan)); planR.kroki[4].typ = 'rog'; kolejki.model.push({ text: odp(planR) });
+    const zapytaj = async (system, messages) => { pytania.push({ system, messages }); return (/czego charakterystycznego/.test(system) ? kolejki.braki : system === systemCzesci(kat) || /FORMAT PRZEPISU CZĘŚCI/.test(system) ? kolejki.czesc : kolejki.model).shift() || { error: 'api' }; };
+    const r5 = await zbudujPojazd(kat, 'jednorożec z rogiem', { zapytaj, policzBryle: policz, etap: (e, d) => etapy.push(e + (d && d.nazwa ? ':' + d.nazwa : '')) });
+    ok(NOWE_NA_POJAZD === 2 && !r5.blad && r5.bledy.length === 0 && r5.nowe.map(c => c.id).join() === 'rog' && r5.nieudane.join() === 'Zepsuta' && r5.wynik.model.elementy.some(e => e.typ === 'rog') && (r5.wynik.model.czesci || []).some(c => c.id === 'rog') && !kat.czesci.rog,
+      'pojazd: Claude dorabia brakującą część, nieudana przepada, pojazd ją zawiera (i jej przepis w pliku), półka bez zmian do decyzji: ' + JSON.stringify({ nowe: r5.nowe && r5.nowe.map(c => c.id), nieudane: r5.nieudane, bledy: r5.bledy, blad: r5.blad }));
+    ok(etapy.join() === 'braki,lista,czesc:Róg,czesc:Zepsuta,model', 'pojazd: etapy czekania po kolei: ' + etapy.join());
+    const r6 = await zbudujPojazd(kat, 'x', { zapytaj: async () => ({ error: 'klucz' }) }); ok(r6.blad === 'klucz', 'pojazd: brak klucza wraca jako kod, bez dalszych zapytań');
+    // przerwane zamówienie (zgłoszenie recenzenta 3.12.2026): po pierwszym „przerwane” nie idzie żadne płatne pytanie więcej
+    let ile = 0; const kol = [{ text: odp({ brakujace: [{ nazwa: 'Róg', opis: 'róg' }, { nazwa: 'Ogon', opis: 'ogon' }] }) }];
+    const r7 = await zbudujPojazd(kat, 'x', { zapytaj: async () => { ile++; return kol.shift() || { error: 'przerwane' }; }, policzBryle: policz });
+    ok(r7.blad === 'przerwane' && ile === 2, 'pojazd: po przerwaniu nie ma dalszych zapytań: ' + JSON.stringify({ blad: r7.blad, ile })); }
   ok(systemCzesci(kat).length > 3000 && systemModelu(kat).includes('zebatka') && !/Date|\d{4}-\d\d-\d\d/.test(systemCzesci(kat)), 'opis formatu jest stały (bez dat), więc nadaje się do pamięci podręcznej zapytań'); }
 
 /* --- przypadki z recenzji 3.12.2026 (noc) --- */

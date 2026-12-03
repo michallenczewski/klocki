@@ -23,7 +23,9 @@ button:disabled{cursor:default}
 svg{display:block}
 .mono{font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 kbd{font-family:var(--mono)}
-.karta{background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);border-radius:16px}
+.karta{background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);border-radius:16px;-webkit-app-region:no-drag}
+/* niewidoczny uchwyt okna na całej szerokości góry (Windows nie ma paska tytułu; Michał, 3.12.2026); karty nad nim zostają klikalne */
+#uchwyt{position:fixed;left:0;right:0;top:0;height:56px;-webkit-app-region:drag;z-index:0;pointer-events:none}
 
 /* --- przyciski: rodzina/wzorzec_przyciskow.html, bloki KOPIUJ (przez Majstra) --- */
 .ib{position:relative;width:30px;height:28px;border:0;border-radius:7px;padding:0;flex:none;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--muted);cursor:pointer;transition:background-color .15s,color .15s}
@@ -89,11 +91,13 @@ header button{-webkit-app-region:no-drag}
 .tb:hover{background:var(--hover)}
 .tb svg{color:var(--muted);flex:none}
 /* wybór maszyny: osobna karta w lewym dolnym rogu (górny pasek ma tylko plik i ustawienia) */
-#maszynyKarta{position:fixed;left:20px;bottom:22px;padding:6px;z-index:4}
+#maszynyKarta{position:fixed;left:20px;bottom:22px;padding:6px;z-index:4;display:flex;gap:4px}
+/* kostka obok „Maszyny”: losowanie to wybór maszyny, nie ruch (Michał, 3.12.2026); w galerii jest duży „Losuj maszynę” */
+#maszynyKarta #losBtn[hidden],body.galeria #maszynyKarta #losBtn{display:none}
 /* Claude: osobna karta nad „Maszyny” (oddzielnie od skrzynki „Moje części”): zamów część, skonstruuj pojazd */
 
-#maszynyKarta .pk{width:auto;padding:0 18px 0 12px;display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px}
-#maszynyKarta .pk.on{background:var(--accent);color:#111}
+#maszynyKarta #nowyBtn{width:auto;padding:0 18px 0 12px;display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px}
+#maszynyKarta #nowyBtn.on{background:var(--accent);color:#111}
 #plik{display:flex;align-items:center;gap:2px;padding:5px;flex:none;-webkit-app-region:no-drag}
 #plik .psep{margin:0 5px}
 #nazwa{font-weight:600;max-width:36vw;white-space:nowrap}

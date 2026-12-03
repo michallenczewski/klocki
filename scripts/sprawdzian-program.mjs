@@ -70,7 +70,19 @@ const SCENARIUSZ = `(async () => {
     T.wez('belka'); T.przypnij(0); await czekaj(100); v.czesc = T.model.elementy.length;
     T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 4, elementy: [] })); await czekaj(200); zero.click(); await czekaj(300);
     document.querySelector('#nowyBtn').click(); await czekaj(300); v.maszynyWraca = !document.querySelector('#pusto').hidden; w.odZera = v; }
-  // kostka w pasku (Buduj i Jedź) i „Zamów część” na półce (prośba Michała 3.12.2026)
+  // pojazd z dorobioną częścią: krok części na ekranie czekania, po „Otwórz model” część jest na półce
+  { const zeb = await (await fetch('katalog/czesci/zebatka.json')).json(); zeb.id = 'dorobiona-zebatka'; zeb.nazwa = 'Dorobiona zębatka'; delete zeb.pochodzenie;
+    const P = String.fromCharCode(96).repeat(3), odp = o => ({ text: P + 'json\\n' + JSON.stringify(o) + '\\n' + P });
+    const plan = { nazwa: 'Pojazd z dorobioną', kroki: [{ id: 'a', typ: 'belka', parametry: { dl: 7 } }, { id: 'o', typ: 'os', na: 'a', zaczep: 'otw:3', parametry: { dlugosc: 4 } }, { typ: 'dorobiona-zebatka', na: 'o', zaczep: 'poz:2' }] };
+    let kroki = 0; T.claudeUdawaj = async system => { await czekaj(300); kroki = Math.max(kroki, document.querySelectorAll('#claudeKroki li').length);
+      return /czego charakterystycznego/.test(system) ? odp({ brakujace: [{ nazwa: 'Dorobiona zębatka', opis: 'zębatka' }] }) : /FORMAT PRZEPISU CZĘŚCI/.test(system) ? odp(zeb) : odp(plan); };
+    T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 4, elementy: [] })); T.claude(true); await czekaj(300); const v = { formJest: !document.querySelector('#claudeForm').hidden };
+    if (v.formJest) { document.querySelector('#claudeCo [data-c="model"]').click(); document.querySelector('#claudeOpis').value = 'pojazd z dorobioną zębatką'; T.claudeWyslij();
+      let gotowe = false; for (let i = 0; i < 600 && !gotowe; i++) { await czekaj(100); gotowe = !document.querySelector('#claudeWynik').hidden || !!document.querySelector('#claudeBledy').textContent; }
+      v.kroki = kroki; v.stan = document.querySelector('#claudeStan').textContent; v.bledy = document.querySelector('#claudeBledy').textContent.slice(0, 200); v.wynik = !document.querySelector('#claudeWynik').hidden;
+      if (v.wynik) { await T.claudeBierz(); for (let i = 0; i < 40 && !T.model.elementy.length; i++) await czekaj(100); v.wModelu = T.model.elementy.some(e => e.typ === 'dorobiona-zebatka'); v.naPolce = !!document.querySelector('#polka [data-kat="moje"]'); } }
+    w.dorabia = v; T.claudeUdawaj = null; T.claude(false); }
+  // kostka obok „Maszyny” (Buduj i Jedź) i „Zamów część” na półce (prośby Michała 3.12.2026)
   { T.wczytaj(lazik); T.tryb('buduj'); await czekaj(200); const lb = document.querySelector('#losBtn'), widac = () => !lb.hidden && lb.getBoundingClientRect().width > 0;
     const v = { buduj: widac(), zamow: !!document.querySelector('#polka #claudeCzesc') }; T.tryb('druk'); v.druk = widac(); T.tryb('jedz'); await czekaj(300); v.jedz = widac();
     const n0 = T.model.doPliku(); lb.click(); for (let i = 0; i < 40 && JSON.stringify(T.model.doPliku()) === JSON.stringify(n0); i++) await czekaj(100);
@@ -87,7 +99,7 @@ const SCENARIUSZ = `(async () => {
   { const zeb = await (await fetch('katalog/czesci/zebatka.json')).json(); zeb.id = 'proba-zebatki'; delete zeb.pochodzenie;
     T.claudeUdawaj = async () => { await czekaj(400); const P = String.fromCharCode(96).repeat(3); return { text: P + 'json\\n' + JSON.stringify(zeb) + '\\n' + P }; };
     T.claude(true); await czekaj(300); const opis = document.querySelector('#claudeOpis'); const formJest = !document.querySelector('#claudeForm').hidden;
-    if (formJest) { opis.value = 'zębatka próbna'; T.claudeWyslij(); await czekaj(150); const widac = !document.querySelector('#claudeCzeka').hidden, kroki = document.querySelectorAll('#claudeKroki li').length;
+    if (formJest) { document.querySelector('#claudeCo [data-c="czesc"]').click(); opis.value = 'zębatka próbna'; T.claudeWyslij(); await czekaj(150); const widac = !document.querySelector('#claudeCzeka').hidden, kroki = document.querySelectorAll('#claudeKroki li').length;
       let gotowe = false; for (let i = 0; i < 300 && !gotowe; i++) { await czekaj(100); gotowe = !document.querySelector('#claudeWynik').hidden; }
       w.czekanie = { formJest, widac, kroki, gotowe, schowane: document.querySelector('#claudeCzeka').hidden, ikona: !!document.querySelector('#claudeIkona svg') || !document.querySelector('#claudeMini').hidden, mini: await (async () => { for (let i = 0; i < 50 && document.querySelector('#claudeMini').hidden; i++) await czekaj(100); return !document.querySelector('#claudeMini').hidden; })(), stan: document.querySelector('#claudeStan').textContent, bledy: document.querySelector('#claudeBledy').textContent.slice(0, 300) }; }
     else w.czekanie = { formJest };
@@ -137,8 +149,9 @@ try {
   ok(wynik.pasekKoniec <= 8, 'na końcu dolnego paska nie ma pustego miejsca: ' + wynik.pasekKoniec + ' px');
   ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));
   ok(wynik.zolw && wynik.zolw.on && wynik.zolw.potem === 1 && wynik.zolw.v2 < wynik.zolw.v1 / 2.5 && wynik.zolw.jedz && wynik.zolw.buduj && !wynik.zolw.druk, 'żółw zwalnia jazdę, jest w Buduj i Jedź, a nie w druku: ' + JSON.stringify(wynik.zolw));
+  ok(wynik.dorabia.formJest === false || (wynik.dorabia.kroki >= 3 && wynik.dorabia.wynik && wynik.dorabia.wModelu && wynik.dorabia.naPolce && /Dorobiona zębatka/.test(wynik.dorabia.stan)), 'pojazd od Claude\'a z dorobioną częścią: kroki czekania, część w modelu i na półce: ' + JSON.stringify(wynik.dorabia));
   ok(wynik.odZera && !wynik.odZera.galeria && wynik.odZera.polka && wynik.odZera.czesc === 1 && wynik.odZera.maszynyWraca, '„Zacznij od zera” chowa galerię i pokazuje półkę, a „Maszyny” wraca do galerii: ' + JSON.stringify(wynik.odZera));
-  ok(wynik.losPasek && wynik.losPasek.buduj && wynik.losPasek.jedz && !wynik.losPasek.druk && wynik.losPasek.nowa && wynik.losPasek.jedzie && wynik.losPasek.zamow, 'kostka w pasku losuje w Buduj i w Jedź, „Zamów część” jest na półce: ' + JSON.stringify(wynik.losPasek));
+  ok(wynik.losPasek && wynik.losPasek.buduj && wynik.losPasek.jedz && !wynik.losPasek.druk && wynik.losPasek.nowa && wynik.losPasek.jedzie && wynik.losPasek.zamow, 'kostka obok „Maszyny” losuje w Buduj i w Jedź, „Zamów część” jest na półce: ' + JSON.stringify(wynik.losPasek));
   ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 3 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);
