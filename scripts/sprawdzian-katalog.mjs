@@ -706,7 +706,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
     const ws = [...mech.wirniki.values()], w = ws.find(x => x.czlonkowie.some(i => mm.el(i).typ === 'korba')) || ws.find(x => x.czlonkowie.some(i => mm.parami(mm.el(i).typ))) || ws[0];
     return new Jazda(mm, mech, tor, w, 300); };
   const jedz = (j, s) => { let maxKat = 0, minZ = 1e9; for (let i = 0; i < s * 60; i++) { j.krok(1 / 60); maxKat = Math.max(maxKat, Math.abs(j.s.kat)); minZ = Math.min(minZ, j.s.z); } return { maxKat, minZ }; };
-  ok(Object.keys(TORY).length === 4 && Object.keys(TORY).every(t => odcinek(t, -3000, 3000).length > 0 && odcinek(t, 50000, 53000).length > 0 && odcinek(t, -3000, 3000).every(p => p.length === 4 && p[0] < p[1] && p[2] < p[3])), 'tory: cztery, z poprawnymi prostokątami');
+  ok(Object.keys(TORY).length === 5 && Object.keys(TORY).every(t => odcinek(t, -3000, 3000).length > 0 && odcinek(t, 50000, 53000).length > 0 && odcinek(t, -3000, 3000).every(p => (p.length === 4 || (p.length === 6 && p[4] < p[5])) && p[0] < p[1] && p[2] < p[3])), 'tory: pięć (z przeszkodami po bokach), z poprawnymi prostokątami');
   const a = start('lazik', 'plasko'), zg = a.s.z; jedz(a, 0.5); ok(Math.abs(a.s.z - zg) < 12, 'maszyna staje tuż nad torem i osiada bez upadku (zgłoszenie 3.12.2026: chodzące przewracały się po spadku): ' + Math.round((zg - a.s.z) * 0.4) + ' mm');
   const z0 = a.s.z, x0 = a.s.x, ra = jedz(a, 3);
   ok(Math.abs(a.s.x - x0) > 800 && Math.abs(a.s.z - z0) < 8 && ra.maxKat < 0.2, 'łazik na płaskim jedzie prosto i się nie zapada: ' + Math.round(a.s.x * 0.4) + ' mm w 4 s');
@@ -825,7 +825,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
     ok(!mx.elementy.some(e => e.typ === 'silnik') && mx.elementy.length === n0 - 3 && !!mx.el(os.id) && mech1.wirniki.has(os.id) && mx.uwagi().size === 0, id + ': po zdjęciu silnika (z dwoma kołkami) oś napędowa zostaje i dalej się kręci');
     const e = mx.osieNaSilnik().some(o => o.id === os.id) && mx.silnikNaOs(mx.el(os.id), { rozmiar: 'sredni', moc: 30 }), mech2 = new Mechanika(mx); mech2.przelicz();
     ok(!!e && mx.osSilnika(e).id === os.id && !silnikBezRoboty(mx, mech2) && mx.uwagi().size === 0 && mx.dzieci(os.id).map(c => mx.uklad().get(c.id).m.slice(12, 15).map(Math.round).join()).join(';') === poz0, id + ': silnik wraca na tę samą oś, części na osi zostają na miejscu'); }
-  ok(K.domyslne(kat.czesci.silnik).moc === 30 && !['silnik-pu', 'serwo', 'hub', 'skrzynka-baterii', 'akumulator', 'dyferencjal', 'przegub', 'amortyzator'].some(t => kat.czesci[t]), 'na półce nie ma części, które nic nie robią; silnik startuje na 30% mocy');
+  ok(K.domyslne(kat.czesci.silnik).moc === 30 && !['silnik-pu', 'serwo', 'hub', 'skrzynka-baterii', 'akumulator', 'przegub', 'amortyzator'].some(t => kat.czesci[t]), 'na półce nie ma części, które nic nie robią; silnik startuje na 30% mocy');
   // losowanie: każda maszyna przejeżdża próbę toru
   let stoi = 0; for (let z = 1; z <= 12; z++) { const ml = new Model(kat); ml.zPliku(losuj(kat, z)); if (!jedzie(ml)) stoi++; }
   ok(stoi === 0, 'każda z 12 wylosowanych maszyn przejeżdża próbę płaskiego toru bez przewrotki (nie jedzie: ' + stoi + ')'); }

@@ -54,7 +54,9 @@ function przeglad(nazwa, dane, poz = 12, cicho = false) {
   const zespoly = new Map(); for (const w of mech.wirniki.values()) if (!zespoly.has(w.zespol) && !mech.zablokowana(w) && !mech.zaSlimakiem(w)) zespoly.set(w.zespol, w);
   const widziane = new Map(), notuj = () => { for (const k of kolizje(m, mech)) { const kl = k.a.typ + '#' + k.a.id + ' × ' + k.b.typ + '#' + k.b.id; const s = widziane.get(kl) || { ile: 0, max: 0, program: false }; s.ile++; s.max = Math.max(s.max, k.mm3); s.program = s.program || (m.uwagi().has(k.a.id) && m.uwagi().has(k.b.id)); widziane.set(kl, s); } };
   notuj();
-  for (const w of zespoly.values()) { const krok = w.rodzaj === 'przesuw' ? 6 : 360 / poz; for (let p = 0; p < poz; p++) { if (!mech.krec(w, krok)) break; notuj(); } }
+  // wahacz ze sprężyną (zawieszenie) wychyla się tylko o kilkanaście stopni — sprawdzamy ±23°, nie pełny obrót
+  for (const w of zespoly.values()) { if (!(m.czesc(w.el) || {}).sprezyna) continue; mech.krec(w, -23); notuj(); for (let p = 0; p < 10; p++) { if (!mech.krec(w, 4.6)) break; notuj(); } mech.krec(w, -23); }
+  for (const w of zespoly.values()) { if ((m.czesc(w.el) || {}).sprezyna) continue; const krok = w.rodzaj === 'przesuw' ? 6 : 360 / poz; for (let p = 0; p < poz; p++) { if (!mech.krec(w, krok)) break; notuj(); } }
   if (widziane.size && !cicho) console.log(nazwa + ':\n  ' + [...widziane].map(([k, s]) => k + ' — ' + s.max + ' mm³ w ' + s.ile + ' ustawieniach' + (s.program ? '' : '  [program NIE ostrzega]')).join('\n  '));
   return widziane.size;
 }

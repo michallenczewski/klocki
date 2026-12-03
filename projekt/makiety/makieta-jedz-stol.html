@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klocki — makieta: Jedź na stole warsztatowym</title>
+<!-- Makieta kierunku „stół warsztatowy” dla trybu Jedź (3.12.2026). Nie kod programu: scena 3D do oceny wyglądu.
+     ?ciemny=1 — ciemny motyw; przeciąganie myszą obraca widok. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #f3f3f1; font-family: system-ui, sans-serif; }
+  body.ciemny { background: #202124; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #opis { position: fixed; left: 20px; top: 16px; font-size: 13px; color: #6c6c74; }
+  body.ciemny #opis { color: #9a9aa2; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="opis">Makieta: tor na stole warsztatowym · przeciągnij, żeby obrócić</div>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const ciemny = new URLSearchParams(location.search).has('ciemny'); if (ciemny) document.body.classList.add('ciemny');
+const K = ciemny
+  ? { tlo: 0x202124, blat: 0x34363a, siatka: 0x45474c, siatka2: 0x56585e, bok: 0x2a2b2f, linijka: 0xd9d2bd, kreska: 0x2c2c2a, krawedz: 0x15161a }
+  : { tlo: 0xf3f3f1, blat: 0xe7e3da, siatka: 0xd6d1c5, siatka2: 0xc5bfb1, bok: 0xcfc9bc, linijka: 0xf6edcf, kreska: 0x444441, krawedz: 0x6c6a64 };
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(K.tlo);
+const cam = new THREE.PerspectiveCamera(32, 1, 1, 5000); cam.up.set(0, 0, 1);
+sc.add(new THREE.HemisphereLight(0xffffff, ciemny ? 0x303034 : 0xb8b4aa, ciemny ? 1.4 : 1.8));
+const sun = new THREE.DirectionalLight(0xffffff, ciemny ? 1.2 : 1.6); sun.position.set(150, -260, 420); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -500, right: 500, top: 300, bottom: -300, near: 10, far: 1500 }); sc.add(sun);
+const mat = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
+const z = (m, kr = K.krawedz) => { m.castShadow = true; m.receiveShadow = true; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), new THREE.LineBasicMaterial({ color: kr, transparent: true, opacity: 0.55 }))); return m; };
+
+// blat: długi stół, tor biegnie wzdłuż X; siatka co moduł (8 mm), mocniej co 10 modułów
+const L = 1200, G = 260;
+const blat = z(new THREE.Mesh(new THREE.BoxGeometry(L, G, 30), mat(K.blat)), K.krawedz); blat.position.set(L / 2 - 120, 0, -15); sc.add(blat);
+// tor: płyta LEGO (jasnoszara) z wypustkami na całej długości, 32 wypustki szerokości; wypustki jako jedna siatka powielona
+const PLYTA = ciemny ? 0x6b6e74 : 0xa9adb2, SZER = 32, DLUG = Math.floor(L / 8);
+const plyta = z(new THREE.Mesh(new THREE.BoxGeometry(DLUG * 8, SZER * 8, 1.6), mat(PLYTA))); plyta.position.set(-120 + DLUG * 4, 0, 0.8); sc.add(plyta);
+const wyp = (n, kolor) => { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(2.4, 2.4, 1.8, 16).rotateX(Math.PI / 2), mat(kolor), n); m.castShadow = m.receiveShadow = true; m.count = 0; sc.add(m); return m; };
+const wypustki = new Map(), dodajW = (kolor, x, y, zz) => { if (!wypustki.has(kolor)) wypustki.set(kolor, { m: wyp(6000, kolor) }); const w = wypustki.get(kolor).m, M = new THREE.Matrix4().makeTranslation(x, y, zz); w.setMatrixAt(w.count++, M); w.instanceMatrix.needsUpdate = true; };
+for (let i = 0; i < DLUG; i++) for (let j = 0; j < SZER; j++) dodajW(PLYTA, -120 + i * 8 + 4, (j - SZER / 2 + 0.5) * 8, 2.5);
+// linijka wzdłuż przedniej krawędzi: centymetry i liczby
+const cv = document.createElement('canvas'); cv.width = 4096; cv.height = 128; const x2 = cv.getContext('2d');
+x2.fillStyle = '#' + K.linijka.toString(16).padStart(6, '0'); x2.fillRect(0, 0, cv.width, cv.height);
+x2.strokeStyle = x2.fillStyle = '#' + K.kreska.toString(16).padStart(6, '0'); x2.lineWidth = 3; x2.font = '600 40px system-ui';
+const naCm = cv.width / (L / 10);   // kreska co centymetr, dłuższa co 5 cm, liczba co 10 cm
+for (let cm = 0; cm <= L / 10; cm++) { const x = cv.width - cm * naCm, dl = cm % 10 === 0 ? 64 : cm % 5 === 0 ? 44 : 24; x2.beginPath(); x2.moveTo(x, 0); x2.lineTo(x, dl); x2.stroke(); if (cm % 10 === 0 && cm) x2.fillText(cm + ' cm', x - 8 - x2.measureText(cm + ' cm').width, 110); }
+const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(-1, -1);   // linijka czytana od przodu stołu
+const lin = new THREE.Mesh(new THREE.BoxGeometry(L, 30, 3), [mat(K.linijka), mat(K.linijka), mat(K.linijka), mat(K.linijka), new THREE.MeshLambertMaterial({ map: tex }), mat(K.linijka)]);
+lin.position.set(L / 2 - 120, -G / 2 + 15, 1.5); lin.receiveShadow = true; sc.add(lin);
+
+// klocki-przeszkody (wymiary w mm: moduł 8, wysokość klocka 9,6, płytki 3,2), z wypustkami
+function klocek(dl, sz, wys, kolor, x, y, zz = 0) {
+  const g = new THREE.Group(), b = z(new THREE.Mesh(new THREE.BoxGeometry(dl * 8 - 0.2, sz * 8 - 0.2, wys), mat(kolor))); b.position.z = wys / 2; g.add(b);
+  g.position.set(x, y, zz + 1.6); sc.add(g);
+  for (let i = 0; i < dl; i++) for (let j = 0; j < sz; j++) dodajW(kolor, x + (i - dl / 2 + 0.5) * 8, y + (j - sz / 2 + 0.5) * 8, zz + 1.6 + wys + 0.9);
+  return g;
+}
+function klin(dl, sz, wys, kolor, x, y, odwrot = false) {   // skos: rampa niesymetryczna
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(dl * 8, 0); s.lineTo(dl * 8, wys); s.lineTo(dl * 8 - 8, wys); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: sz * 8, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(-dl * 4, sz * 4, 0);
+  const m = z(new THREE.Mesh(g, mat(kolor))); m.position.set(x, y, 1.6); if (odwrot) m.scale.x = -1; sc.add(m); return m;
+}
+const czerwony = 0xd85a30, niebieski = 0x378add, zielony = 0x1d9e75, zolty = 0xefb027, bialy = ciemny ? 0xbcbcc2 : 0xffffff;
+// przeszkody na pół szerokości toru, raz po lewej (+Y), raz po prawej (−Y); niesymetryczne także wzdłuż toru
+const L1 = 64, P1 = -64;   // środek lewej i prawej połowy
+klin(8, 16, 19.2, niebieski, 160, L1); klocek(2, 16, 19.2, niebieski, 200, L1);            // łagodnie w górę, stromo w dół — po lewej
+for (let k = 0; k < 4; k++) klocek(4, 16, 3.2 * (k + 1), zolty, 300 + k * 32, P1);        // schodki z płytek — po prawej
+klocek(2, 16, 9.6, czerwony, 470, L1); klocek(2, 16, 19.2, czerwony, 486, L1); klocek(2, 16, 9.6, czerwony, 502, L1);   // garb — po lewej
+klin(5, 16, 9.6, zielony, 600, P1); klin(3, 16, 9.6, zielony, 632, P1, true);              // garb z dwóch klinów — po prawej
+klocek(4, 8, 9.6, czerwony, 720, 96); klocek(4, 8, 9.6, niebieski, 752, 32); klocek(4, 8, 9.6, zolty, 784, -32); klocek(4, 8, 9.6, zielony, 816, -96);   // schodkowy skos w poprzek toru
+klocek(4, 4, 28.8, bialy, 900, 112);
+// meta: chorągiewka
+const maszt = z(new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 90, 10), mat(0x888780))); maszt.rotation.x = Math.PI / 2; maszt.position.set(980, 112, 47); sc.add(maszt);
+const flaga = z(new THREE.Mesh(new THREE.BoxGeometry(36, 1, 22), mat(czerwony))); flaga.position.set(998, 112, 80); sc.add(flaga);
+
+// pojazd (ilustracja: rama, pojemnik, cztery koła)
+const poj = new THREE.Group();
+const rama = z(new THREE.Mesh(new THREE.BoxGeometry(110, 48, 8), mat(0x8a8d93))); rama.position.z = 24; poj.add(rama);
+const bat = z(new THREE.Mesh(new THREE.BoxGeometry(64, 32, 38), mat(0x6c6f75))); bat.position.z = 47; poj.add(bat);
+for (const [x, y] of [[-38, -32], [38, -32], [-38, 32], [38, 32]]) { const k = z(new THREE.Mesh(new THREE.CylinderGeometry(21, 21, 14, 32), mat(0x2c2c2a))); k.position.set(x, y, 21); poj.add(k); const f = z(new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 15, 24), mat(0xb4b2a9))); f.position.set(x, y, 21); poj.add(f); }
+poj.position.set(40, 0, 3.4); sc.add(poj);
+
+// kamera jak w Jedź: z boku i trochę z góry; przeciąganie obraca
+let az = -0.42, el = 0.38, odl = 760; const cel = new THREE.Vector3(330, 0, 20);
+const ustaw = () => { cam.position.set(cel.x + odl * Math.sin(az) * Math.cos(el), cel.y - odl * Math.cos(az) * Math.cos(el), cel.z + odl * Math.sin(el)); cam.lookAt(cel); };
+let p0 = null; addEventListener('pointerdown', e => p0 = [e.clientX, e.clientY]); addEventListener('pointerup', () => p0 = null);
+addEventListener('pointermove', e => { if (!p0) return; az += (e.clientX - p0[0]) * 0.005; el = Math.max(0.05, Math.min(1.3, el + (e.clientY - p0[1]) * 0.005)); p0 = [e.clientX, e.clientY]; ustaw(); });
+addEventListener('wheel', e => { odl = Math.max(250, Math.min(1600, odl * (1 + e.deltaY * 0.001))); ustaw(); });
+const p = new URLSearchParams(location.search); if (p.has('az')) az = +p.get('az'); if (p.has('el')) el = +p.get('el'); if (p.has('odl')) odl = +p.get('odl'); if (p.has('cx')) cel.x = +p.get('cx');
+function rozmiar() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', rozmiar); rozmiar(); ustaw();
+(function petla() { r.render(sc, cam); requestAnimationFrame(petla); })();
+window.gotowe = true;
+</script>
+</body>
+</html>

@@ -191,10 +191,10 @@ export class Viewer {
       // kamera trzyma maszynę w środku: jedzie za nią w poziomie i w pionie (schody)
       const p = opcje.poza; if (![p.x, p.z, p.kat].every(Number.isFinite)) { this.redraw(); return; }   // zepsuta fizyka nie zabiera kamery
       const x = p.x * LDU, z = p.z * LDU; if (this._jazdaX !== undefined && !opcje.bezKamery) { this.cam.position.x += x - this._jazdaX; this.cam.position.z += z - this._jazdaZ; }
-      this._jazdaX = x; this._jazdaZ = z; this.content.position.set(x, 0, z); this.content.rotation.set(0, p.kat, 0);
+      this._jazdaX = x; this._jazdaZ = z; this.content.position.set(x, (p.y || 0) * LDU, z); this.content.rotation.order = 'YXZ'; this.content.rotation.set(p.roll || 0, p.kat, 0);   // przechył na bok, potem pochylenie
       this.content.updateMatrixWorld(true); this.ustawMiejsca(model, []); this._box = null; this.redraw(); return;
     }
-    if (this._jazdaX !== undefined) { this._jazdaX = undefined; this.content.position.set(0, 0, 0); this.content.rotation.set(0, 0, 0); }
+    if (this._jazdaX !== undefined) { this._jazdaX = undefined; this.content.position.set(0, 0, 0); this.content.rotation.order = 'XYZ'; this.content.rotation.set(0, 0, 0); }
     if (opcje.stoj) { this.content.updateMatrixWorld(true); this.ustawMiejsca(model, miejsca); this.redraw(); return; }
     // model stoi na stole: najniższy punkt na wysokości blatu
     this.content.position.z = 0; this.content.updateMatrixWorld(true);
@@ -233,6 +233,13 @@ export class Viewer {
     this.stol.visible = !pudla && this.tryb !== 'druk';
     if (!pudla) { this.redraw(); return; }
     this.tor = new THREE.Group(); const SZ = 260, DNO = -200;
+    // przeszkody na części szerokości toru (pudło [x0, x1, z0, z1, y0, y1]) — osobne bryły; reszta jak dawniej
+    for (const p of pudla.filter(p => p.length > 5)) {
+      const y0 = Math.max(p[4] * LDU, -SZ / 2), y1 = Math.min(p[5] * LDU, SZ / 2), g = new THREE.BoxGeometry((p[1] - p[0]) * LDU, y1 - y0, (p[3] - p[2]) * LDU);
+      g.translate((p[0] + p[1]) / 2 * LDU, (y0 + y1) / 2, (p[2] + p[3]) / 2 * LDU);
+      this.tor.add(new THREE.Mesh(g, this.material('tor', 'zwykly'))); this.tor.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), this.material('krawedz', 'zwykly')));
+    }
+    pudla = pudla.filter(p => p.length < 6);
     // Tor rysujemy jako jedną bryłę z obrysem, a nie jako osobne klocki: z prostokątów powstaje linia wierzchu
     // (najwyższy prostokąt nad każdym miejscem), a z niej wielokąt wyciągnięty w poprzek. Dziura dzieli tor na kawałki.
     const xs = [...new Set(pudla.flatMap(p => [p[0], p[1]]))].sort((a, b) => a - b), kawalki = []; let biez = null;

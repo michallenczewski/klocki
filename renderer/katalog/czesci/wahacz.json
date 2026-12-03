@@ -1,0 +1,177 @@
+{
+ "format": "klocki-czesc",
+ "wersja": 1,
+ "id": "wahacz",
+ "nazwa": "Wahacz ze sprężyną",
+ "pochodzenie": "lego",
+ "rola": "lego",
+ "uwaga": "Zawieszenie (3.12.2026): belka, która przypięta jednym kołkiem może się wychylać, a sprężyna ciągnie ją do pozycji, w której ją postawiono. Koło na końcu — zawieszenie pojedynczego koła; kołek w środku — wahliwa oś. W jeździe ugina się pod ciężarem i na przeszkodach.",
+ "ikona": [
+  [
+   "rect",
+   {
+    "x": 3,
+    "y": 15,
+    "width": 22,
+    "height": 7,
+    "rx": 3.5
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": 7,
+    "cy": 18.5,
+    "r": 1.2
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": 21,
+    "cy": 18.5,
+    "r": 1.2
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 12l2-4 2 4 2-4 2 4 2-4 2 4"
+   }
+  ]
+ ],
+ "parametry": [
+  {
+   "id": "dl",
+   "nazwa": "Długość",
+   "typ": "moduly",
+   "min": 3,
+   "max": 9,
+   "wartosci": [
+    3,
+    5,
+    7,
+    9
+   ],
+   "domyslnie": 5
+  }
+ ],
+ "zmienne": {
+  "T": "M - LUZ",
+  "X": "(dl - 1)*M/2"
+ },
+ "bryla": [
+  {
+   "ksztalt": "prostopadloscian",
+   "srodek": [
+    0,
+    0,
+    0
+   ],
+   "rozmiar": [
+    "(dl - 1)*M",
+    "T",
+    "T"
+   ]
+  },
+  {
+   "ksztalt": "walec",
+   "os": "y",
+   "srodek": [
+    "X",
+    0,
+    0
+   ],
+   "r": "T/2",
+   "h": "T",
+   "segmenty": 32
+  },
+  {
+   "ksztalt": "walec",
+   "os": "y",
+   "srodek": [
+    "-X",
+    0,
+    0
+   ],
+   "r": "T/2",
+   "h": "T",
+   "segmenty": 32
+  },
+  {
+   "ksztalt": "walec",
+   "os": "x",
+   "srodek": [
+    0,
+    0,
+    "T/2 + 2"
+   ],
+   "r": 3,
+   "h": "(dl - 2)*M",
+   "segmenty": 16
+  },
+  {
+   "ksztalt": "szereg",
+   "ile": "dl*2 - 3",
+   "krok": [
+    8,
+    0,
+    0
+   ],
+   "elementy": [
+    {
+     "ksztalt": "walec",
+     "os": "x",
+     "srodek": [
+      "-(dl - 2)*M/2 + 6",
+      "0",
+      "T/2 + 2"
+     ],
+     "r": 4.5,
+     "h": 2,
+     "segmenty": 16
+    }
+   ]
+  }
+ ],
+ "zaczepy": [
+  {
+   "grupa": "otw",
+   "typ": "okragly",
+   "rola": "gniazdo",
+   "przelotowy": true,
+   "dlugosc": "T",
+   "i": [
+    0,
+    "dl - 1"
+   ],
+   "p": [
+    "i*M - X",
+    0,
+    0
+   ],
+   "n": [
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "mocowanie": [
+  [
+   "otw",
+   0
+  ]
+ ],
+ "naOsi": 1,
+ "mozeSam": true,
+ "kolkiWszedzie": true,
+ "sprezyna": true,
+ "druk": {
+  "gora": [
+   0,
+   1,
+   0
+  ]
+ }
+}
