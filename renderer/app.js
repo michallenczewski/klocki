@@ -316,7 +316,7 @@ function jazdaStart() {
     if (!kola) toast(_t('Bez silnika i bez kół maszyna sama nie pojedzie. Załóż silnik.'));
   }
   if (maSilnik && silnikBezRoboty(model, mech)) toast(_t('Silnik niczego nie napędza. Przypnij go do ramy i połącz z kołami.'));
-  viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true); viewer.oddal(1.6);   // szerszy kadr: widać tor przed maszyną
+  viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true); viewer.oddal(1.3);   // trochę szerszy kadr: widać tor przed maszyną
   jazdaRuch(true);
 }
 function jazdaRuch(v) {

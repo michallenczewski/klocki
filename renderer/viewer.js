@@ -310,7 +310,7 @@ export class Viewer {
       const q = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(c);
       d = Math.max(d, Math.abs(q.dot(u)) / t - q.dot(f), Math.abs(q.dot(r)) / (t * this.cam.aspect) - q.dot(f));
     }
-    this.cam.position.copy(c).addScaledVector(f, -d * (this.tryb === 'druk' ? 1.45 : 1.9));
+    this.cam.position.copy(c).addScaledVector(f, -d * (this.tryb === 'druk' ? 1.45 : 1.3));   // maszyna duża na ekranie (zgłoszenie 3.12.2026)
     this.cam.updateMatrixWorld();
     this.moved = false; this.zoomAim = null; this.redraw();
   }
