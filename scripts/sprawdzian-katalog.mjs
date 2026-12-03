@@ -673,5 +673,14 @@ for (const g of kat.modele) {
   ok(c.parametry.some(p => p.id === 'bieg' && p.opcje.length === 3) && c.parametry.some(p => p.id === 'moc' && p.min === 10 && p.max === 100), 'silnik ma kierunek (naprzód, stop, wstecz) i moc');
   const w = K.sprawdzPrzepis(kat, c, true); ok(!w.bledy.length && w.czesc.silnik && w.czesc.silnik.obroty === c.silnik.obroty, 'sprawdzian przepisu przepuszcza obroty silnika'); }
 
+/* --- zamiana części na inną w tym samym miejscu --- */
+{ const mm = new Model(kat), h = mm.dodaj('kadlub'), k = mm.dodaj('kolo', mm.miejsca('kolo').find(x => x.z.id === 'bok:0'), { srednica: 64, szer: 2 }), os = mm.el(k.rodzic), k2 = mm.el(k.para);
+  ok(mm.zamienniki(k).includes('walec-drogowy') && mm.zamienniki(k).includes('kolo-lopatkowe') && !mm.zamienniki(k).includes('kolo'), 'koło da się zamienić na inne części z kategorii kół: ' + mm.zamienniki(k));
+  const poz0 = k.zaczepRodzica; ok(mm.zamien(k, 'walec-drogowy') && k.typ === 'walec-drogowy' && k2.typ === 'walec-drogowy' && k.rodzic === os.id && mm.parametry(k).srednica === 64, 'zamiana zmienia obie części z pary, zostawia je na osi i przenosi średnicę');
+  ok(mm.uklad().get(k.id).ostrzezenia.length === 0 && mm.uwagi().size === 0, 'po zamianie nic nie ostrzega: ' + [...mm.uwagi().values()].flat());
+  const a = mm.dodaj('antena', mm.miejsca('antena').find(x => x.z.id === 'gora:4:2')); ok(mm.zamienniki(a).includes('komin') && mm.zamien(a, 'komin') && a.typ === 'komin' && a.zaczepRodzica === 'gora:4:2' && mm.elementy.filter(e => e.nalezy === a.id).length === 2, 'antena zamieniona na komin stoi w tym samym miejscu na dwóch kołkach');
+  ok(!mm.zamien(a, 'kolo') && a.typ === 'komin', 'część nie zamieni się na coś, co przypina się inaczej');
+  const t0 = JSON.stringify(mm.doPliku()), m2 = new Model(kat); m2.zPliku(JSON.parse(t0)); ok(JSON.stringify(m2.doPliku()) === t0, 'model po zamianie zapisuje się i odczytuje bez zmian'); }
+
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

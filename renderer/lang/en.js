@@ -73,7 +73,7 @@ window.KLOCKI_EN = {
   // części LEGO i osie
   'Zacznij od belki, ramy, silnika albo kadłuba — do nich przypina się resztę': 'Start with a beam, a frame, a motor or a hull — everything else attaches to them',
   'Ta część siedzi na osi — najpierw włóż oś w otwór': 'This part sits on an axle — put an axle into a hole first',
-  'z pudła LEGO': 'from the LEGO box', 'Z pudła LEGO': 'From the LEGO box',
+  'z pudła LEGO': 'from the LEGO box',
   'Oś jest za krótka — ta część już się na niej nie mieści.': 'The axle is too short — this part no longer fits on it.',
   'Zębatka': 'Gear', 'Zęby': 'Teeth', 'Belka': 'Beam', 'Korba': 'Crank', 'Ramię': 'Arm',
   // pokręć
@@ -153,4 +153,6 @@ window.KLOCKI_EN = {
   'Start': 'Start', 'Ruch': 'Motion',
   'Nic się tu jeszcze nie rusza. Włóż oś w otwór, a na nią koło, zębatkę albo korbę.': 'Nothing moves here yet. Put an axle in a hole and a wheel, gear or crank on it.',
   'Jeżdżą': 'They drive', 'Chodzą': 'They walk', 'Pracują w miejscu': 'They work in place', 'Wybierz maszynę i ją przerób': 'Pick a machine and rebuild it', 'albo weź pierwszą część z półki po lewej i zbuduj coś od zera': 'or take the first part from the shelf on the left and build something from scratch',
+  'Zamień na…': 'Swap for…',
+  'Klocki LEGO': 'LEGO bricks', 'Mam': 'Have it',
 };

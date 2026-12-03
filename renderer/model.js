@@ -544,6 +544,34 @@ export class Model {
     for (const e of zmienione) for (const x of [e, ...this.dzieci(e.id)]) if (this.el(x.id) && this.naKolkach(x)) this.kolki(x);
     for (const { e, kot } of przed) if (kot) pam.set(e.id, { kot, slad: slad(e) }); else pam.delete(e.id);
   }
+  /* ---------- zamiana części na inną w tym samym miejscu ---------- */
+  // Części, na które można zamienić element: z tej samej kategorii półki, przypinane tak samo (ten sam rodzaj zaczepu
+  // mocowania, tak samo nasadzane na oś albo nie, tak samo parami).
+  zamienniki(e) {
+    const c = this.czesc(e); if (!c || c.lacznik || e.rodzic == null) return [];
+    const kat = (this.kat.kategorie || []).find(k => k.czesci.includes(e.typ)); if (!kat) return [];
+    const typM = x => { try { const d = K.domyslne(x), z = K.zaczep(this.kat, x, d, K.mocowanie(this.kat, x, d)[0]); return z ? z.typ : null; } catch (err) { return null; } };
+    const moj = typM(c);
+    return kat.czesci.filter(t => { const x = this.kat.czesci[t]; return x && t !== e.typ && typM(x) === moj && (x.naOsi !== undefined) === (c.naOsi !== undefined) && !!x.parami === !!c.parami; });
+  }
+  // Zamienia element (i jego parę) na część innego typu. Wymiary o tych samych nazwach przechodzą, reszta jest domyślna;
+  // to, co było do elementu przypięte, zostaje — jeśli nowa część nie ma takiego miejsca, program ostrzeże.
+  zamien(e, typ) {
+    if (!this.zamienniki(e).includes(typ)) return false;
+    const c = this.kat.czesci[typ];
+    for (const x of [e, e.para != null && this.el(e.para)].filter(Boolean)) {
+      const w0 = this.naOsi(x.typ, this.parametry(x)), stare = x.parametry;
+      x.typ = typ; x.parametry = this.poprawione(c, Object.fromEntries(c.parametry.filter(p => Object.hasOwn(stare, p.id)).map(p => [p.id, stare[p.id]])));
+      x.zaczep = K.mocowanie(this.kat, c, x.parametry)[0]; delete x.luz;
+      // część na osi innej szerokości odsuwa się na zewnątrz, jak przy zmianie szerokości
+      const r = x.rodzic != null && this.el(x.rodzic), k = r && r.typ === 'os' && /^poz:(-?\d+)$/.exec(x.zaczepRodzica || '');
+      if (k) { const w1 = this.naOsi(typ, x.parametry); if (w1 !== w0) { if (+k[1]) x.zaczepRodzica = 'poz:' + (+k[1] + Math.sign(+k[1]) * Math.round(w1 - w0)); this.dlugoscOsi(r); } }
+    }
+    this.zmiana();
+    for (const x of [e, e.para != null && this.el(e.para)].filter(Boolean)) { if (this.naKolkach(x)) this.kolki(x); for (const d of this.dzieci(x.id)) if (this.naKolkach(d)) this.kolki(d); }
+    return true;
+  }
+
   /* ---------- spięcia: dwa otwory różnych części połączone kołkiem bez tarcia (pętle z dźwigni) ---------- */
   stykZaczepu(z, strona) { return styk(z, strona); }
   // wolne otwory elementu, którymi można go spiąć: [{ el, z, strona, p, n }] (w świecie)

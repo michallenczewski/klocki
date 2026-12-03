@@ -6,6 +6,8 @@ import { goraDruku } from './katalog.js';
 export function drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, poZmianie }) {
   let czesci = [], bledy = [], plyt = 0, nr = 0, bieg = 0, gotowe = false, aktywny = false;
   let drukuj = {}; try { drukuj = JSON.parse(store.get('drukuj', '{}')) || {}; } catch (e) {}
+  // elektryki nie drukujemy: silniki, serwa, skrzynki baterii, huby (kategoria „silniki” na półce)
+  const doDrukuLego = typ => !((kat.kategorie || []).find(k => k.id === 'silniki') || { czesci: [] }).czesci.includes(typ) && !kat.czesci[typ].silnik;
   const nazwaLacznika = e => _t(model.czesc(e).nazwa) + (e.typ === 'os' ? ' ' + model.parametry(e).dlugosc : '');
 
   async function przygotuj() {
@@ -15,7 +17,8 @@ export function drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, p
       const c = model.czesc(e), par = model.parametry(e);
       let klucz, dane, gora = [0, 0, 1], nazwa;
       if (c.lacznik) { if (!drukuj[e.typ]) continue; klucz = bryly.klucz('L:' + e.typ, par); dane = () => ({ lacznik: { typ: e.typ, par } }); nazwa = nazwaLacznika(e); }
-      else if (c.pochodzenie === 'lego') continue;
+      // klocek LEGO, którego nie ma w pudle, też można wydrukować (silników i zasilania — nie)
+      else if (c.pochodzenie === 'lego') { if (!drukuj['cz:' + e.typ] || !doDrukuLego(e.typ)) continue; klucz = bryly.klucz('D:' + e.typ, par); gora = goraDruku(c); dane = () => ({ prymitywy: model.bryla(e), zaczepy: model.zaczepy(e), gora }); nazwa = _t(c.nazwa); }
       else { klucz = bryly.klucz(e.typ, par); gora = goraDruku(c); dane = () => ({ prymitywy: model.bryla(e), zaczepy: model.zaczepy(e), gora }); nazwa = _t(c.nazwa); }
       const g = grupy.get(klucz); if (g) g.ile++; else grupy.set(klucz, { klucz, dane, gora, nazwa, ile: 1, lacznik: !!c.lacznik });
     }
@@ -83,11 +86,22 @@ export function drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, p
       }
       w.append(n, i, s); l.append(w); segInit(s);
     }
-    // części LEGO, które bierze się z pudła (nie idą do druku)
+    // klocki LEGO: z pudła albo — gdy brakuje — do druku (przełącznik dla całego rodzaju klocka)
     const pud = new Map();
-    for (const e of model.elementy) { const c = model.czesc(e); if (c.lacznik || c.pochodzenie !== 'lego') continue; const par = model.parametry(e), n = _t(c.nazwa) + ' ' + Object.values(par).filter(v => typeof v === 'number').join(' × '); pud.set(n, (pud.get(n) || 0) + 1); }
-    if (pud.size) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Z pudła LEGO'); l.append(h); }
-    for (const [n, ile] of pud) { const w = document.createElement('div'), a = document.createElement('span'), i = document.createElement('span'); w.className = 'lk'; a.className = 'n'; a.textContent = n; i.className = 'mono'; i.textContent = '×' + ile; w.append(a, i); l.append(w); }
+    for (const e of model.elementy) { const c = model.czesc(e); if (c.lacznik || c.pochodzenie !== 'lego') continue; const par = model.parametry(e), n = _t(c.nazwa) + ' ' + Object.values(par).filter(v => typeof v === 'number').join(' × '); const x = pud.get(n); if (x) x.ile++; else pud.set(n, { typ: e.typ, ile: 1 }); }
+    if (pud.size) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Klocki LEGO'); l.append(h); }
+    for (const [n, x] of pud) {
+      const w = document.createElement('div'), a = document.createElement('span'), i = document.createElement('span'); w.className = 'lk'; a.className = 'n'; a.textContent = n; i.className = 'mono'; i.textContent = '×' + x.ile; w.append(a, i);
+      if (doDrukuLego(x.typ)) {
+        const sg = document.createElement('div'), kl = 'cz:' + x.typ; sg.className = 'seg'; sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', n);
+        for (const [v, t] of [[false, 'Mam'], [true, 'Drukuj']]) {
+          const b = document.createElement('button'); b.textContent = _t(t); b.classList.toggle('on', !!drukuj[kl] === v); b.setAttribute('aria-pressed', String(!!drukuj[kl] === v));
+          b.onclick = () => { if (!!drukuj[kl] === v) return; drukuj[kl] = v; store.set('drukuj', JSON.stringify(drukuj)); przygotuj(); };
+          sg.append(b);
+        }
+        w.append(sg); l.append(w); segInit(sg);
+      } else l.append(w);
+    }
     $('#stlIle').textContent = gotowe && czesci.length ? _ile(czesci.length, 'plik', 'pliki', 'plików') : '';
     $('#stlBtn').disabled = !gotowe || !czesci.length; $('#listaBtn').hidden = !lk.some(x => !drukuj[x.typ]);
   }

@@ -451,7 +451,7 @@ function panel() {
   }
   for (const [t, k, f] of czynnosci(el)) {
     const b = document.createElement('button'), s = document.createElement('span'), kb = document.createElement('kbd');
-    b.className = 'act'; s.textContent = k === '' ? t : _t(t); kb.className = 'mono'; kb.textContent = k === '' ? '' : keyText(k); b.append(s, kb); b.onclick = f; pa.append(b);
+    b.className = 'act'; if (f === zamienMenu) b.dataset.cz = 'zamien'; s.textContent = k === '' ? t : _t(t); kb.className = 'mono'; kb.textContent = k === '' ? '' : keyText(k); b.append(s, kb); b.onclick = f; pa.append(b);
   }
 }
 // suwak jako pasek segmentów (jak wskaźnik w urządzeniu); o: { min, max, krok, v, nazwa, opis(x), zmiana(x), start(), koniec() }
@@ -522,6 +522,7 @@ function czynnosci(el) {
     ['Obróć o 90°', 'R', obroc, model.naKolkach(el) || model.naKrzyzu(el)],
     ['Lustro', 'M', lustro, przypiety],
     ['Powiel', 'D', powiel, przypiety],
+    ['Zamień na…', 'X', zamienMenu, model.zamienniki(el).length > 0],
     ['Przenieś', 'G', przenies, przypiety],
     [model.luzny(el) ? 'Zamocuj na sztywno' : 'Niech się obraca', 'O', luz, model.maLuz(el)],
     ['Zepnij z inną częścią', 'P', zepnij, przypiety && !model.czesc(el).lacznik && model.otworyDoSpiecia(el).length > 0],
@@ -580,6 +581,14 @@ function przesunO(dx, dy) {
   if (!naj) { toast(_t('W tę stronę nie ma wolnego miejsca')); return false; }
   zmien(() => model.przenies(el, naj.m)); return true;
 }
+// Zamień na…: lista części tego samego rodzaju; wybrana staje w miejscu zaznaczonej
+function zamienMenu() {
+  const el = zaz != null && model.el(zaz); if (!el) return;
+  const lista = model.zamienniki(el); if (!lista.length) return;
+  const b = [...$('#pActs').querySelectorAll('.act')].find(x => x.dataset.cz === 'zamien') || $('#panel');
+  toggleMenu(b, lista.map(t => ({ t: _t(kat.czesci[t].nazwa), f: () => zamien(t) })));
+}
+function zamien(typ) { const el = zaz != null && model.el(zaz); if (el) zmien(() => model.zamien(el, typ)); }
 function zmienOtwor(d) { const el = zaz != null && model.el(zaz); if (el) zmien(() => model.zmienOtwor(el, d)); }
 function przenies() {
   const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
@@ -883,7 +892,7 @@ function keysFill() {
   const drag = isMac ? '⇧ ' : 'Shift + ';
   const groups = [
     [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
-    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Przesuń o otwór'), '← ↑ ↓ →'], [_t('Przypnij innym otworem'), ', .'], [_t('Niech się obraca / na sztywno'), 'O'], [_t('Zepnij z inną częścią'), 'P'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
+    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Zamień na…'), 'X'], [_t('Przenieś'), 'G'], [_t('Przesuń o otwór'), '← ↑ ↓ →'], [_t('Przypnij innym otworem'), ', .'], [_t('Niech się obraca / na sztywno'), 'O'], [_t('Zepnij z inną częścią'), 'P'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
     [_t('Widok'), [[[_t('Buduj'), _t('Jedź'), _t('Do druku')].join(', '), '1, 2, 3'], [_t('Start') + ' / ' + _t('Stop'), _t('spacja')], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
     [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
     [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
@@ -934,6 +943,7 @@ addEventListener('keydown', e => {
   else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
   else if (zaz != null && e.key.startsWith('Arrow')) { e.preventDefault(); przesunO(...{ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]); }
   else if (zaz != null && (e.key === ',' || e.key === '.')) zmienOtwor(e.key === ',' ? -1 : 1);
+  else if (zaz != null && k === 'x') zamienMenu();
   else if (zaz != null && k === 'r') obroc(); else if (zaz != null && k === 'm') lustro(); else if (zaz != null && k === 'd') powiel(); else if (zaz != null && k === 'g') przenies(); else if (zaz != null && k === 'o') luz(); else if (zaz != null && k === 'p') zepnij();
 });
 
@@ -966,7 +976,7 @@ window.klockiTest = {
   mechStan: () => ({ wirniki: mech.wirniki.size, zazebienia: mech.zazebienia.length, konflikty: mech.konflikty.map(k => k.rodzaj), sam: !!sam, lista: [...document.querySelectorAll('#mLista .mw')].map(d => d.textContent) }),
   wez: typ => wezDoReki(typ, przyciskTypu(typ)), szuflada: id => { otworzSzuflade(id); return [...document.querySelectorAll('#szuflada .sz')].map(b => b.dataset.typ); },
   miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id + (x.strona ? '|' + x.strona : '')),
-  obroc, lustro, powiel, przenies, przesunO, zmienOtwor, luz, zepnij, spnijKlik, spinam: () => spinam && { etap: spinam.a ? 2 : 1, ile: (spinam.a ? spinam.cele : spinam.moje).length },
+  obroc, lustro, powiel, przenies, przesunO, zmienOtwor, zamien, zamienniki: () => { const el = model.el(zaz); return el ? model.zamienniki(el) : []; }, luz, zepnij, spnijKlik, spinam: () => spinam && { etap: spinam.a ? 2 : 1, ile: (spinam.a ? spinam.cele : spinam.moje).length },
   przypnij: i => viewer.onPick({ miejsce: i }),
   kliknij: el => viewer.onPick(el == null ? null : { el }),
   parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },
