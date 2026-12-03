@@ -8,7 +8,7 @@ import { Model } from '../renderer/model.js';
 import { punkt } from '../renderer/macierze.js';
 import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
 import { Mechanika } from '../renderer/mechanika.js';
-import { losuj, jedzie } from '../renderer/losuj.js';
+import { losuj, jedzie, napedy, silnikBezRoboty } from '../renderer/losuj.js';
 import { Jazda, TORY, odcinek } from '../renderer/jazda.js';
 import { wykonaj } from '../renderer/budowa.js';
 import { nowaCzesc, zbudujModel, wyjmijJson, systemCzesci, systemModelu } from '../renderer/claude.js';
@@ -619,6 +619,14 @@ const kr0 = (mm, mech) => [...mech.wirniki.values()].find(w => mm.el(w.el.rodzic
   ok(stanC === 'spadla' || stanC === 'utknela', 'łazik nie przejedzie coraz szerszych dziur — wpada albo zawisa i jazda staje: ' + stanC + ' po ' + Math.round(Math.abs(c.s.x) * 0.4) + ' mm');
   const dal = start('lazik', 'plasko'); let stanM = null; for (let kl = 0; kl < 1500 && !stanM; kl++) stanM = dal.krok(1 / 60);
   ok(!stanM && Math.abs(dal.s.x) > 8000 && Math.abs(dal.s.z - z0) < 8, 'tor nie ma końca: po 25 s łazik dalej jedzie po ziemi (' + Math.round(Math.abs(dal.s.x) * 0.4 / 1000 * 10) / 10 + ' m)');
+  // zgłoszone 3.12.2026: pojazd z silnikiem, który niczego nie napędza, jechał sam — silnik ma napędzać
+  { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/lazik.klocki'), 'utf8')));
+    const mj = mm.miejsca('silnik').find(x => x.el.typ === 'kadlub'); if (mj) mm.dodaj('silnik', mj, { rozmiar: 'sredni' });
+    const mech = new Mechanika(mm); mech.przelicz(); const n = napedy(mm, mech), j = new Jazda(mm, mech, 'plasko', n[0] ? n[0].w : null, n[0] ? n[0].v : 0, n.slice(1)); jedz(j, 3);
+    ok(!mj || (silnikBezRoboty(mm, mech) && Math.abs(j.s.x) < 30), 'łazik z silnikiem przypiętym do nadwozia (nic nie kręci) stoi w miejscu: ' + Math.round(j.s.x)); }
+  { let ozdoby = 0, razem = 0; const wszystkie = [...JSON.parse(readFileSync(join(R, 'katalog/losowe.json'), 'utf8')), ...JSON.parse(readFileSync(join(R, 'katalog/modele/spis.json'), 'utf8')).map(g => JSON.parse(readFileSync(join(R, 'katalog/modele/' + g.id + '.klocki'), 'utf8')))];
+    for (const d of wszystkie) { const mm = new Model(kat); mm.zPliku(d); const mech = new Mechanika(mm); mech.przelicz(); razem++; if (silnikBezRoboty(mm, mech)) ozdoby++; }
+    ok(razem > 60 && ozdoby === 0, 'w gotowych i losowanych maszynach każdy silnik coś napędza (a gdy są koła — koła): bez roboty ' + ozdoby + ' z ' + razem); }
   // zgłoszone 3.12.2026: schody mają iść raz w górę, raz w dół (bez końca, ale nie coraz wyżej)
   const sch = start('lazik', 'schody'); let szMax = -Infinity, szPo = Infinity, stanS = null;
   for (let kl = 0; kl < 1200 && !stanS; kl++) { stanS = sch.krok(1 / 60); szMax = Math.max(szMax, sch.s.z); if (sch.s.z >= szMax) szPo = Infinity; else szPo = Math.min(szPo, sch.s.z); }
@@ -693,14 +701,17 @@ const kr0 = (mm, mech) => [...mech.wirniki.values()].find(w => mm.el(w.el.rodzic
   ok(dobre.length > 0 && dobre.length < wszystkie.length, 'z miejsc na antenę zostają tylko te, w których nie wchodzi w kabinę: ' + dobre.length + ' z ' + wszystkie.length);
   ok(JSON.stringify(mm.doPliku()) === przed, 'próbne stawianie części niczego w modelu nie zmienia');
   ok(dobre.every(mj => { const e = mm.dodaj('antena', mj), czysto = mm.uwagi().size === 0 && !mm.uklad().get(e.id).ostrzezenia.length; mm.usun(e.id); return czysto; }), 'w każdym z tych miejsc antena staje bez kolizji i ostrzeżeń');
-  // silnik: tylko na końcu osi, za kołami; oś się wydłuża; koła kręci silnik
-  const k = mm.dodaj('kolo', mm.miejsca('kolo').find(x => x.z.id === 'bok:0')), os = mm.el(k.rodzic), L0 = os.parametry.dlugosc;
-  const ms = mm.miejsca('silnik').filter(x => x.el === os);
-  ok(ms.length === 2 && ms.every(x => Math.abs(x.z.k) > Math.abs(+/-?\d+/.exec(k.zaczepRodzica)[0])), 'silnik ma dwa miejsca: na obu końcach osi, za kołami');
-  const sil = mm.dodaj('silnik', ms[0]); const mech = new Mechanika(mm); mech.przelicz();
-  ok(os.parametry.dlugosc > L0 && mm.uwagi().size === 0 && mm.uklad().get(sil.id).ostrzezenia.length === 0, 'po założeniu silnika oś jest dłuższa i nic nie koliduje: ' + L0 + ' → ' + os.parametry.dlugosc);
-  ok(!mech.wirnik(sil.id) && mech.wirniki.has(os.id) && mm.miejsca('silnik').every(x => x.el !== os), 'korpus silnika stoi, oś się kręci; drugiego silnika na tej osi już się nie założy');
-  const p0 = punkt(mm.uklad().get(sil.id).m, [0, 0, 0]); mech.krec(mech.wirniki.get(os.id), 50); ok(blisko(punkt(mm.uklad().get(sil.id).m, [0, 0, 0]), p0) && Math.abs(os.kat - 50) < 1e-9, 'kręcenie osią nie rusza korpusu silnika');
+  // zgłoszone 3.12.2026: silnik wiszący na samej osi kręciłby sobą, nie kołami — silnik przypina się do ramy albo belki
+  const k = mm.dodaj('kolo', mm.miejsca('kolo').find(x => x.z.id === 'bok:0')), os = mm.el(k.rodzic);
+  ok(mm.miejsca('silnik').every(x => x.el.typ !== 'os') && mm.miejsca('silnik').some(x => x.strona), 'silnika nie da się założyć na samą oś; przypina się go do otworów części');
+  const wisi = mm.dodaj('silnik', mm.miejsca('silnik', null, null, true).find(x => x.el === os)); { const mech = new Mechanika(mm); mech.przelicz();
+    ok(!mm.silnikTrzyma(wisi) && silnikBezRoboty(mm, mech) && napedy(mm, mech).length === 0, 'silnik wiszący na osi (stary model) niczego nie napędza'); }
+  { const mr = new Model(kat), r = mr.dodaj('rama', null, { rozmiar: 'r5x11' }), sil = mr.dodaj('silnik', mr.miejsca('silnik').find(x => x.el === r && x.z.id === 'bok:4:1' && x.strona));
+    const on = mr.dodaj('os', mr.miejsca('os').find(x => x.el === sil && x.z.id === 'wyjscie'), { dlugosc: 6 }), mech = new Mechanika(mr); mech.przelicz();
+    ok(/^czolo/.test(sil.zaczep) && mr.elementy.filter(x => x.nalezy === sil.id).length === 2 && mr.silnikTrzyma(sil), 'silnik przypięty do ramy staje do niej czołem na dwóch kołkach: ' + sil.zaczep);
+    const pr = mr.uklad().get(r.id).m, po = mr.uklad().get(on.id).m; ok(Math.abs(po[12] - pr[12]) % 20 < 1e-6 && mech.wirniki.has(on.id) && !mech.wirnik(sil.id) && mr.uwagi().size === 0, 'oś z wyjścia silnika przechodzi przez otwór ramy i się kręci, korpus stoi'); }
+  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8'))); const mech = new Mechanika(mw); mech.przelicz(); const sil = mw.elementy.find(e => e.typ === 'silnik');
+    ok(mw.el(sil.rodzic).typ === 'rama' && !silnikBezRoboty(mw, mech) && jedzie(mw), 'wózek: silnik jest przypięty do ramy, kręci kołami przez zębatki i wózek jedzie'); }
   ok(K.domyslne(kat.czesci.silnik).moc === 30 && !['silnik-pu', 'serwo', 'hub', 'skrzynka-baterii', 'akumulator', 'dyferencjal', 'przegub', 'amortyzator'].some(t => kat.czesci[t]), 'na półce nie ma części, które nic nie robią; silnik startuje na 30% mocy');
   // losowanie: każda maszyna przejeżdża próbę toru
   let stoi = 0; for (let z = 1; z <= 12; z++) { const ml = new Model(kat); ml.zPliku(losuj(kat, z)); if (!jedzie(ml)) stoi++; }

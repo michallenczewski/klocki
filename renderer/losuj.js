@@ -126,24 +126,40 @@ function sprawna(m) {
   return dobrze;
 }
 // napędy maszyny tak, jak dobiera je okno: silniki (z ich obrotami i mocą), bez nich korba albo najważniejsza oś,
-// do tego koła, gdy nic ich nie napędza
-function napedy(m, mech) {
+// do tego koła, gdy nic ich nie napędza. Maszyna z silnikiem rusza się tylko tym, co kręci silnik — bez „ręki”.
+const maSilnik = m => m.elementy.some(e => { const c = m.czesc(e); return !!(c && c.silnik); });
+export function napedy(m, mech) {
   const out = [], ws = [...mech.wirniki.values()];
   for (const e of m.elementy) {
-    const c = m.czesc(e); if (!c || !c.silnik) continue;
+    const c = m.czesc(e); if (!c || !c.silnik || !m.silnikTrzyma(e)) continue;
     const r = e.rodzic != null && m.el(e.rodzic), os = r && r.typ === 'os' ? r : m.dzieci(e.id).find(d => d.typ === 'os'), w = os && mech.wirniki.get(os.id); if (!w || out.some(x => x.w.grupa === w.grupa)) continue;
     const par = m.parametry(e); let obr = 300; try { obr = typeof c.silnik === 'object' ? K.wartosc(m.kat, c, par, c.silnik.obroty) : 300; } catch (err) {}
     out.push({ w, v: obr * 6 * (Number.isFinite(par.moc) ? par.moc / 100 : 1) * (par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1) });
   }
+  if (maSilnik(m)) return out;
   if (!out.length) { const w = ws.find(x => x.czlonkowie.some(id => m.el(id).typ === 'korba')) || ws.slice().sort((a, b) => mech.zespol(b).length - mech.zespol(a).length)[0]; if (w) out.push({ w, v: 300 }); }
   const kola = ws.find(x => x.rodzaj === 'obrot' && x.czlonkowie.some(id => m.parami(m.el(id).typ)));
   if (kola && !out.some(x => x.w.grupa === kola.grupa || x.w.zespol === kola.zespol)) out.push({ w: kola, v: 300 });
   return out;
 }
+// Silnik bez roboty: wisi na samej osi (kręciłby sobą), nie ma osi w wyjściu, kręci samą osią albo — w maszynie z kołami — żaden silnik nie kręci kołami.
+// Takich maszyn nie pokazujemy: silnik ma napędzać.
+export function silnikBezRoboty(m, mech) {
+  if (!maSilnik(m)) return false;
+  const ws = [...mech.wirniki.values()], kolo = x => x.czlonkowie.some(id => m.parami(m.el(id).typ)), saKola = ws.some(kolo); let kreciKolami = false;
+  for (const e of m.elementy) {
+    const c = m.czesc(e); if (!c || !c.silnik) continue; if (!m.silnikTrzyma(e)) return true;
+    const r = e.rodzic != null && m.el(e.rodzic), os = r && r.typ === 'os' ? r : m.dzieci(e.id).find(d => d.typ === 'os'), w = os && mech.wirniki.get(os.id); if (!w) return true;
+    const razem = ws.filter(x => x.grupa === w.grupa || x.zespol === w.zespol);
+    if (!razem.some(x => x.czlonkowie.some(id => { const el = m.el(id), cz = m.czesc(el); return el.typ !== 'os' && el.id !== e.id && !cz.lacznik && !cz.silnik; }))) return true;
+    if (razem.some(kolo)) kreciKolami = true;
+  }
+  return saKola && !kreciKolami;
+}
 // Próba jazdy: maszyna spada na płaski tor i ma w 4 sekundy ujechać kawałek, nie kładąc się na bok ani na dach.
 export function jedzie(m) {
   const mech = new Mechanika(m); mech.przelicz();
-  const n = napedy(m, mech); if (!n.length) return false;
+  const n = napedy(m, mech); if (!n.length || silnikBezRoboty(m, mech)) return false;
   const stan = m.elementy.map(e => [e, e.kat, e.suw]);
   const j = new Jazda(m, mech, 'plasko', n[0].w, n[0].v, n.slice(1));
   for (let i = 0; i < 18; i++) j.krok(1 / 30);
@@ -192,8 +208,7 @@ function pojazd(kat, ziarno) {
     const k = m.dodaj('kolo', mj, pk);
     if (czysto(m, k) && czysto(m, m.el(k.para))) par++; else m.usun(m.el(k.rodzic).id);
   }
-  // silnik na końcu jednej z osi kół (połowa pojazdów): koła kręci wtedy silnik, a nie „ręka”
-  if (r.szansa(0.5)) { const mj = m.miejsca('silnik'); if (mj.length) { const s = m.dodaj('silnik', r.z(mj), { rozmiar: 'sredni', moc: 30 }); if (!czysto(m, s) || m.uwagi().size) m.usun(s.id); } }
+  // pojazd z drukowanym kadłubem nie dostaje silnika: nie ma go do czego przypiąć tak, żeby kręcił kołami
   // nadbudowa i dodatki na wolnych otworach od góry; dziwność mile widziana, kolizje nie
   const proba = (typ, wybor, par2, lustro) => {
     const mj = m.miejsca(typ).filter(x => x.z.n && x.z.n[2] === 1 && !x.strona && (!wybor || wybor(x))); if (!mj.length) return null;

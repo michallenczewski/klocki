@@ -85,7 +85,7 @@ window.KLOCKI_EN = {
   'Ta część nie zmieści się na stole drukarki (256 × 256 mm).': 'This part will not fit on the printer bed (256 × 256 mm).',
   'Ta część wchodzi w inną.': 'This part runs into another one.', 'Ta zębatka blokuje się z inną albo w nią wchodzi.': 'This gear jams with another one or runs into it.',
   // losuj i gotowe modele
-  'Losuj': 'Random', 'Gotowe modele': 'Ready-made models', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
+  'Losuj': 'Random', 'Maszyny': 'Machines', 'Od zera': 'From scratch', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
   'Rakieta wyścigowa': 'Racing rocket', 'Łódź-pająk': 'Spider boat',
   // Claude
   "Zamów u Claude'a": 'Ask Claude', "Zamów u Claude'a…": 'Ask Claude…',
@@ -142,7 +142,7 @@ window.KLOCKI_EN = {
   'Półtulejka': 'Half bush', 'Łącznik potrójny': 'Triple connector', 'Kostka narożna': 'Corner block', 'Łącznik osi z kołkami': 'Axle and pin connector', 'Przegub': 'Universal joint',
   'Belka podwójnie zgięta': 'Double bent beam', 'Belka trójkątna': 'Triangle beam', '7 × 11': '7 × 11', 'Dyferencjał': 'Differential', 'Zębatka z garbami': 'Knob gear',
   'Siłownik': 'Linear actuator', 'Tłoczysko': 'Piston rod', 'Amortyzator': 'Shock absorber', 'Koło z oponą': 'Wheel with tyre',
-  'Najpierw wybierz maszynę.': 'Pick a machine first.', 'Maszyna wpadła w dziurę.': 'The machine fell into a gap.', 'Maszyna utknęła. Główny przycisk zaczyna od nowa.': 'The machine got stuck. The main button starts over.',
+  'Silnik niczego nie napędza. Przypnij go do ramy i połącz z kołami.': 'The motor drives nothing. Pin it to the frame and connect it to the wheels.', 'Silnik przypina się do belki albo ramy — potem włóż oś w jego wyjście': 'The motor pins to a beam or a frame — then put an axle into its output', 'Najpierw wybierz maszynę.': 'Pick a machine first.', 'Maszyna wpadła w dziurę.': 'The machine fell into a gap.', 'Maszyna utknęła. Główny przycisk zaczyna od nowa.': 'The machine got stuck. The main button starts over.',
   'Przez tę część przechodzi oś — tak nie da się tego złożyć.': 'An axle passes through this part — it cannot be built like this.', 'Ta oś przechodzi przez inną część.': 'This axle passes through another part.',
   'Pojazd na szprychach': 'Spoke-wheel rover', 'Sześcionóg': 'Six-legged walker', 'Noga Jansena': "Jansen's legs",
   'obr/min': 'rpm', 'Pokaz zwolniony': 'Slow motion', 'Kierunek': 'Direction', 'Naprzód': 'Forward', 'Stop': 'Stop', 'Wstecz': 'Reverse', 'Moc': 'Power',
@@ -153,7 +153,7 @@ window.KLOCKI_EN = {
   'Klocki LEGO': 'LEGO bricks', 'Mam': 'Have it',
   'Silnik Powered Up': 'Powered Up motor', 'Serwo': 'Servo', 'Skrzynka baterii': 'Battery box', 'Hub': 'Hub', 'Akumulator z pilotem': 'Rechargeable battery with remote', 'M': 'M', 'L': 'L', 'XL': 'XL',
   'Belki i ramy': 'Beams and frames', 'Nadwozie': 'Bodywork', 'do druku': 'to print', 'z pudła': 'from the box',
-  'Tak się nie da — coś by w coś weszło': 'That will not fit — something would run into something', 'Silnik zakłada się na wolny koniec osi — najpierw włóż oś albo zrób na niej miejsce': 'A motor goes on a free axle end — put in an axle or make room on it first',
+  'Tak się nie da — coś by w coś weszło': 'That will not fit — something would run into something', 
   'część na dźwigniach': 'part on levers', 'części na dźwigniach': 'parts on levers',
   'Wózek z silnikiem': 'Motor cart',
 };

@@ -8,7 +8,7 @@ import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
 import { Mechanika } from './mechanika.js';
-import { losuj } from './losuj.js';
+import { losuj, silnikBezRoboty } from './losuj.js';
 import { Jazda, TORY } from './jazda.js';
 import { DOPASOWANIE, PROBKA } from './bryly.js';
 import { doDruku, mf3 } from './druk.js';
@@ -116,7 +116,7 @@ addEventListener('pointerdown', e => { if (szuflada && !e.target.closest('#szufl
 const potrzebujeMiejsca = typ => { const c = model.czesc({ typ }); return !!c.lacznik || (c.naOsi !== undefined && !c.mozeSam); };
 function brakMiejsca(typ) {
   const c = model.czesc({ typ });
-  if (c.silnik) return 'Silnik zakłada się na wolny koniec osi — najpierw włóż oś albo zrób na niej miejsce';
+  if (c.silnik) return 'Silnik przypina się do belki albo ramy — potem włóż oś w jego wyjście';
   if (typ === 'os' || model.parami(typ)) return 'Nie ma wolnego otworu na oś';
   if (c.naOsi !== undefined && !c.mozeSam) return 'Ta część siedzi na osi — najpierw włóż oś w otwór';
   if (!c.lacznik && (c.zaczepy.find(z => z.grupa === (c.mocowanie[0] || [])[0]) || {}).typ === 'suwak') return 'Ta część jeździ w prowadnicy albo w cylindrze — najpierw przypnij jedno z nich';
@@ -141,7 +141,7 @@ function miejscaReki() {
   const e = rekaPrzenies != null && model.el(rekaPrzenies), c = model.czesc({ typ: reka });
   let lista = e ? model.miejscaDla(e) : model.miejsca(reka, null, rekaPar);
   // silnik zakłada się tylko na koniec osi — tam, gdzie będzie ją napędzał
-  if (c && c.silnik && !e) lista = lista.filter(x => x.el.typ === 'os' && mech.wirniki.has(x.el.id));   // tylko oś, która się kręci
+  if (c && c.silnik && !e) lista = lista.filter(x => x.strona);   // silnik przypina się do belki albo ramy
   // zostają tylko miejsca, w których część się zmieści bez wchodzenia w inne
   const typ = reka, par = rekaPar;
   lista = model.bezKolizji(lista, mj => (e ? (model.przenies(e, mj) ? e : null) : model.dodaj(typ, mj, par)));
@@ -250,8 +250,8 @@ function wyborNapedu() {
 function silniki() {
   const out = [], grupy = new Set();
   for (const e of model.elementy) {
-    const c = model.czesc(e); if (!c || !c.silnik) continue;
-    const r = e.rodzic != null && model.el(e.rodzic);   // silnik nasadzony na koniec osi napędza tę oś; albo oś włożona w jego wyjście
+    const c = model.czesc(e); if (!c || !c.silnik || !model.silnikTrzyma(e)) continue;   // silnik wiszący na samej osi niczego nie napędza
+    const r = e.rodzic != null && model.el(e.rodzic);   // oś włożona w wyjście silnika (albo stary model: silnik na osi, spięty z ramą)
     const os = r && r.typ === 'os' ? r : model.dzieci(e.id).find(d => { const z = d.typ === 'os' && model.zaczep(e, d.zaczepRodzica); return z && z.obrotowy; }), w = os && mech.wirniki.get(os.id);
     if (!w || grupy.has(w.grupa)) continue; grupy.add(w.grupa);
     const par = model.parametry(e); let obroty = 300; try { obroty = wartoscCzesci(kat, c, par, typeof c.silnik === 'object' ? c.silnik.obroty : 300); } catch (err) {}
@@ -273,11 +273,11 @@ let jazda = null, jRaf = 0, jT = 0, jTor = store.get('tor') || 'schody';
 function jazdaRysuj(bezKamery) { if (jazda) viewer.pokaz(model, null, [], { poza: jazda.poza(), bezKamery }); }
 function jazdaStart() {
   cancelAnimationFrame(jRaf); jRaf = 0; mech.przelicz();
-  const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w));
-  if (sl.length) {   // maszyna z silnikami jedzie z prawdziwymi obrotami wszystkich naraz
-    const kola = sl.some(x => x.w.czlonkowie.some(id => model.parami(model.el(id).typ))) ? null : napedKol(sl[0].w);
-    jazda = new Jazda(model, mech, jTor, sl[0].w, sl[0].v, [...sl.slice(1).map(x => ({ w: x.w, v: x.v })), ...(kola && !sl.some(x => x.w.grupa === kola.w.grupa) ? [kola] : [])]);
-  } else { const w = wyborNapedu(), kola = napedKol(w); jazda = new Jazda(model, mech, jTor, w, w ? predkoscNapedu(w) : 0, kola ? [kola] : []); }
+  const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w)), maSilnik = model.elementy.some(e => { const c = model.czesc(e); return !!(c && c.silnik); });
+  // maszyna z silnikiem rusza się tylko tym, co kręci silnik (z prawdziwymi obrotami); bez silnika koła kręcą się same
+  if (maSilnik) jazda = new Jazda(model, mech, jTor, sl[0] ? sl[0].w : null, sl[0] ? sl[0].v : 0, sl.slice(1).map(x => ({ w: x.w, v: x.v })));
+  else { const w = wyborNapedu(), kola = napedKol(w); jazda = new Jazda(model, mech, jTor, w, w ? predkoscNapedu(w) : 0, kola ? [kola] : []); }
+  if (maSilnik && silnikBezRoboty(model, mech)) toast(_t('Silnik niczego nie napędza. Przypnij go do ramy i połącz z kołami.'));
   viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true); viewer.oddal(1.6);   // szerszy kadr: widać tor przed maszyną
   jazdaRuch(true);
 }
@@ -295,7 +295,8 @@ function jazdaRuch(v) {
 function trybJedz(v) {
   $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v;
   $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Ruch');
-  if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); $('#mOpis').hidden = false; $('#mechPanel').classList.remove('jedz'); return; }
+  if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); viewer.moved = false;   // po jeździe widok wraca na maszynę (kamera odjechała za nią)
+    $('#mOpis').hidden = false; $('#mechPanel').classList.remove('jedz'); return; }
   const seg = $('#jTor'); seg.textContent = ''; seg.setAttribute('aria-label', _t('Tor'));
   for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.append(ikona(t.ikona)); b.dataset.tip = t.nazwa; b.setAttribute('aria-label', _t(t.nazwa)); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
   segInit(seg);
@@ -375,7 +376,9 @@ $('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($
 // kolizji i próbę jazdy; buduje ją scripts/przeglad-kolizji.mjs --biblioteka). Bez biblioteki losuje generator.
 let losowe = null, ostatniLos = -1;
 async function losowaMaszyna(ziarno) {
-  if (!losowe) { try { const r = await fetch('katalog/losowe.json'); losowe = r.ok ? await r.json() : []; } catch (e) { losowe = []; } if (!Array.isArray(losowe)) losowe = []; }
+  if (!losowe) { try { const r = await fetch('katalog/losowe.json'); losowe = r.ok ? await r.json() : []; } catch (e) { losowe = []; } if (!Array.isArray(losowe)) losowe = [];
+    // bezpiecznik: maszyna z silnikiem, który niczego nie napędza, nie trafia do losowania, nawet gdy jest w bibliotece
+    losowe = losowe.filter(d => { try { const m2 = new Model(kat); m2.zPliku(d); const me = new Mechanika(m2); me.przelicz(); return !silnikBezRoboty(m2, me); } catch (e) { return false; } }); }
   if (!losowe.length) return losuj(kat, ziarno);
   // bez powtórki pod rząd; numer (w sprawdzianach) wybiera zawsze tę samą
   ostatniLos = ziarno != null ? Math.abs(Math.round(ziarno)) % losowe.length : (ostatniLos + 1 + Math.floor(Math.random() * Math.max(1, losowe.length - 1))) % losowe.length;
@@ -397,7 +400,7 @@ function ustawTryb(m) {
   if (m === 'krec') { if (tryb !== 'buduj') ustawTryb('buduj'); if (mech.wirniki.size) krecSam(true); return; }   // dawny tryb „Pokręć”: ruch jest teraz w „Buduj”
   if (m === tryb || !viewer) return;
   if (m === 'jedz' && !model.elementy.length) { toast(_t('Najpierw wybierz maszynę.')); return; }   // nie ma czym jechać
-  tryb = m; closeMenu();
+  tryb = m; closeMenu(); if (m !== 'buduj') galeriaOtwarta = false;
   for (const b of $('#tryby').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', String(b.dataset.m === m)); }
   const byl = tryb0; tryb0 = m;
   if (byl === 'druk') druk.wyjdz();
@@ -427,7 +430,8 @@ function odswiezReszte() {
   panel();
   // nic nie zaznaczone, a maszyna się rusza albo ktoś nią kręci: panel ruchu (co z czym i jak szybko)
   const ruch = zaz == null && (!!sam || !!chwycony); $('#mechPanel').hidden = !ruch; if (ruch) { $('#mNazwa').textContent = _t('Ruch'); $('#jTor').hidden = $('#jOdNowa').hidden = true; $('#mLista').hidden = false; mechPanel(); }
-  const pusto = model.elementy.length === 0 && !reka; if (pusto) galeria(); $('#pusto').hidden = !pusto;
+  const pusto = (model.elementy.length === 0 && !reka) || galeriaOtwarta; if (pusto) galeria(); $('#pusto').hidden = !pusto;
+  $('#pusto').classList.toggle('nad', pusto && model.elementy.length > 0); $('#polka').hidden = galeriaOtwarta; if (galeriaOtwarta) $('#panel').hidden = $('#mechPanel').hidden = true; $('#nowyBtn').classList.toggle('on', galeriaOtwarta && model.elementy.length > 0);
 }
 function licznik() {
   const n = czesciowe().length, l = model.elementy.length - n, d = druk.stan();
@@ -658,7 +662,7 @@ function wczytaj(text, p) {
   const m2 = new Model(kat); let w;
   try { w = m2.zPliku(d); m2.uklad(); m2.uwagi(); new Mechanika(m2).przelicz(); }   // próba na kopii: uszkodzony plik nie rusza otwartego modelu
   catch (e) { toast(_t(/nowszej/.test(e.message) ? 'Ten model jest z nowszej wersji programu' : 'To nie jest model Klocków')); return false; }
-  model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = [];
+  model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = []; galeriaOtwarta = false;
   plik = p; zapisany = true; nazwaWlasna = null;
   if (viewer) viewer.moved = false;
   // model wczytany bez części, których ten komputer nie zna, nie zostaje podpięty do pliku — zapis nie zgubi ich po cichu
@@ -689,6 +693,14 @@ async function zapisz(jako) {
 // gotowy model z katalogu: otwiera się jako nowy, niezapisany model pod swoją nazwą
 // Galeria na pustym ekranie: gotowe maszyny w trzech grupach i losowanie. Stąd się zaczyna — bierze się maszynę
 // i ją przerabia; budowanie od zera to wzięcie części z półki.
+// Wybór maszyny można też otworzyć nad bieżącym modelem (guzik z kafelkami); drugie kliknięcie albo Esc go zamyka,
+// a model zostaje. Dopiero wybranie maszyny pyta o zapis i podmienia model.
+let galeriaOtwarta = false;
+function galeriaPokaz(v) {
+  if (v && tryb !== 'buduj') ustawTryb('buduj');
+  galeriaOtwarta = !!v && model.elementy.length > 0; if (galeriaOtwarta) { otworzSzuflade(null); reka = null; ustawReke(null); zaz = null; if (sam) krecSam(false); }
+  odswiez();
+}
 const GRUPY = [['jezdzi', 'Jeżdżą'], ['chodzi', 'Chodzą'], ['pracuje', 'Pracują w miejscu']];
 let galeriaNr = 0;
 function galeria() {
@@ -698,7 +710,7 @@ function galeria() {
   const h = document.createElement('h2'); h.textContent = _t('Wybierz maszynę i ją przerób'); g.append(h);
   const przycisk = (napis, f, klasa, id) => {
     const b = document.createElement('button'), s = document.createElement('span'); b.className = 'gm' + (klasa ? ' ' + klasa : ''); s.textContent = napis; b.onclick = f;
-    if (id) { const m = kat.modele.find(x => x.id === id), ik = ikona(m && Array.isArray(m.ikona) && m.ikona.length ? m.ikona : [['rect', { x: 6, y: 9, width: 16, height: 10, rx: 2 }]]); ik.classList.add('gik'); b.append(ik); } else if (klasa === 'los') { const k = ikona([['path', { d: 'M7 4h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM9.5 9.5h.01M18.5 18.5h.01M14 14h.01M18.5 9.5h.01M9.5 18.5h.01' }]]); k.classList.add('gkostka'); b.append(k); }
+    if (id) { const m = kat.modele.find(x => x.id === id), ik = ikona(m && Array.isArray(m.ikona) && m.ikona.length ? m.ikona : [['rect', { x: 6, y: 9, width: 16, height: 10, rx: 2 }]]); ik.classList.add('gik'); b.append(ik); } else if (klasa === 'zero') { const k = ikona([['path', { d: 'M14 7v14M7 14h14' }]]); k.classList.add('gik'); b.append(k); } else if (klasa === 'los') { const k = ikona([['rect', { x: 4, y: 4, width: 20, height: 20, rx: 4.5 }], ...[[9.5, 9.5], [18.5, 9.5], [14, 14], [9.5, 18.5], [18.5, 18.5]].map(([cx, cy]) => ['circle', { cx, cy, r: 1.2 }])]); k.classList.add('gkostka'); b.append(k); }
     b.append(s); return b;
   };
   for (const [id, nazwa] of GRUPY) {
@@ -706,6 +718,7 @@ function galeria() {
     const gr = document.createElement('div'), n = document.createElement('div'), k = document.createElement('div'); gr.className = 'ggr'; n.className = 'gnag'; n.textContent = _t(nazwa); k.className = 'gk';
     for (const m of lista) k.append(przycisk(_t(m.nazwa), () => otworzGotowy(m.id), '', m.id));
     if (id === 'jezdzi') k.append(przycisk(_t('Losuj'), () => losujModel(), 'los'));
+    if (id === 'pracuje') k.append(przycisk(_t('Od zera'), () => nowy(), 'zero'));
     gr.append(n, k); g.append(gr);
   }
 }
@@ -718,21 +731,22 @@ const otworzGotowy = id => kolej(async () => {
 const zapiszPlik = jako => kolej(() => zapisz(jako));
 const nowy = () => kolej(async () => {
   if (!(await pytaj())) return;
-  model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; nazwaWlasna = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
+  galeriaOtwarta = false; model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; nazwaWlasna = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
   if (viewer) { viewer.moved = false; viewer.fitted = false; }
   odswiez(); sesja();
 });
+// Górny pasek: trzy guziki z ikonami (nowy model, otwórz, zapisz) i ustawienia. Gotowe maszyny są tylko w galerii,
+// do której wraca „Nowy model”. „Otwórz” pokazuje ostatnie pliki, gdy jakieś są.
 async function plikMenu(e) {
-  const ost = await api.recents(), rows = [
-    { t: _t('Nowy model'), k: 'mod+N', f: nowy }, { t: _t('Otwórz…'), k: 'mod+O', f: otworz }, '-',
-    { t: _t('Zapisz'), k: 'mod+S', f: () => zapiszPlik(false) }, { t: _t('Zapisz jako…'), k: 'mod+shift+S', f: () => zapiszPlik(true) },
-  ];
-  if (kat.modele.length) { rows.push('-', { info: _t('Gotowe modele') }); for (const g of kat.modele) rows.push({ t: _t(g.nazwa), f: () => otworzGotowy(g.id) }); }
-  const inne = ost.filter(x => !plik || x.path !== plik.path).slice(0, 6);
-  if (inne.length) { rows.push('-', { info: _t('Ostatnie') }); for (const x of inne) rows.push({ t: x.name.replace(/\.klocki$/i, ''), f: () => otworzSciezke(x.path) }); }
-  toggleMenu($('#nazwaBtn'), rows, e.detail === 0);
+  const ost = await api.recents(), inne = ost.filter(x => !plik || x.path !== plik.path).slice(0, 6);
+  if (!inne.length) return otworz();
+  const rows = [{ t: _t('Otwórz…'), k: 'mod+O', f: otworz }, '-', { info: _t('Ostatnie') }];
+  for (const x of inne) rows.push({ t: x.name.replace(/\.klocki$/i, ''), f: () => otworzSciezke(x.path) });
+  toggleMenu($('#otworzBtn'), rows, e.detail === 0);
 }
-$('#nazwaBtn').onclick = plikMenu;
+$('#otworzBtn').onclick = plikMenu;
+$('#nowyBtn').onclick = () => galeriaPokaz(!galeriaOtwarta);
+$('#zapiszBtn').onclick = () => { zagraj($('#zapiszBtn'), 'tak'); zapiszPlik(false); };
 // plik upuszczony na okno
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => {
@@ -938,7 +952,7 @@ $('#keysClose').onclick = () => toggleKeys(false);
 $('#keysModal .scrim').onclick = () => toggleKeys(false);
 addEventListener('keydown', e => {
   const keys = !$('#keysModal').hidden, t = e.target instanceof Element ? e.target : document.body;
-  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (!$('#claudeModal').hidden) toggleClaude(false); else if (szuflada) otworzSzuflade(null); else if (spinam) { spinam = null; pokaz(); } else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
+  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (galeriaOtwarta) galeriaPokaz(false); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (!$('#claudeModal').hidden) toggleClaude(false); else if (szuflada) otworzSzuflade(null); else if (spinam) { spinam = null; pokaz(); } else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
   if (keys && e.key === 'Tab') { e.preventDefault(); $('#keysClose').focus(); return; }
   if (!$('#claudeModal').hidden) {   // w okienku Claude'a działa zwykłe pisanie; Tab krąży po jego polach
     if (e.key === 'Tab') { const l = [...$('#claudeModal').querySelectorAll('button, input, textarea')].filter(x => x.offsetParent !== null && !x.disabled), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }

@@ -197,6 +197,10 @@ export class Viewer {
     if (!box.isEmpty()) this.content.position.z = -box.min.z;
     this.ustawMiejsca(model, miejsca);
     this._box = null;
+    // maszyna zostaje w środku widoku: gdy urosła albo się przesunęła, kamera idzie za jej środkiem (kąt i odległość zostają)
+    const sr = model.elementy.length ? this.bounds().getCenter(new THREE.Vector3()) : null;
+    if (this.moved && sr && this._srodek) { this.cam.position.add(sr.clone().sub(this._srodek)); this.cam.updateMatrixWorld(); }
+    this._srodek = sr;
     if (!this.moved) this.fit(!this.fitted && model.elementy.length > 0);
     if (model.elementy.length) this.fitted = true;
     this.redraw();

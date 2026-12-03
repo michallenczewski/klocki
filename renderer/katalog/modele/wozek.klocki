@@ -87,7 +87,7 @@
    "id": 7,
    "typ": "kolo-lego",
    "parametry": {
-    "srednica": 56
+    "srednica": 49
    },
    "rodzic": 2,
    "zaczep": "piasta",
@@ -100,7 +100,7 @@
    "id": 8,
    "typ": "kolo-lego",
    "parametry": {
-    "srednica": 56
+    "srednica": 49
    },
    "rodzic": 2,
    "zaczep": "piasta",
@@ -126,7 +126,7 @@
    "id": 10,
    "typ": "kolo-lego",
    "parametry": {
-    "srednica": 56
+    "srednica": 49
    },
    "rodzic": 3,
    "zaczep": "piasta",
@@ -139,7 +139,7 @@
    "id": 11,
    "typ": "kolo-lego",
    "parametry": {
-    "srednica": 56
+    "srednica": 49
    },
    "rodzic": 3,
    "zaczep": "piasta",
@@ -156,11 +156,65 @@
     "bieg": "przod",
     "moc": 30
    },
-   "rodzic": 2,
-   "zaczep": "wyjscie",
-   "zaczepRodzica": "poz:-8",
+   "rodzic": 1,
+   "zaczep": "czolo:0",
+   "zaczepRodzica": "bok:4:1",
+   "obrot": 2,
+   "lustro": false,
+   "kat": 0,
+   "strona": -1
+  },
+  {
+   "id": 20,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "bok:4:1",
    "obrot": 0,
    "lustro": false,
+   "kat": 0,
+   "nalezy": 12,
+   "strona": -1
+  },
+  {
+   "id": 21,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "bok:6:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 12,
+   "strona": -1
+  },
+  {
+   "id": 22,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 6,
+    "wysun": -5
+   },
+   "rodzic": 12,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "wyjscie",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 23,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 40
+   },
+   "rodzic": 22,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-1",
+   "obrot": 0,
+   "lustro": true,
    "kat": 0
   }
  ],

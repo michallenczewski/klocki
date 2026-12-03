@@ -313,8 +313,9 @@ export class Model {
     const naKolki = !tylkoOsie && mz && mz.typ === 'okragly' && !!K.para(this.kat, 'okragly', 'okragly');
     for (const e of this.elementy) {
       if (bez && bez.has(e.id)) continue;
+      if (e.typ === 'os' && c.silnik && !tylkoOsie) continue;   // silnik wiszący na samej osi kręciłby sobą, nie osią: przypina się go do ramy
       if (e.typ === 'os' && c.silnik) {
-        // silnik siada na końcu osi, za wszystkim, co już na niej jest (oś w razie potrzeby się wydłuży); jeden na oś
+        // (stare modele i sprawdziany) silnik na końcu osi, za wszystkim, co już na niej jest; jeden na oś
         if (this.dzieci(e.id).some(d => this.czesc(d).silnik)) continue;
         const h = this.polOtworu(e), k0 = this.wysun(e);
         for (const znak of [1, -1]) {
@@ -394,7 +395,23 @@ export class Model {
     const e = this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczepRodzica: miejsce.z.id, ...(miejsce.strona ? { strona: miejsce.strona } : {}) });
     e.zaczep = this.mocowanie(e)[0]; this.zmiana();
     this.kolki(e); this.samLuz(e);
+    if (c.silnik) this.silnikCzolem(e);
     return e;
+  }
+  // Korpus silnika jest trzymany, gdy silnik jest przypięty do części (kołkami), a nie wisi na samej osi; silnik na osi
+  // trzyma dopiero spięcie z czymś jeszcze. Tylko trzymany silnik napędza — inaczej kręciłby sam sobą.
+  silnikTrzyma(e) { const r = e.rodzic != null && this.el(e.rodzic); return !r || r.typ !== 'os' || this.spiecia.some(s => s.a === e.id || s.b === e.id); }
+  // Silnik przypięty do belki albo ramy staje do niej czołem: wyjście trafia w sąsiedni otwór (oś przejdzie przez belkę),
+  // a dwa otwory czoła biorą kołki. Gdy tak się nie da (za mało otworów), zostaje przypięty bokiem.
+  silnikCzolem(e) {
+    const r = e.rodzic != null && this.el(e.rodzic); if (!r || r.typ === 'os' || !e.strona) return false;
+    const z0 = e.zaczep, o0 = e.obrot || 0, otw = this.zaczepy(r).filter(z => z.typ === 'okragly' && z.przelotowy && z.rola === 'gniazdo').map(z => this.wSwiecie(r, z));
+    for (const zid of this.zaczepy(e).filter(z => z.grupa === 'czolo').map(z => z.id)) for (let o = 0; o < 4; o++) {
+      e.zaczep = zid; e.obrot = o; this.zmiana(); this.kolki(e);
+      const w = this.wSwiecie(e, this.zaczep(e, 'wyjscie')).p;
+      if (this.elementy.filter(x => x.nalezy === e.id).length === 2 && otw.some(({ p, n }) => { const d = [w[0] - p[0], w[1] - p[1], w[2] - p[2]], t = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; return Math.hypot(d[0] - t * n[0], d[1] - t * n[1], d[2] - t * n[2]) < 1; })) return true;
+    }
+    e.zaczep = z0; e.obrot = o0; this.zmiana(); this.kolki(e); return false;
   }
   poprawione(c, par) { const o = {}; for (const p of c.parametry) o[p.id] = K.popraw(p, par && Object.hasOwn(par, p.id) ? par[p.id] : p.domyslnie); return o; }
   // Kołki elementu od nowa: w otwory rodzica, w które trafiają otwory elementu — pierwszy (mocowanie) i najdalszy od niego.

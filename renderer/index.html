@@ -13,10 +13,15 @@
   <div id="pusto" hidden><div id="galeria"></div></div>
 </main>
 <header>
-  <button id="nazwaBtn" class="tb" aria-haspopup="menu"><span id="nazwa"></span><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+  <div id="plik" class="karta" role="group">
+    <button id="nowyBtn" class="pk" data-tip="Maszyny"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="5" width="7.5" height="7.5" rx="2"/><rect x="5" y="15.5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="15.5" width="7.5" height="7.5" rx="2"/></svg></button>
+    <button id="otworzBtn" class="pk" data-tip="Otwórz…" aria-haspopup="menu"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a2 2 0 0 1 2-2h5l2.5 3H22a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg></button>
+    <button id="zapiszBtn" class="pk" data-tip="Zapisz"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v13M8.5 12l5.5 5.5 5.5-5.5M5 20v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/></svg></button>
+    <span class="psep"></span>
+    <button id="setBtn" class="pk" data-tip="Ustawienia" aria-haspopup="menu"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9.5h18M5 18.5h18"/><circle cx="10.5" cy="9.5" r="3" fill="var(--panel)"/><circle cx="18" cy="18.5" r="3" fill="var(--panel)"/></svg></button>
+  </div>
+  <span id="nazwa"></span>
   <span id="stan" class="mono"></span>
-  <div class="gap"></div>
-  <button id="setBtn" class="ib" data-tip="Ustawienia" aria-haspopup="menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M2.5 5.5h11M2.5 10.5h11"/><circle cx="6" cy="5.5" r="1.8" fill="var(--bg)"/><circle cx="10.5" cy="10.5" r="1.8" fill="var(--bg)"/></svg></button>
 </header>
 <nav id="polka" class="karta" aria-label="Półka" data-tip="Półka"></nav>
 <div id="szuflada" class="karta" role="group" aria-hidden="true"></div>
@@ -50,7 +55,7 @@
   <div class="seg" id="tryby" role="group"><button data-m="buduj" data-t="Buduj"></button><button data-m="jedz" data-t="Jedź"></button><button data-m="druk" data-t="Do druku"></button></div>
   <span class="psep" id="psep" hidden></span>
   <button id="glowny" class="glowny" hidden><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span></span></button>
-  <button id="losBtn" class="pk" data-tip="Losuj" hidden><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.6 5.6h.01M10.4 10.4h.01M8 8h.01"/></svg></button>
+  <button id="losBtn" class="pk" data-tip="Losuj" hidden><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="20" height="20" rx="4.5"/><g fill="currentColor" stroke="none"><circle cx="9.5" cy="9.5" r="1.9"/><circle cx="18.5" cy="9.5" r="1.9"/><circle cx="14" cy="14" r="1.9"/><circle cx="9.5" cy="18.5" r="1.9"/><circle cx="18.5" cy="18.5" r="1.9"/></g></svg></button>
 </div>
 <div id="licznik" class="mono"></div>
 <div id="keysModal" hidden>

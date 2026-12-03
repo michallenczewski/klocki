@@ -224,11 +224,11 @@ export const MODELE = {
     ustaw(ly, [0, 90, 180, 270], () => -(m.pudlo(ly).min[2] + m.pudlo(ly).max[2]));
   }],
   // --- maszyny z samych klocków Technic ---
-  wozek: ['Wózek z silnikiem', ({ m, na, naOsi, wybor }) => {
-    // rama jako bok wózka, dwie osie z kołami po obu stronach spięte zębatkami (40 – 24 – 40), silnik na końcu przedniej osi
-    const r = na('rama', null, null, { rozmiar: wybor(['r5x11', 'r5x11', 'r7x11'], 'r5x11') });
+  wozek: ['Wózek z silnikiem', ({ m, na, naOsi, wybor, silnikNa, kNaOsi }) => {
+    // rama jako bok wózka, dwie osie z kołami po obu stronach spięte zębatkami (40 – 24 – 40), silnik na górnej belce ramy
+    const r = na('rama', null, null, { rozmiar: 'r5x11' });
     const typ = wybor(['kolo-lego', 'kolo-lego', 'kolo', 'walec-drogowy'], 'kolo-lego');
-    const par = typ === 'kolo-lego' ? { srednica: wybor([43, 49, 56, 62], 56) } : typ === 'kolo' ? { srednica: wybor([40, 48, 56, 64], 56), szer: 2, opona: wybor(['terenowa', 'szosowa', 'balonowa', 'traktorowa'], 'terenowa'), felga: wybor(['dziurki', 'szprychy', 'gwiazda'], 'szprychy') } : { srednica: wybor([40, 48, 56], 48), szer: 2 };
+    const par = typ === 'kolo-lego' ? { srednica: wybor([43, 49, 49], 49) }   /* większe koła wchodziłyby w silnik nad nimi */ : typ === 'kolo' ? { srednica: wybor([40, 48, 56, 64], 56), szer: 2, opona: wybor(['terenowa', 'szosowa', 'balonowa', 'traktorowa'], 'terenowa'), felga: wybor(['dziurki', 'szprychy', 'gwiazda'], 'szprychy') } : { srednica: wybor([40, 48, 56], 48), szer: 2 };
     const osie = [1, 9].map(i => na('os', r, 'bok:' + i + ':0', { dlugosc: 10 }));
     const sro = na('os', r, 'bok:5:0', { dlugosc: 2, wysun: -1 }); naOsi('zebatka', sro, 1, { zeby: 24 });
     for (const o of osie) {
@@ -238,8 +238,11 @@ export const MODELE = {
       if (!Number.isFinite(kp) || !Number.isFinite(kn)) throw new Error('koło nie mieści się na osi');
       naOsi(typ, o, kp, par); naOsi(typ, o, kn, par);
     }
-    const mj = m.miejsca('silnik').find(x => x.el === osie[0] && x.z.k < 0); if (!mj) throw new Error('brak miejsca na silnik');
-    m.dodaj('silnik', mj, { rozmiar: wybor(['sredni', 'l'], 'sredni'), moc: 30 });
+    // Napęd: silnik przypięty czołem do górnej belki ramy (dwa kołki), po stronie przeciwnej niż zębatki. Oś z jego wyjścia
+    // przechodzi przez ramę i niesie zębatkę 40, która kręci środkową 24 — a ta obie osie kół. Korpus trzyma rama.
+    const zs = m.elementy.find(e => e.typ === 'zebatka' && e.rodzic === sro.id), yZ = m.uklad().get(zs.id).m[13], yR = m.uklad().get(r.id).m[13];
+    const sil = silnikNa(r, 'bok:5:1', 'bok:4:1', yZ > yR ? -1 : 1, { rozmiar: 'sredni', moc: 30 });
+    const on = na('os', sil, 'wyjscie', { dlugosc: 6 }); naOsi('zebatka', on, kNaOsi(on, yZ), { zeby: 40 });
   }],
   wieza: ['Wieża przełożeń 1:625', ({ m, na, naOsi, sciana, wybor }) => {
     const stopnie = wybor([2, 3, 3, 4, 4], 4), dlB = { 2: 9, 3: 11, 4: 15 }[stopnie];   // losowana wieża ma 2–4 stopnie (1:25, 1:125, 1:625)
