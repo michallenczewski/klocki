@@ -290,9 +290,10 @@ function wyborNapedu() {
 // Silniki w modelu: [{ el, w, v, obroty }] — w: wirnik osi w wyjściu silnika, v: prędkość w stopniach na sekundę
 // (ze znakiem; 0 — wyłączony), obroty: obroty na minutę. Prędkość wynika z przepisu silnika i jego ustawień
 // („Kierunek”, „Moc”). Dwa silniki na jednym układzie zębatek liczą się jak jeden (pierwszy).
-// Gaz: ile mocy dają silniki (procent). Program zaczyna zawsze od najmniejszych obrotów (zgłoszenie 3.12.2026).
-const GAZ = [10, 25, 50, 100];
-let gaz = GAZ[0];
+// Gaz: ile mocy dają silniki (procent). Jedna stała, raczej wolna prędkość, bez wyboru (Michał, 3.12.2026);
+// zmienia ją tylko polecenie sprawdzianów.
+const GAZ_STALY = 25;
+let gaz = GAZ_STALY;
 function silniki() {
   const out = [], grupy = new Set();
   for (const e of model.elementy) {
@@ -346,18 +347,13 @@ function jazdaRuch(v) {
   glowny();
 }
 function trybJedz(v) {
-  $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v; $('#jGaz').hidden = !v || !silniki().length;
+  $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v;
   $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Ruch');
   if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); viewer.moved = false;   // po jeździe widok wraca na maszynę (kamera odjechała za nią)
     $('#mOpis').hidden = false; $('#mechPanel').classList.remove('jedz'); return; }
   const seg = $('#jTor'); seg.textContent = ''; seg.setAttribute('aria-label', _t('Tor'));
   for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.append(ikona(t.ikona)); b.dataset.tip = t.nazwa; b.setAttribute('aria-label', _t(t.nazwa)); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
   segInit(seg);
-  // gaz: cztery prędkości (więcej kresek — szybciej); zmiana działa od razu, w trakcie jazdy
-  const sg = $('#jGaz'); sg.textContent = ''; sg.setAttribute('aria-label', _t('Prędkość'));
-  GAZ.forEach((g, i) => { const b = document.createElement('button'); b.append(ikona(Array.from({ length: i + 1 }, (_, k) => ['path', { d: 'M' + (5 + k * 5) + ' 9l4 5-4 5' }]))); b.dataset.tip = _t('Prędkość') + ' ' + (i + 1); b.setAttribute('aria-label', _t('Prędkość') + ' ' + (i + 1));
-    b.classList.toggle('on', g === gaz); b.setAttribute('aria-pressed', String(g === gaz)); b.onclick = () => { gaz = g; for (const x of sg.children) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); } ustawGaz(); }; sg.append(b); });
-  segInit(sg);
   $('#mOstrz').textContent = ''; $('#mIle').textContent = '';
   $('#mOpis').textContent = ''; $('#mOpis').hidden = true; $('#mechPanel').classList.add('jedz');
   jazdaStart();
@@ -526,7 +522,7 @@ function odswiezReszte() {
   if (tryb === 'jedz') return;
   panel();
   // nic nie zaznaczone, a maszyna się rusza albo ktoś nią kręci: panel ruchu (co z czym i jak szybko)
-  const ruch = zaz == null && (!!sam || !!chwycony); $('#mechPanel').hidden = !ruch; if (ruch) { $('#mNazwa').textContent = _t('Ruch'); $('#jTor').hidden = $('#jOdNowa').hidden = $('#jGaz').hidden = true; $('#mLista').hidden = false; mechPanel(); }
+  const ruch = zaz == null && (!!sam || !!chwycony); $('#mechPanel').hidden = !ruch; if (ruch) { $('#mNazwa').textContent = _t('Ruch'); $('#jTor').hidden = $('#jOdNowa').hidden = true; $('#mLista').hidden = false; mechPanel(); }
   const pusto = (model.elementy.length === 0 && !reka) || galeriaOtwarta; if (pusto) galeria(); $('#pusto').hidden = !pusto; if (pusto) dopasujGalerie();
   document.body.classList.toggle('galeria', pusto && tryb === 'buduj');   // ekran startowy: tylko galeria, bez półki i paska
   $('#pusto').classList.toggle('nad', pusto && model.elementy.length > 0); $('#polka').hidden = galeriaOtwarta; if (galeriaOtwarta) $('#panel').hidden = $('#mechPanel').hidden = true; $('#nowyBtn').classList.toggle('on', galeriaOtwarta && model.elementy.length > 0);
@@ -557,7 +553,7 @@ function panel() {
   const pp = $('#pParam'); pp.textContent = '';
   const par = model.parametry(el);
   for (const p of c.parametry) {
-    if (c.silnik && p.id === 'moc') continue;   // prędkością silników rządzi gaz w Jedź
+    if (c.silnik && p.id === 'moc') continue;   // prędkość silników jest stała (GAZ_STALY)
     const w = document.createElement('div'); w.className = 'prm';
     if (p.typ === 'lista') {
       const r1 = document.createElement('div'), lab = document.createElement('span'); r1.className = 'r1'; lab.className = 'lab'; lab.textContent = _t(p.nazwa); r1.append(lab);

@@ -218,8 +218,6 @@ header button{-webkit-app-region:no-drag}
 #mechPanel.jedz .phead,#mechPanel.jedz #mOstrz{display:none}
 #mechPanel.jedz #jTor button{width:52px;height:44px;flex:none;display:grid;place-items:center}
 #mechPanel.jedz #jTor svg{width:28px;height:28px}
-#mechPanel.jedz #jGaz button{width:48px;height:44px;flex:none;display:grid;place-items:center}
-#mechPanel.jedz #jGaz svg{width:28px;height:28px;stroke-width:2.2}
 #mechPanel.jedz #jOdNowa{width:48px;height:48px;border-radius:13px}
 #mechPanel.jedz{top:11px}
 #mechPanel{position:fixed;right:20px;top:76px;width:268px;max-height:calc(100vh - 150px);overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px;z-index:4;scrollbar-width:thin}

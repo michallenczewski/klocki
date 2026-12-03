@@ -199,8 +199,9 @@ Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (k
 
 - **Buduj**: półka po lewej to kategorie (drukowane, za kreską LEGO z pudła, „Moje części” tylko gdy jakieś są), a na
   końcu, za kreską, „Zamów część” (gwiazdka w kolorze akcentu). „Skonstruuj pojazd” jest w galerii maszyn obok „Losuj
-  maszynę”; kostka w pasku na dole losuje nową maszynę w Buduj i w Jedź. Jazda staje jako „utknęła” dopiero po 12 s
-  bez postępu (`UTKNIECIE` w `jazda.js`) — mocowanie się z przeszkodą jest ciekawe; kategoria
+  maszynę”; kostka w pasku na dole losuje nową maszynę w Buduj i w Jedź. W Jedź maszyna się nie zatrzymuje (mocowanie
+  się z przeszkodą jest ciekawe, może się przewrócić); od nowa jedzie tylko po wypadnięciu z toru. Silniki kręcą się
+  jedną stałą, wolną prędkością (`GAZ_STALY` w `app.js`, bez wyboru w oknie); kategoria
   wysuwa obok szufladę z częściami (`#szuflada`, wytyczne interakcji p. 7), kategoria z jedną częścią daje ją od razu.
   Panel zaznaczonej części po prawej: parametry jako pasek segmentów albo zakładki; czynności Obróć o 90° R, Lustro M,
   Powiel D, Przenieś G, Przesuń o otwór (strzałki w panelu i na klawiaturze: najbliższe wolne miejsce w stronę
