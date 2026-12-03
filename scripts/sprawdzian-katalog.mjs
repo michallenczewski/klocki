@@ -534,5 +534,13 @@ for (const g of kat.modele) {
   mm.ustawParametr(k2, 'srednica', 96); mech.przelicz(); const p0 = o2.kat; mech.krec(mech.wirnik(k1.id), 96);
   ok(Math.abs(o2.kat - p0 - 56) < 1e-6, 'większe koła kręcą się wolniej (ta sama droga): ' + (o2.kat - p0)); }
 
+/* --- zgłoszenie Michała 3.12.2026: przesuwanie o jeden otwór — sąsiedni otwór jest wolny dla przenoszonej części --- */
+{ const mm = new Model(kat), h = mm.dodaj('kadlub'), a = mm.dodaj('antena', mm.miejsca('antena').find(x => x.z.id === 'gora:4:2'));
+  const gdzie = mm.miejscaDla(a).map(x => x.z.id);
+  ok(gdzie.includes('gora:5:2') && gdzie.includes('gora:3:2') && gdzie.includes('gora:4:3') && gdzie.includes('gora:4:1'), 'część na dwóch kołkach może przejść o jeden otwór w każdą stronę');
+  ok(!mm.miejsca('antena').some(x => x.z.id === 'gora:5:2'), 'dla innej części te otwory są nadal zajęte');
+  mm.przenies(a, mm.miejscaDla(a).find(x => x.z.id === 'gora:5:2'));
+  ok(a.zaczepRodzica === 'gora:5:2' && mm.uklad().get(a.id).ostrzezenia.length === 0 && mm.elementy.filter(e => e.nalezy === a.id).length === 2, 'po przesunięciu o otwór część stoi na dwóch kołkach'); }
+
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

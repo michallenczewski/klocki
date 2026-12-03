@@ -197,10 +197,11 @@ export class Model {
   /* ---------- wolne miejsca ---------- */
   // Zajęte styki: „id|zaczep” (coś siedzi w całym otworze albo na zaczepie) i „id|zaczep|strona” (kołek w końcu otworu
   // przelotowego albo koniec zasłonięty inną częścią).
-  zajete() {
+  // bez: elementy, których nie liczymy (przenoszona część z tym, co na niej siedzi — nie zasłania sama sobie miejsc)
+  zajete(bez) {
     const s = new Set(), u = this.uklad(), pudla = [];
-    for (const e of this.elementy) if (e.rodzic != null) s.add(e.rodzic + '|' + e.zaczepRodzica + (e.strona ? '|' + e.strona : ''));
-    for (const e of this.elementy) if (!this.czesc(e).lacznik) for (const b of this.pudla(e)) pudla.push([e.id, b]);
+    for (const e of this.elementy) if (e.rodzic != null && !(bez && bez.has(e.id))) s.add(e.rodzic + '|' + e.zaczepRodzica + (e.strona ? '|' + e.strona : ''));
+    for (const e of this.elementy) if (!this.czesc(e).lacznik && !(bez && bez.has(e.id))) for (const b of this.pudla(e)) pudla.push([e.id, b]);
     for (const e of this.elementy) {
       if (this.czesc(e).lacznik) continue;
       for (const k of this.styki(e, u)) {
@@ -232,7 +233,7 @@ export class Model {
   // miejsca, w które pasuje część danego typu: [{ el, z, strona }]; bez — elementy, których nie bierzemy pod uwagę
   // (przenoszona część z tym, co na niej siedzi); par — parametry części (szerokość na osi)
   miejsca(typ, bez, par, tylkoOsie) {
-    const zaj = this.zajete(), out = [], c = this.czesc({ typ }); if (!c) return out;
+    const zaj = this.zajete(bez), out = [], c = this.czesc({ typ }); if (!c) return out;
     const wOtwor = typ === 'os' || (this.parami(typ) && !tylkoOsie);   // oś (albo para kół z osią) w otwór przelotowy
     const w = this.naOsi(typ, par), mz = c.lacznik ? null : K.zaczep(this.kat, c, K.domyslne(c), K.mocowanie(this.kat, c, K.domyslne(c))[0]);
     const naKolki = !tylkoOsie && mz && mz.typ === 'okragly' && !!K.para(this.kat, 'okragly', 'okragly');

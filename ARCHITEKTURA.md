@@ -163,7 +163,8 @@ Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele
 - **Buduj**: półka po lewej to kategorie (drukowane, za kreską LEGO z pudła, na końcu „Zamów u Claude'a”); kategoria
   wysuwa obok szufladę z częściami (`#szuflada`, wytyczne interakcji p. 7), kategoria z jedną częścią daje ją od razu.
   Panel zaznaczonej części po prawej: parametry jako pasek segmentów albo zakładki; czynności Obróć o 90° R, Lustro M,
-  Powiel D, Przenieś G, Niech się obraca / Zamocuj na sztywno O, Zepnij z inną częścią P (potem: kropka na własnym
+  Powiel D, Przenieś G, Przesuń o otwór (strzałki w panelu i na klawiaturze: najbliższe wolne miejsce w stronę
+  strzałki na ekranie), Niech się obraca / Zamocuj na sztywno O, Zepnij z inną częścią P (potem: kropka na własnym
   otworze, kropka na otworze drugiej części), Rozepnij, Usuń.
   Część „w ręce”: pomarańczowe kropki wolnych miejsc; klik przypina, klik obok albo Esc odkłada. Kropki zasłonięte bryłą
   nie reagują.

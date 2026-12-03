@@ -206,6 +206,8 @@ export class Viewer {
     });
     this.redraw();
   }
+  // punkt modelu (jednostki LDraw) na ekranie, w pikselach
+  naEkran(p) { const v = new THREE.Vector3(...p).applyMatrix4(this.content.matrixWorld).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
   podswietl(i) {
     if (i === this.najechane) return;
     this.najechane = i;

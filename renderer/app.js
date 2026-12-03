@@ -332,6 +332,14 @@ function panel() {
     w.append(r1, paski(el, p, par[p.id], val)); pp.append(w);
   }
   const pa = $('#pActs'); pa.textContent = '';
+  if (el.rodzic != null) {   // strzałki: przesuń o otwór
+    const w = document.createElement('div'), lab = document.createElement('span'), g = document.createElement('div');
+    w.className = 'przes'; lab.className = 'lab'; lab.textContent = _t('Przesuń o otwór'); g.className = 'strz'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', _t('Przesuń o otwór'));
+    for (const [zn, dx, dy, opis] of [['←', -1, 0, 'w lewo'], ['↑', 0, -1, 'w górę'], ['↓', 0, 1, 'w dół'], ['→', 1, 0, 'w prawo']]) {
+      const b = document.createElement('button'); b.className = 'act'; b.textContent = zn; b.setAttribute('aria-label', _t('Przesuń o otwór') + ' ' + _t(opis)); b.onclick = () => przesunO(dx, dy); g.append(b);
+    }
+    w.append(lab, g); pa.append(w);
+  }
   for (const [t, k, f] of czynnosci(el)) {
     const b = document.createElement('button'), s = document.createElement('span'), kb = document.createElement('kbd');
     b.className = 'act'; s.textContent = k === '' ? t : _t(t); kb.className = 'mono'; kb.textContent = k === '' ? '' : keyText(k); b.append(s, kb); b.onclick = f; pa.append(b);
@@ -445,6 +453,24 @@ function spnijKlik(i) {
   if (!udane) toast(_t('Te otwory się nie spotkają — części są za krótkie albo nic się tu nie obraca'));
 }
 function powiel() { const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return; if (!model.miejsca(el.typ, null, model.parametry(el)).length) { toast(_t(brakMiejsca(el.typ))); return; } ustawReke(el.typ, model.parametry(el)); }
+// Przesuń o otwór: zaznaczona część przeskakuje do najbliższego wolnego miejsca w stronę strzałki (tak, jak widać na
+// ekranie). Najpierw miejsca na tej samej części i po tej samej stronie, dopiero potem dalsze.
+function przesunO(dx, dy) {
+  const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null || !viewer || tryb !== 'buduj') return false;
+  const zestaw = model.zestawKol(el), baza = zestaw ? model.el(el.rodzic) : el, r = model.el(baza.rodzic), z0 = r && model.zaczep(r, baza.zaczepRodzica); if (!z0) return false;
+  const tu = model.wSwiecie(r, z0, baza.strona), a = viewer.naEkran(tu.p);
+  let naj = null;
+  for (const m of model.miejscaDla(el)) {
+    if (zestaw && m.el.typ === 'os') continue;
+    const w = model.wSwiecie(m.el, m.z, m.strona), b = viewer.naEkran(w.p), vx = b[0] - a[0], vy = b[1] - a[1], d = Math.hypot(vx, vy); if (d < 2) continue;
+    const cos = (vx * dx + vy * dy) / d; if (cos < 0.6) continue;
+    const obok = m.el === r && (m.strona || 0) === (baza.strona || 0) && w.n[0] * tu.n[0] + w.n[1] * tu.n[1] + w.n[2] * tu.n[2] > 0.99;
+    const ocena = d / cos * (obok ? 1 : 4);
+    if (!naj || ocena < naj.ocena) naj = { m, ocena };
+  }
+  if (!naj) { toast(_t('W tę stronę nie ma wolnego miejsca')); return false; }
+  zmien(() => model.przenies(el, naj.m)); return true;
+}
 function przenies() {
   const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
   if (!model.miejscaDla(el).length) { toast(_t(brakMiejsca(el.typ))); return; }
@@ -710,7 +736,7 @@ function keysFill() {
   const drag = isMac ? '⇧ ' : 'Shift + ';
   const groups = [
     [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
-    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Niech się obraca / na sztywno'), 'O'], [_t('Zepnij z inną częścią'), 'P'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
+    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Przesuń o otwór'), '← ↑ ↓ →'], [_t('Niech się obraca / na sztywno'), 'O'], [_t('Zepnij z inną częścią'), 'P'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
     [_t('Widok'), [[[_t('Buduj'), _t('Pokręć'), _t('Do druku')].join(', '), '1, 2, 3'], [_t('Kręć') + ' / ' + _t('Stop'), _t('spacja')], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
     [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
     [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
@@ -758,6 +784,7 @@ addEventListener('keydown', e => {
   else if (tryb === 'krec') { if (e.key === ' ') { e.preventDefault(); krecSam(!sam); } return; }
   else if (tryb === 'druk') return;
   else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
+  else if (zaz != null && e.key.startsWith('Arrow')) { e.preventDefault(); przesunO(...{ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]); }
   else if (zaz != null && k === 'r') obroc(); else if (zaz != null && k === 'm') lustro(); else if (zaz != null && k === 'd') powiel(); else if (zaz != null && k === 'g') przenies(); else if (zaz != null && k === 'o') luz(); else if (zaz != null && k === 'p') zepnij();
 });
 
@@ -789,7 +816,7 @@ window.klockiTest = {
   mechStan: () => ({ wirniki: mech.wirniki.size, zazebienia: mech.zazebienia.length, konflikty: mech.konflikty.map(k => k.rodzaj), sam: !!sam, lista: [...document.querySelectorAll('#mLista .mw')].map(d => d.textContent) }),
   wez: typ => wezDoReki(typ, przyciskTypu(typ)), szuflada: id => { otworzSzuflade(id); return [...document.querySelectorAll('#szuflada .sz')].map(b => b.dataset.typ); },
   miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id + (x.strona ? '|' + x.strona : '')),
-  obroc, lustro, powiel, przenies, luz, zepnij, spnijKlik, spinam: () => spinam && { etap: spinam.a ? 2 : 1, ile: (spinam.a ? spinam.cele : spinam.moje).length },
+  obroc, lustro, powiel, przenies, przesunO, luz, zepnij, spnijKlik, spinam: () => spinam && { etap: spinam.a ? 2 : 1, ile: (spinam.a ? spinam.cele : spinam.moje).length },
   przypnij: i => viewer.onPick({ miejsce: i }),
   kliknij: el => viewer.onPick(el == null ? null : { el }),
   parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },
