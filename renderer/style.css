@@ -124,6 +124,14 @@ header button{-webkit-app-region:no-drag}
 .sz:hover{background:var(--hover)}
 /* części od Claude'a: miniatura 3D zamiast ikony */
 .sz.mini{height:70px}
+/* Moje części: siatka miniatur po trzy, przewijana (gdy części jest dużo) */
+#szuflada.siatka{display:grid;grid-template-columns:repeat(3,112px);gap:6px;align-content:start;max-height:calc(100vh - 160px);overflow-y:auto}
+#szuflada.siatka.on{max-width:390px}
+#szuflada.siatka .szukaj{grid-column:1/-1;height:36px;margin-bottom:2px}
+#szuflada.siatka .sz{height:auto;flex-direction:column;gap:4px;padding:8px 6px;text-align:center;white-space:normal;font-size:13px;line-height:1.2}
+#szuflada.siatka .sz[hidden]{display:none}
+#szuflada.siatka .sz .zn{display:none}
+#szuflada.siatka .obr,#szuflada.siatka .obr>img{width:96px;height:74px}
 .obr{width:72px;height:56px;flex:none;display:grid;place-items:center}
 .obr>img{width:72px;height:56px;display:block}
 .obr>svg{width:34px;height:34px}

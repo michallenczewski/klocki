@@ -72,7 +72,7 @@ function ikona(dane) {
 }
 // Półka: kategorie części (najpierw drukowane, za kreską klocki LEGO „z pudła”). Kategoria wysuwa szufladę z częściami;
 // kategoria z jedną częścią daje ją od razu do ręki. Części od Claude'a mają własną kategorię.
-const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.czesci[t].pochodzenie === 'claude'); return [...kat.kategorie, ...(moje.length ? [{ id: 'moje', nazwa: 'Moje części', czesci: moje, ikona: [['path', { d: 'M14 3.5l2.4 6.6 6.6 2.4-6.6 2.4L14 21.5l-2.4-6.6L5 12.5l6.6-2.4z' }], ['path', { d: 'M22 18.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z' }]] }] : [])]; };
+const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.czesci[t].pochodzenie === 'claude'); return [...kat.kategorie, ...(moje.length ? [{ id: 'moje', nazwa: 'Moje części', czesci: moje.slice().reverse(), ikona: [['path', { d: 'M4 11h20v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' }], ['path', { d: 'M3 7h22v4H3z' }], ['path', { d: 'M11 15h6' }]] }] : [])]; };
 const kategoriaTypu = typ => kategorie().find(k => k.czesci.includes(typ)) || null;
 const przyciskTypu = typ => { const k = kategoriaTypu(typ); return k ? $('#polka').querySelector(`[data-kat="${k.id}"]`) : null; };
 let szuflada = null;   // id otwartej kategorii
@@ -91,12 +91,21 @@ function polka() {
   // zamawianie nowych części u Claude'a ma osobną kartę pod półką (#claudeKarta) — to nie jest część z półki
   if (szuflada) otworzSzuflade(szuflada);
 }
+let szukajMoje = '';
 function otworzSzuflade(id) {
   const k = id && kategorie().find(x => x.id === id), sz = $('#szuflada'); szuflada = k ? k.id : null;
   for (const b of $('#polka').querySelectorAll('[data-kat]')) { const on = b.dataset.kat === szuflada || (reka && rekaPrzenies == null && kategoriaTypu(reka) && kategoriaTypu(reka).id === b.dataset.kat); b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', String(!!on)); b.setAttribute('aria-expanded', String(b.dataset.kat === szuflada)); }
   if (!k) { sz.classList.remove('on'); sz.setAttribute('aria-hidden', 'true'); for (const b of sz.querySelectorAll('button')) b.tabIndex = -1; return; }
   sz.textContent = ''; sz.setAttribute('aria-hidden', 'false'); sz.setAttribute('aria-label', _t(k.nazwa));
-  for (const typ of k.czesci) {
+  // Moje części: siatka miniatur (najnowsze na górze), przewijana; od 10 części pole „Szukaj”
+  const siatka = k.id === 'moje'; sz.classList.toggle('siatka', siatka);
+  let lista = k.czesci;
+  if (siatka && k.czesci.length >= 10) {
+    const pole = document.createElement('input'); pole.className = 'pole szukaj'; pole.type = 'search'; pole.placeholder = _t('Szukaj'); pole.value = szukajMoje; pole.spellcheck = false;
+    pole.oninput = () => { szukajMoje = pole.value; for (const b of sz.querySelectorAll('.sz')) b.hidden = !!szukajMoje && !b.textContent.toLowerCase().includes(szukajMoje.toLowerCase()); };
+    sz.append(pole); setTimeout(() => pole.focus({ focusVisible: false }), 50);
+  }
+  for (const typ of lista) {
     const c = model.czesc({ typ }), b = document.createElement('button'), s = document.createElement('span'), on = reka === typ && rekaPrzenies == null;
     b.className = 'sz' + (on ? ' on' : ''); b.dataset.typ = typ; b.setAttribute('aria-pressed', String(on));
     s.textContent = _t(c.nazwa); b.append(c.pochodzenie === 'claude' ? obrazekCzesci(c) : ikona(c.ikona), s); if (c.pochodzenie === 'claude') b.classList.add('mini');
@@ -106,7 +115,8 @@ function otworzSzuflade(id) {
     sz.append(b);
   }
   // szuflada wysuwa się obok swojej kategorii; przy dole okna podjeżdża do góry
-  const r = $('#polka').querySelector(`[data-kat="${k.id}"]`).getBoundingClientRect(), h = k.czesci.length * (k.id === 'moje' ? 74 : 56) + 12;
+  if (siatka && szukajMoje) for (const b of sz.querySelectorAll('.sz')) b.hidden = !b.textContent.toLowerCase().includes(szukajMoje.toLowerCase());
+  const r = $('#polka').querySelector(`[data-kat="${k.id}"]`).getBoundingClientRect(), h = siatka ? Math.min(innerHeight - 160, Math.ceil(k.czesci.length / 3) * 118 + 70) : k.czesci.length * 56 + 12;
   sz.style.top = Math.max(60, Math.min(r.top - 6, innerHeight - h - 90)) + 'px';
   sz.classList.add('on');
 }
@@ -1099,6 +1109,7 @@ addEventListener('keydown', e => {
   const keys = !$('#keysModal').hidden, t = e.target instanceof Element ? e.target : document.body;
   if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (galeriaOtwarta) galeriaPokaz(false); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (!$('#claudeModal').hidden) toggleClaude(false); else if (szuflada) otworzSzuflade(null); else if (spinam) { spinam = null; pokaz(); } else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
   if (keys && e.key === 'Tab') { e.preventDefault(); $('#keysClose').focus(); return; }
+  if (t.closest && t.closest('#szuflada input')) { if (e.key === 'Escape') otworzSzuflade(null); return; }   // pisanie w polu „Szukaj” nie uruchamia skrótów
   if (!$('#claudeModal').hidden) {   // w okienku Claude'a działa zwykłe pisanie; Tab krąży po jego polach
     if (e.key === 'Tab') { const l = [...$('#claudeModal').querySelectorAll('button, input, textarea')].filter(x => x.offsetParent !== null && !x.disabled), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
     else if (e.key === 'Enter' && (isMac ? e.metaKey : e.ctrlKey) && !$('#claudeForm').hidden) { e.preventDefault(); claudeWyslij(); }
