@@ -49,6 +49,9 @@ const SCENARIUSZ = `(async () => {
   w.silnik = [{ n: ileS(), ...guzik() }]; document.querySelector('#silBtn').click(); await czekaj(200); w.silnik.push({ n: ileS(), ...guzik() });
   document.querySelector('#silBtn').click(); await czekaj(400); w.silnik.push({ n: ileS(), ...guzik(), napedy: T.silniki().length });
   // galeria mieści się bez przewijania
+  // zgłoszenie 3.12.2026: „Losuj maszynę” w galerii otwartej nad modelem musi galerię zamknąć
+  T.wczytaj(lazik); await czekaj(200); document.querySelector('#nowyBtn').click(); await czekaj(200); { const przed = !document.querySelector('#pusto').hidden; document.querySelector('#galeria .gduzy.los').click(); await czekaj(800); w.losujZGalerii = { przed, po: !document.querySelector('#pusto').hidden, n: T.model.elementy.length }; }
+  { const p = document.querySelector('#pastylka').getBoundingClientRect(), ost = [...document.querySelectorAll('#pastylka > *')].filter(e => getComputedStyle(e).display !== 'none').pop().getBoundingClientRect(); w.pasekKoniec = Math.round(p.right - ost.right); }
   // pusty model wczytany bez pytania o zapis (nowy() otworzyłby okienko systemowe)
   T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 3, elementy: [] })); await czekaj(300); { const g = document.querySelector('#galeria'); w.galeria = { przewija: g.scrollHeight > g.clientHeight + 1, kafli: g.querySelectorAll('.gm').length, losuj: g.querySelectorAll('.gkost').length, duze: g.querySelectorAll('.gduzy').length, pasek: (() => { const p = document.querySelector('#pastylka'); const w = []; for (const t of ['buduj', 'jedz', 'druk', 'buduj']) { T.tryb(t); w.push(Math.round(p.getBoundingClientRect().width)); } return w; })() }; }
   // gaz: program zaczyna od najmniejszych obrotów, a w Jedź wyższy gaz daje szybszą jazdę
@@ -93,6 +96,8 @@ try {
   ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[0].start && wynik.silnik[1].n === 0 && wynik.silnik[1].korb === 1 && !wynik.silnik[1].start && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].korb === 0 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
   ok(wynik.gaz.g0 === 10 && wynik.gaz.guziki === 4 && wynik.gaz.v2 > wynik.gaz.v1 * 2, 'silniki ruszają na najmniejszym gazie, w Jedź są 4 prędkości i wyższa jedzie szybciej: ' + JSON.stringify(wynik.gaz));
   ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini && wynik.czekanie.szuflada), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
+  ok(wynik.pasekKoniec <= 8, 'na końcu dolnego paska nie ma pustego miejsca: ' + wynik.pasekKoniec + ' px');
+  ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));
   ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 2 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);

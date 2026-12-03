@@ -469,6 +469,7 @@ const losujModel = (ziarno, rodzaj) => kolej(async () => {
   if (plik && !(await pytaj())) return false;
   ustawReke(null);
   const dane = await losowaMaszyna(ziarno, rodzaj);
+  galeriaOtwarta = false;   // wylosowana maszyna od razu widoczna (galeria nad modelem się zamyka)
   zmien(() => { model.zPliku(JSON.parse(JSON.stringify(dane))); zaz = null; }, true);
   if (plik) { plik = null; zapisany = false; api.fileCurrent(null); }
   nazwaWlasna = null; tytul(); sesja();   // wylosowany pojazd nie nosi nazwy poprzedniego modelu

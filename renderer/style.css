@@ -187,6 +187,7 @@ header button{-webkit-app-region:no-drag}
    (zgłoszenie 3.12.2026: pasek skakał przy zmianie trybu) */
 #pastylka>[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
 #pastylka>.psep[hidden]{display:block!important}
+#pastylka>#losBtn{display:none!important}   /* kostka jest w galerii; w pasku nie zostawia miejsca */
 #pastylka .glowny{width:176px;justify-content:center}
 #losBtn{width:48px;height:48px;border-radius:13px}
 #losBtn>svg{width:32px;height:32px}
