@@ -292,7 +292,7 @@ function wyborNapedu() {
 // („Kierunek”, „Moc”). Dwa silniki na jednym układzie zębatek liczą się jak jeden (pierwszy).
 // Gaz: ile mocy dają silniki (procent). Jedna stała, raczej wolna prędkość, bez wyboru (Michał, 3.12.2026);
 // zmienia ją tylko polecenie sprawdzianów.
-const GAZ_STALY = 25;
+const GAZ_STALY = 10;
 let gaz = GAZ_STALY;
 function silniki() {
   const out = [], grupy = new Set();
