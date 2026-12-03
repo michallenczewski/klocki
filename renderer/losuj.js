@@ -85,7 +85,7 @@ const MECHANIZMY = {
 };
 function mechanizm(m, r, h) {
   const mj = m.miejsca('kadlub').filter(x => x.el === h && x.z.n && x.z.n[2] === 1 && !x.strona); if (!mj.length) return false;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     // cokół i na nim blok z otworami: korby i dźwignie kręcą się wtedy nad wierzchem pojazdu, a nie w nim
     const cokol = m.dodaj('kadlub', r.z(mj), { ksztalt: 'skrzynia', dl: 8, sz: 3, wys: 2 });
     const nad = czysto(m, cokol) && m.miejsca('kadlub').find(x => x.el === cokol && x.z.id === 'gora:3:1');
@@ -108,7 +108,7 @@ export function losuj(kat, ziarno = Date.now()) {
   // koła: dwie albo trzy pary, od końców kadłuba do środka; para, która wchodzi w coś, jest odkładana
   const pk = { ...parametry(C.kolo, r), szer: r.z([1, 2, 2, 3]) }; pk.srednica = Math.max(40, pk.srednica);
   // z mechanizmem na wierzchu koła są mniejsze, żeby korby i dźwignie miały miejsce
-  const zMech = r.szansa(0.8); if (zMech) pk.srednica = Math.min(pk.srednica, 48);
+  const zMech = r.szansa(0.95); if (zMech) pk.srednica = Math.min(pk.srednica, 48);
   const ile = r.z([2, 2, 2, 3]), osie = m.miejsca('kolo').filter(x => x.el === h).map(x => x.z.id);
   const kolej = [osie[0], osie[osie.length - 1], osie[Math.floor(osie.length / 2)], osie[1], osie[osie.length - 2]];
   let par = 0;
@@ -121,7 +121,7 @@ export function losuj(kat, ziarno = Date.now()) {
   // nadbudowa i dodatki na wolnych otworach od góry; dziwność mile widziana, kolizje nie
   const proba = (typ, wybor, par2, lustro) => {
     const mj = m.miejsca(typ).filter(x => x.z.n && x.z.n[2] === 1 && !x.strona && (!wybor || wybor(x))); if (!mj.length) return null;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       const e = m.dodaj(typ, r.z(mj), par2 || parametry(C[typ], r));
       if (r.szansa(0.5) && m.naKolkach(e)) for (let k = r.int(0, 3); k > 0; k--) m.obroc(e);
       if (czysto(m, e)) { if (lustro) { const d = m.lustro(e); if (d && !czysto(m, d)) m.usun(d.id); } return e; }
