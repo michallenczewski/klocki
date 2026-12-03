@@ -31,11 +31,28 @@ function styk(z, strona) {
 // czy dwie proste bryły (pudełka w świecie; walec ma opis koła) wchodzą w siebie na więcej niż 0,6 mm
 function nachodza(p, q) {
   if (![0, 1, 2].every(k => Math.min(p.max[k], q.max[k]) - Math.max(p.min[k], q.min[k]) > 1.5)) return false;
+  // dwa prostopadłościany obrócone dowolnie (belki w dźwigniach): dokładny test osi rozdzielających
+  if (p.obb && q.obb && !obbNachodza(p.obb, q.obb)) return false;
   for (const [w, b] of [[p, q], [q, p]]) {
     if (!w.walec) continue;
     const { a, c, r } = w.walec; let d2 = 0;   // odległość środka koła od prostokąta w płaszczyźnie prostopadłej do osi
+    if (b.obb) {   // obrócony prostopadłościan: najbliższy mu punkt do środka koła
+      const o = b.obb, v = [c[0] - o.c[0], c[1] - o.c[1], c[2] - o.c[2]], q = o.c.slice();
+      for (let i = 0; i < 3; i++) { const t = Math.max(-o.h[i], Math.min(o.h[i], v[0] * o.u[i][0] + v[1] * o.u[i][1] + v[2] * o.u[i][2])); for (let k = 0; k < 3; k++) q[k] += t * o.u[i][k]; }
+      for (let k = 0; k < 3; k++) if (k !== a) d2 += (q[k] - c[k]) ** 2;
+    } else
     for (let k = 0; k < 3; k++) if (k !== a) { const d = Math.max(b.min[k] - c[k], 0, c[k] - b.max[k]); d2 += d * d; }
     if (Math.sqrt(d2) > r - 1.5) return false;
+  }
+  return true;
+}
+// czy dwa obrócone prostopadłościany { c: środek, u: trzy osie, h: połowy wymiarów } wchodzą w siebie na więcej niż 1,5
+function obbNachodza(A, B) {
+  const d = [B.c[0] - A.c[0], B.c[1] - A.c[1], B.c[2] - A.c[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], krz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const osie = [...A.u, ...B.u]; for (const a of A.u) for (const b of B.u) { const k = krz(a, b), l = Math.hypot(...k); if (l > 1e-6) osie.push(k.map(v => v / l)); }
+  for (const L of osie) {
+    const rA = A.h[0] * Math.abs(dot(A.u[0], L)) + A.h[1] * Math.abs(dot(A.u[1], L)) + A.h[2] * Math.abs(dot(A.u[2], L)), rB = B.h[0] * Math.abs(dot(B.u[0], L)) + B.h[1] * Math.abs(dot(B.u[1], L)) + B.h[2] * Math.abs(dot(B.u[2], L));
+    if (rA + rB - Math.abs(dot(d, L)) <= 1.5) return false;
   }
   return true;
 }
@@ -70,7 +87,14 @@ export class Model {
   // którym miejscem oś siedzi w środku otworu (w połówkach modułu od swojego środka)
   wysun(os) { return os.typ === 'os' ? Math.round(+this.parametry(os).wysun) || 0 : 0; }
   // część na jednym kołku bez tarcia obraca się; inaczej trzymają ją dwa kołki
-  luzny(e) { return e.luz !== undefined ? !!e.luz : this.czesc(e).kolek === 'kolek-bez-tarcia' || this.naOsiLuzno(e); }
+  luzny(e) {
+    if (e.luz !== undefined) return !!e.luz;
+    if (this.czesc(e).kolek === 'kolek-bez-tarcia' || this.naOsiLuzno(e)) return true;
+    // belka, której nikt nie ustawił: obraca się, gdy trzyma ją tylko jeden kołek (wynika to z tego, w co trafia)
+    if (!this.czesc(e).kolkiWszedzie) return false;
+    const k = this.elementy.filter(x => x.nalezy === e.id && x.typ !== 'os' && this.czesc(x).lacznik);
+    return k.length === 1 && k[0].typ === 'kolek-bez-tarcia';
+  }
   bryla(el) { const c = this.czesc(el); return c.lacznik ? [] : this.licz(el, () => K.bryla(this.kat, c, this.parametry(el)), []); }
   // ile modułów osi zajmuje część nasadzona na oś (koło: swoją szerokość); 0 = tej części nie nasadza się na oś
   naOsi(typ, par) { const c = this.kat.czesci[typ]; if (!c || c.naOsi === undefined || Object.hasOwn(LACZNIKI, typ)) return 0; try { return Math.min(8, Math.max(1, Math.round(K.wartosc(this.kat, c, par || K.domyslne(c), c.naOsi)) || 1)); } catch (e) { return 1; } }
@@ -176,6 +200,7 @@ export class Model {
       const me = this.uklad().get(e.id).m;
       pudla.set(e.id, pr.map(b => {
         const box = this.pudlo(e, [b.ksztalt === 'kula' ? { ...b, r: b.r * 0.75 } : b]); if (!box) return null;
+        if (b.ksztalt === 'prostopadloscian') { const mb = razy(me, b.macierz), u = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => kierunek(mb, v)); box.obb = { c: punkt(mb, [0, 0, 0]), u, h: b.rozmiar.map(v => v / 2) }; }
         if (b.ksztalt === 'walec') {   // walec wzdłuż osi świata liczymy dokładnie (koło w przekroju), inny — jak zmniejszone pudełko
           const os = kierunek(me, kierunek(b.macierz, OSIE[b.os])), a = os.findIndex(v => Math.abs(v) > 0.99);
           if (a >= 0) box.walec = { a, c: box.min.map((v, i) => (v + box.max[i]) / 2), r: Math.max(b.r, b.r2 || 0) };
@@ -297,8 +322,9 @@ export class Model {
   kolki(e) {
     this.elementy = this.elementy.filter(x => !(x.nalezy === e.id && this.czesc(x).lacznik && x.typ !== 'os')); this.zmiana();
     const r = e.rodzic != null && this.el(e.rodzic); if (!r || this.czesc(e).lacznik || this.czesc(r).lacznik) return;
-    const mc = this.mocowanie(e), cz = this.zaczep(e, mc[0]); if (!cz || cz.typ !== 'okragly') return;
-    const luz = this.luzny(e), u = this.uklad(), me = u.get(e.id).m, cele = this.styki(r, u), typ = luz ? 'kolek-bez-tarcia' : 'kolek-tarcie';
+    // pierwszy kołek siedzi w otworze, którym część jest przypięta (belkę można przypiąć dowolnym jej otworem)
+    const mc0 = this.mocowanie(e), mc = e.zaczep && e.zaczep !== mc0[0] ? [e.zaczep, ...mc0.filter(x => x !== e.zaczep)] : mc0, cz = this.zaczep(e, mc[0]); if (!cz || cz.typ !== 'okragly') return;
+    const u = this.uklad(), me = u.get(e.id).m, cele = this.styki(r, u);
     // otwory elementu: zaczepy mocowania, a dla belek wszystkie otwory
     const moje = this.czesc(e).kolkiWszedzie ? this.zaczepy(e).filter(z => z.typ === 'okragly') : mc.map(id => this.zaczep(e, id)).filter(Boolean);
     // otwór rodzica, w którym siedzi już oś, cudzy kołek albo inna część, nie dostaje kołka
@@ -307,14 +333,14 @@ export class Model {
     for (const z of moje) { const q = punkt(me, styk(z, -1).p), t = cele.find(o => blisko(o.p, q)); if (t && (z.id === mc[0] || wolny(t))) trafione.push({ t, q, pierwszy: z.id === mc[0] }); }
     const p0 = trafione.find(x => x.pierwszy); if (!p0) return;
     const reszta = trafione.filter(x => x !== p0).sort((a, b) => Math.hypot(...b.q.map((v, i) => v - p0.q[i])) - Math.hypot(...a.q.map((v, i) => v - p0.q[i])));
+    // sztywno (dwa kołki z tarciem) czy luźno (jeden bez tarcia): jak ustawiono, a belka bez ustawienia — według tego,
+    // czy drugi otwór w coś trafia
+    const luz = e.luz !== undefined ? !!e.luz : this.czesc(e).kolek === 'kolek-bez-tarcia' || (!!this.czesc(e).kolkiWszedzie && !reszta.length);
+    const typ = luz ? 'kolek-bez-tarcia' : 'kolek-tarcie';
     for (const x of [p0, ...(!luz && (mc.length > 1 || this.czesc(e).kolkiWszedzie) ? reszta.slice(0, 1) : [])])
       this.nowy(typ, { rodzic: r.id, zaczep: 'srodek', zaczepRodzica: x.t.z.id, nalezy: e.id, ...(x.t.strona ? { strona: x.t.strona } : {}) });
   }
-  // belka, którą trzyma tylko jeden kołek, obraca się na nim (dopóki ktoś nie zdecyduje inaczej)
-  samLuz(e) {
-    if (e.luz !== undefined || !this.czesc(e).kolkiWszedzie || !this.naKolkach(e)) return;
-    if (this.elementy.filter(x => x.nalezy === e.id && x.typ !== 'os').length === 1) { e.luz = true; this.kolki(e); }
-  }
+  samLuz() {}   // dawniej zapisywało luz w elemencie; teraz wynika on z kołków (luzny)
   // własne otwory, którymi część na kołkach może być przypięta zamiast obecnego (ten sam rodzaj i kierunek), po kolei
   wlasneOtwory(e) {
     if (!this.naKolkach(e)) return [];

@@ -110,11 +110,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 333.5644685719742,
-   "strona": -1,
-   "luz": true
+   "strona": -1
   },
   {
-   "id": 10,
+   "id": 9,
    "typ": "kolek-bez-tarcia",
    "parametry": {},
    "rodzic": 7,
@@ -127,7 +126,7 @@
    "strona": -1
   },
   {
-   "id": 12,
+   "id": 11,
    "typ": "kolek-bez-tarcia",
    "parametry": {},
    "rodzic": 6,
@@ -137,10 +136,10 @@
    "lustro": false,
    "kat": 0,
    "strona": 1,
-   "spina": 11
+   "spina": 10
   },
   {
-   "id": 13,
+   "id": 12,
    "typ": "cylinder",
    "parametry": {
     "skok": 3
@@ -154,7 +153,7 @@
    "strona": -1
   },
   {
-   "id": 14,
+   "id": 13,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -163,11 +162,11 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 13,
+   "nalezy": 12,
    "strona": -1
   },
   {
-   "id": 15,
+   "id": 14,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -176,14 +175,14 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 13,
+   "nalezy": 12,
    "strona": -1
   },
   {
-   "id": 16,
+   "id": 15,
    "typ": "tlok",
    "parametry": {},
-   "rodzic": 13,
+   "rodzic": 12,
    "zaczep": "suw",
    "zaczepRodzica": "tor",
    "obrot": 0,
@@ -192,7 +191,7 @@
    "suw": -6.173049358676775
   },
   {
-   "id": 17,
+   "id": 16,
    "typ": "korba",
    "parametry": {
     "rodzaj": "otwor",
@@ -206,48 +205,47 @@
    "kat": 0
   },
   {
-   "id": 18,
+   "id": 17,
    "typ": "belka",
    "parametry": {
     "dl": 3
    },
-   "rodzic": 17,
+   "rodzic": 16,
    "zaczep": "otw:0",
    "zaczepRodzica": "czop",
    "obrot": 0,
    "lustro": false,
    "kat": 26.44044164436167,
-   "strona": -1,
-   "luz": true
+   "strona": -1
   },
   {
-   "id": 20,
+   "id": 18,
    "typ": "kolek-bez-tarcia",
    "parametry": {},
-   "rodzic": 17,
+   "rodzic": 16,
    "zaczep": "srodek",
    "zaczepRodzica": "czop",
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 18,
+   "nalezy": 17,
    "strona": -1
   },
   {
-   "id": 22,
+   "id": 20,
    "typ": "kolek-bez-tarcia",
    "parametry": {},
-   "rodzic": 16,
+   "rodzic": 15,
    "zaczep": "srodek",
    "zaczepRodzica": "sworzen",
    "obrot": 0,
    "lustro": false,
    "kat": 0,
    "strona": 1,
-   "spina": 21
+   "spina": 19
   },
   {
-   "id": 23,
+   "id": 21,
    "typ": "zebatka",
    "parametry": {
     "zeby": 40
@@ -260,7 +258,7 @@
    "kat": 0
   },
   {
-   "id": 24,
+   "id": 22,
    "typ": "korba",
    "parametry": {
     "rodzaj": "raczka",
@@ -274,7 +272,7 @@
    "kat": 0
   },
   {
-   "id": 25,
+   "id": 23,
    "typ": "antena",
    "parametry": {
     "wys": 3,
@@ -288,7 +286,7 @@
    "kat": 0
   },
   {
-   "id": 26,
+   "id": 24,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -297,10 +295,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 25
+   "nalezy": 23
   },
   {
-   "id": 27,
+   "id": 25,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -309,12 +307,12 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 25
+   "nalezy": 23
   }
  ],
  "polaczenia": [
   {
-   "id": 11,
+   "id": 10,
    "a": 8,
    "za": "otw:2",
    "sa": 1,
@@ -323,11 +321,11 @@
    "sb": 1
   },
   {
-   "id": 21,
-   "a": 18,
+   "id": 19,
+   "a": 17,
    "za": "otw:2",
    "sa": 1,
-   "b": 16,
+   "b": 15,
    "zb": "sworzen",
    "sb": 1
   }

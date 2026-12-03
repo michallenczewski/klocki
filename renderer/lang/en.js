@@ -140,4 +140,5 @@ window.KLOCKI_EN = {
   'Przypięta otworem': 'Pinned by hole', 'Przypnij innym otworem': 'Pin by another hole', 'poprzednim': 'previous', 'następnym': 'next',
   'Silniki': 'Motors', 'Silnik': 'Motor', 'Średni': 'Medium', 'Duży': 'Large',
   'Ta część jest spięta z inną, ale ich otwory się nie spotykają.': 'This part is linked with another, but their holes do not meet.',
+  'Wieża przełożeń 1:625': 'Gear tower 1:625', 'Czworonóg': 'Four-legged walker', 'Pełzak': 'Crawler',
 };

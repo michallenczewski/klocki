@@ -234,7 +234,7 @@
    "luz": true
   },
   {
-   "id": 19,
+   "id": 18,
    "typ": "kolek-bez-tarcia",
    "parametry": {},
    "rodzic": 10,
@@ -247,7 +247,7 @@
    "strona": 1
   },
   {
-   "id": 20,
+   "id": 19,
    "typ": "lyzka",
    "parametry": {
     "szer": 3,
@@ -259,11 +259,10 @@
    "obrot": 0,
    "lustro": false,
    "kat": 90,
-   "strona": 1,
-   "luz": true
+   "strona": 1
   },
   {
-   "id": 22,
+   "id": 20,
    "typ": "kolek-bez-tarcia",
    "parametry": {},
    "rodzic": 16,
@@ -272,7 +271,7 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 20,
+   "nalezy": 19,
    "strona": 1
   }
  ],

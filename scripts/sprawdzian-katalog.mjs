@@ -582,5 +582,21 @@ for (const g of kat.modele) {
   const m9 = new Model(kat), h9 = m9.dodaj('kadlub'), b9 = m9.dodaj('belka', m9.miejsca('belka').find(x => x.z.id === 'bok:2' && x.strona === 1), { dl: 5 }), x0 = punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0];
   ok(m9.wlasneOtwory(b9).length === 5 && m9.zmienOtwor(b9, 1) && b9.zaczep === 'otw:1' && Math.abs(Math.abs(punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0] - x0) - 20) < 1e-6, 'przypięcie następnym otworem przesuwa belkę o moduł'); }
 
+/* --- maszyny z klocków Technic --- */
+{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
+  const mw = wczytaj('wieza'), mech = new Mechanika(mw); mech.przelicz();
+  const os1 = mw.elementy.find(e => e.typ === 'os' && mw.el(e.rodzic).typ === 'silnik'), wsk = mw.elementy.find(e => e.typ === 'belka-z-osia'), w1 = mech.wirnik(os1.id), w5 = mech.wirnik(wsk.id);
+  ok(mech.zazebienia.length === 4 && !mech.konflikty.length && w1.grupa === w5.grupa && Math.abs(Math.abs(w1.k / w5.k) - 625) < 1e-6, 'wieża: cztery stopnie 8 → 40 dają 1:625 (' + Math.abs(w1.k / w5.k) + ')');
+  ok(mech.wirniki.size === 5 && mw.elementy.filter(e => e.typ === 'belka').every(b => !mech.wirnik(b.id)), 'wieża: kręci się pięć osi, obie ściany stoją');
+  const k0 = mw.el(wsk.rodzic).kat; mech.krec(w1, 625); ok(Math.abs(Math.abs(zawin360(mw.el(wsk.rodzic).kat - k0)) - 1) < 1e-6, 'wieża: 625° silnika to 1° wskazówki');
+  const mc = wczytaj('czworonog'), mechc = new Mechanika(mc); mechc.przelicz();
+  ok(mechc.petle.length === 4 && mechc.zazebienia.length === 4 && !mechc.konflikty.length, 'czworonóg: cztery nogi (pętle) i rząd pięciu zębatek');
+  const stopy = mc.elementy.filter(e => e.typ === 'belka' && mc.parametry(e).dl === 9), kr = [...mechc.wirniki.values()].find(w => w.czlonkowie.some(id => mc.el(id).typ === 'korba')), zak = stopy.map(() => [1e9, -1e9]);
+  for (let i = 0; i < 72; i++) { mechc.krec(kr, 5); stopy.forEach((n, j) => { const x = mc.wSwiecie(n, mc.zaczep(n, 'otw:8'), 1).p[0]; zak[j][0] = Math.min(zak[j][0], x); zak[j][1] = Math.max(zak[j][1], x); }); }
+  ok(stopy.every(n => mc.wSwiecie(n, mc.zaczep(n, 'otw:8'), 1).p[2] < mc.wSwiecie(n, mc.zaczep(n, 'otw:0'), 1).p[2] - 60), 'czworonóg: wszystkie stopy są pod ramą');
+  ok(stopy.length === 4 && zak.every(z => z[1] - z[0] > 30), 'czworonóg: każda stopa robi krok (' + zak.map(z => Math.round((z[1] - z[0]) * 0.4) + ' mm').join(', ') + ')');
+  const mp = wczytaj('pelzak'), mechp = new Mechanika(mp); mechp.przelicz();
+  ok(mechp.zazebienia.length === 2 && !mechp.konflikty.length && mp.elementy.filter(e => e.typ === 'belka-katowa').every(l => mp.elementy.filter(k => k.nalezy === l.id).length === 2 && !mp.luzny(l)), 'pełzak: łapy trzymają się zębatek dwoma kołkami, przód i tył spięte zębatką pośrednią'); }
+
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

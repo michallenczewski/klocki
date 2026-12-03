@@ -37,9 +37,16 @@ function budowa() {
       if (!mech.konflikty.some(k => k.rodzaj === 'spiecie')) return s;
       m.rozepnij(s.id);
     }
+    if (process.env.SZCZEGOLY) console.log('  spięcie:', m.otworyDoSpiecia(a).filter(x => x.z.id === za).map(x => x.strona + ':' + x.p.map(Math.round)), '/', m.otworyDoSpiecia(b).filter(x => x.z.id === zb).map(x => x.strona + ':' + x.p.map(Math.round)), 'luz', m.luzny(a), m.luzny(b), 'rodzice', a.rodzic, a.zaczepRodzica, b.rodzic, b.zaczepRodzica);
     throw new Error(`spięcie ${a.typ} ${za} z ${b.typ} ${zb} się nie udało`);
   };
-  return { m, na, naOsi, spnij };
+  // druga ściana: belka nasadzona na oś otworem zid, na sztywno, pod kątem kat
+  const sciana = (typ, os, k, zid, par, kat = 0) => { const e = naOsi(typ, os, k, par); e.zaczep = zid; e.kat = kat; e.lustro = false; m.ustawLuz(e, false); return e; };
+  // strona otworu zid części e, po której przypięta część typ stanie dalej (znak = 1) albo bliżej (−1) w kierunku osi Y świata
+  const strona = (typ, e, zid, par, znak) => { const l = m.miejsca(typ, null, par).filter(x => x.el === e && x.z.id === zid && x.strona).sort((a, b) => (m.wSwiecie(e, b.z, b.strona).p[1] - m.wSwiecie(e, a.z, a.strona).p[1]) * znak); if (!l.length) throw new Error(`brak wolnej strony ${zid} dla ${typ}`); return l[0]; };
+  // ustawia kąt luźnej części tak, żeby ocena() była największa (pętla domknie się obok tego ustawienia)
+  const ustaw = (e, ocena, katy = [0, 45, 90, 135, 180, 225, 270, 315]) => { let naj = -Infinity, k0 = 0; for (const k of katy) { e.kat = k; m.zmiana(); const o = ocena(); if (o > naj) { naj = o; k0 = k; } } e.kat = k0; m.zmiana(); };
+  return { m, na, naOsi, spnij, sciana, strona, ustaw };
 }
 
 const MODELE = {
@@ -136,6 +143,61 @@ const MODELE = {
     const ly = m.dodaj('lyzka', mj, { szer: 3, dl: 3 });
     ustaw(ly, [0, 90, 180, 270], () => -(m.pudlo(ly).min[2] + m.pudlo(ly).max[2]));
   }],
+  // --- maszyny z samych klocków Technic ---
+  wieza: ['Wieża przełożeń 1:625', ({ m, na, naOsi, sciana }) => {
+    const s = na('silnik', null, null, { rozmiar: 'sredni' });
+    const o1 = na('os', s, 'wyjscie', { dlugosc: 8 });
+    // dwie belki-ściany na osi silnika, stojące pionowo; między nimi i po bokach cztery stopnie 8 → 40
+    const A = sciana('belka', o1, -2, 'otw:1', { dl: 15 }, 90), B = sciana('belka', o1, 4, 'otw:1', { dl: 15 }, 90);
+    const osie = [o1, ...[4, 7, 10].map(i => na('os', A, 'otw:' + i, { dlugosc: 8 })), na('os', A, 'otw:13', { dlugosc: 10 })];
+    const k = (os, p) => (os === o1 ? p - 2 : p);   // miejsca liczone od ściany A
+    const plaszczyzny = [2, -2, 4, 2];
+    plaszczyzny.forEach((p, i) => { naOsi('zebatka', osie[i], k(osie[i], p), { zeby: 8 }); naOsi('zebatka', osie[i + 1], k(osie[i + 1], p), { zeby: 40 }); });
+    naOsi('belka-z-osia', osie[4], 8, { dl: 3 });   // wskazówka: jeden obrót na 625 obrotów silnika
+  }],
+  czworonog: ['Czworonóg', ({ m, na, naOsi, spnij, sciana, strona, ustaw }) => {
+    const A = na('belka', null, null, { dl: 15 });
+    // pięć osi co trzy otwory: nogi na pierwszej i ostatniej, między nimi trzy zębatki pośrednie
+    const otwory = [1, 4, 7, 10, 13], osie = otwory.map(i => na('os', A, 'otw:' + i, { dlugosc: i === 7 ? 12 : 10 }));
+    const B = sciana('belka', osie[0], 4, 'otw:1', { dl: 15 });
+    osie.forEach(o => naOsi('zebatka', o, 2, { zeby: 24 }));   // rząd zębatek między ścianami
+    [0, 4].forEach((nr, ktora) => {
+      const o = osie[nr], wah = otwory[nr] + (nr === 4 ? -4 : 4);   // wahacz cztery otwory od osi (przy ostatniej — do środka): mija korbę
+      for (const [sc, kk, znak] of [[A, -2, -1], [B, 6, 1]]) {
+        const kr = naOsi('belka-z-osia', o, kk, { dl: 2 }, { obrot: (znak === 1 ? 2 : 0) + (ktora === 1 ? 2 : 0) });   // nogi po przekątnej idą razem
+        // najpierw wahacz (zanim noga zasłoni otwór ściany), potem noga
+        const wahacz = m.dodaj('belka', strona('belka', sc, 'otw:' + wah, { dl: 5 }, znak), { dl: 5 }); m.ustawLuz(wahacz, true);
+        const noga = m.dodaj('belka', strona('belka', kr, 'otw:1', { dl: 9 }, znak), { dl: 9 });
+        // pętla nogi domyka się na dwa sposoby (stopą w dół albo w górę): próbujemy ustawień wyjściowych, aż stopa jest pod ramą
+        const katy = [0, 45, 90, 135, 180, 225, 270, 315]; let stoi = false;
+        for (const kn of katy) { for (const kw of katy) {
+          noga.kat = kn; wahacz.kat = kw; m.zmiana();
+          let sp; try { sp = spnij(wahacz, 'otw:4', noga, 'otw:3'); } catch (e) { continue; }
+          if (m.wSwiecie(noga, m.zaczep(noga, 'otw:8'), 1).p[2] < -100) { stoi = true; break; }
+          m.rozepnij(sp.id);
+        } if (stoi) break; }
+        if (!stoi) throw new Error('noga nie chce stanąć stopą w dół');
+      }
+    });
+    naOsi('korba', osie[2], 11, { rodzaj: 'raczka', dl: 2 });
+  }],
+  pelzak: ['Pełzak', ({ m, na, naOsi }) => {
+    const r = na('rama', null, null, { rozmiar: 'r5x11' });
+    const osie = [1, 5, 9].map(i => na('os', r, 'bok:' + i + ':0', { dlugosc: 8 }));
+    naOsi('zebatka', osie[1], 2, { zeby: 24 });   // koło pośrednie: przednie i tylne łapy kręcą się w tę samą stronę
+    for (const o of [osie[0], osie[2]]) for (const kk of [2, -2]) {
+      const z = naOsi('zebatka', o, kk, { zeby: 40 });
+      // wygięta belka przypięta dwoma kołkami do otworów zębatki, po zewnętrznej stronie
+      const mj = m.miejsca('belka-katowa', null, { rozmiar: 'r4_4' }).filter(x => x.el === z && x.z.id === 'otw:0' && x.strona).sort((a, b) => (m.wSwiecie(z, b.z, b.strona).p[1] - m.wSwiecie(z, a.z, a.strona).p[1]) * kk)[0];
+      if (!mj) throw new Error('brak otworu w zębatce 40');
+      const lapa = m.dodaj('belka-katowa', mj, { rozmiar: 'r4_4' });
+      m.zmienOtwor(lapa, 1);
+      for (let i = 0; i < 4 && m.elementy.filter(e => e.nalezy === lapa.id).length < 2; i++) m.obroc(lapa);
+      if (m.elementy.filter(e => e.nalezy === lapa.id).length < 2) throw new Error('łapa pełzaka trzyma się na jednym kołku');
+      if (kk < 0) { m.obroc(z); m.obroc(z); }   // łapy lewe i prawe naprzemiennie
+    }
+    naOsi('korba', osie[1], -5, { rodzaj: 'raczka', dl: 2 });
+  }],
 };
 
 const spis = []; let zle = 0;
@@ -144,6 +206,7 @@ for (const [id, [nazwa, f]] of Object.entries(MODELE)) {
   try { f(b); } catch (e) { console.log(`${nazwa}: ${e.message}`); zle++; continue; }
   const mech = new Mechanika(b.m); mech.przelicz();   // zęby w luki, pętle domknięte — tak model się zapisuje
   if (mech.konflikty.length) { console.log(`${nazwa}: mechanizm ma konflikty: ` + mech.konflikty.map(k => k.rodzaj).join(', ')); zle++; }
+  if (process.env.SZCZEGOLY) for (const [i] of b.m.uwagi()) { const e = b.m.el(i), pu = b.m.pudlo(e); console.log('  ', i, e.typ, e.zaczepRodzica, 'rodzic', e.rodzic, pu && pu.min.map(Math.round).join(','), pu && pu.max.map(Math.round).join(',')); }
   const uw = [...b.m.uklad()].flatMap(([i, u]) => u.ostrzezenia.map(t => `${b.m.el(i).typ}: ${t}`)).concat([...b.m.uwagi()].flatMap(([i, t]) => t.map(x => `${b.m.el(i).typ}: ${x}`)));
   if (uw.length) { console.log(`${nazwa}:\n  ` + [...new Set(uw)].join('\n  ')); zle++; }
   writeFileSync(join(R, 'katalog', 'modele', id + '.klocki'), JSON.stringify(b.m.doPliku(), null, 1) + '\n');

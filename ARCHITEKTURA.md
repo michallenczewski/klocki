@@ -89,6 +89,12 @@ Wersja 2 dodała spięcia, `luz`, `suw`, `spina` i parametr osi `wysun`; pliki w
   `przesuw` (`suw` wzdłuż osi złącza). Korzysta z nich też mechanika.
 - **Luz**: część na kołkach stoi sztywno na dwóch kołkach z tarciem albo obraca się na jednym bez tarcia (`luz`;
   domyślnie według przepisu, a belka trzymana jednym kołkiem obraca się sama). Przełącza to `ustawLuz`.
+- **Budowanie z samych klocków Technic**: model może zaczynać się od belki, ramy albo silnika. Belkę na kołkach można
+  przypiąć dowolnym jej otworem (`zmienOtwor` — przesuwa się wzdłuż siebie); bez ustawienia sama jest sztywna, gdy trafiają
+  dwa otwory, i luźna, gdy jeden. Belka z okrągłym otworem nasadzona na oś zwykle się obraca; ustawiona „na sztywno”
+  (`luz: false`) stoi względem tego, w czym siedzi oś — tak powstaje **druga ściana** konstrukcji z zębatkami w środku.
+- **Silnik** (`silnik: true` w przepisie): zaczep krzyżowy z `obrotowy: true` to wyjście — oś w nim się kręci, a „Kręć”
+  zaczyna od niej.
 - **Spięcie** (`spnij`, `rozepnij`): dwa otwory różnych części połączone kołkiem bez tarcia — tak zamyka się pętlę
   z dźwigni. Kołek spięcia jest elementem (`spina` = id spięcia) w otworze drugiej części.
 - **Oś w otworze krzyżowym** siedzi sztywno i domyślnie wystaje w jedną stronę; parametr `wysun` przesuwa oś w otworze

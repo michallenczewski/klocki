@@ -34,5 +34,17 @@
  {
   "id": "koparka",
   "nazwa": "Koparka"
+ },
+ {
+  "id": "wieza",
+  "nazwa": "Wieża przełożeń 1:625"
+ },
+ {
+  "id": "czworonog",
+  "nazwa": "Czworonóg"
+ },
+ {
+  "id": "pelzak",
+  "nazwa": "Pełzak"
  }
 ]
