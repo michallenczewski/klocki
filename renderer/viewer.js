@@ -219,11 +219,23 @@ export class Viewer {
     if (this.tor) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.tor = null; }
     this.stol.visible = !pudla && this.tryb !== 'druk';
     if (!pudla) { this.redraw(); return; }
-    this.tor = new THREE.Group(); const SZ = 260;
-    for (const [x0, x1, z0, z1] of pudla) {
-      const a = x0 * LDU, b = x1 * LDU, g = new THREE.BoxGeometry(b - a, SZ, (z1 - z0) * LDU), m = new THREE.Mesh(g, this.material('tor', 'zwykly'));
-      m.position.set((a + b) / 2, 0, (z0 + z1) / 2 * LDU); this.tor.add(m);
-      this.tor.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), this.material('krawedz', 'zwykly')).translateX((a + b) / 2).translateZ((z0 + z1) / 2 * LDU));
+    this.tor = new THREE.Group(); const SZ = 260, DNO = -200;
+    // Tor rysujemy jako jedną bryłę z obrysem, a nie jako osobne klocki: z prostokątów powstaje linia wierzchu
+    // (najwyższy prostokąt nad każdym miejscem), a z niej wielokąt wyciągnięty w poprzek. Dziura dzieli tor na kawałki.
+    const xs = [...new Set(pudla.flatMap(p => [p[0], p[1]]))].sort((a, b) => a - b), kawalki = []; let biez = null;
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const sr = (xs[i] + xs[i + 1]) / 2; let z = -Infinity; for (const [x0, x1, , z1] of pudla) if (sr > x0 && sr < x1) z = Math.max(z, z1);
+      if (z === -Infinity) { biez = null; continue; }
+      if (!biez) { biez = []; kawalki.push(biez); }
+      const ost = biez[biez.length - 1]; if (ost && ost[2] === z) ost[1] = xs[i + 1]; else biez.push([xs[i], xs[i + 1], z]);
+    }
+    for (const k of kawalki) {
+      const sh = new THREE.Shape(); sh.moveTo(k[0][0] * LDU, DNO * LDU);
+      for (const [a, b, z] of k) { sh.lineTo(a * LDU, z * LDU); sh.lineTo(b * LDU, z * LDU); }
+      sh.lineTo(k[k.length - 1][1] * LDU, DNO * LDU); sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: SZ, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, SZ / 2, 0);
+      this.tor.add(new THREE.Mesh(g, this.material('tor', 'zwykly')));
+      this.tor.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), this.material('krawedz', 'zwykly')));
     }
     this.scene.add(this.tor); this.redraw();
   }
