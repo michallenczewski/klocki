@@ -1,0 +1,18 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "krzywka", "nazwa": "Krzywka", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["circle", { "cx": 15, "cy": 14, "r": 10 }], ["path", { "d": "M8 14h4M10 12v4" }], ["circle", { "cx": 20, "cy": 14, "r": 2 }]],
+  "parametry": [
+    { "id": "mim", "nazwa": "Mimośród", "typ": "moduly", "min": 1, "max": 3, "domyslnie": 1 }
+  ],
+  "zmienne": { "T": "M - LUZ", "E": "mim*M" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": ["E/2", 0, 0], "r": "E/2 + 12", "h": "T", "segmenty": 64 }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] },
+    { "grupa": "czop", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [1, "mim"], "p": ["i*M", 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "druk": { "gora": [0, 1, 0] }
+}

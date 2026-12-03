@@ -2,8 +2,10 @@
 // („zbuduj mi łódź-pająka”); każdy krok przechodzi przez te same miejsca i sprawdziany co klikanie w oknie.
 // Bez okna — działa też w node (sprawdziany).
 import { Model } from './model.js';
+import { Mechanika } from './mechanika.js';
 
-// plan: { nazwa, kroki: [{ id, typ, na, zaczep, strona, parametry, obrot, lustro }] }
+// plan: { nazwa, kroki: [{ id, typ, na, zaczep, strona, parametry, obrot, lustro, luz }
+//                        albo { spnij: { a, zaczepA, stronaA, b, zaczepB, stronaB } }] }
 // → { model, nazwa, bledy: [napisy], uwagi: [napisy] } — błędy wracają do autora planu do poprawki
 export function wykonaj(kat, plan) {
   const m = new Model(kat), bledy = [], uwagi = [], znane = new Map();
@@ -11,6 +13,16 @@ export function wykonaj(kat, plan) {
   if (!kroki || !kroki.length) return { model: m, nazwa: '', bledy: ['Plan musi mieć listę „kroki” z co najmniej jednym krokiem.'], uwagi };
   kroki.forEach((k, nr) => {
     const gdzie = 'Krok ' + (nr + 1) + (k && k.id ? ' („' + k.id + '”)' : '') + ': ';
+    if (k && k.spnij && typeof k.spnij === 'object') {   // spięcie dwóch otworów kołkiem bez tarcia (pętla z dźwigni)
+      const s = k.spnij, a = znane.get(String(s.a)), b = znane.get(String(s.b));
+      if (!a || !b) { bledy.push(gdzie + 'spięcie wskazuje krok, którego nie ma („' + s.a + '”, „' + s.b + '”).'); return; }
+      const otw = (e, zid, st) => m.otworyDoSpiecia(e).find(x => x.z.id === zid && (st === 1 || st === -1 ? x.strona === st : true));
+      const oa = otw(a, s.zaczepA, s.stronaA), ob = otw(b, s.zaczepB, s.stronaB);
+      if (!oa || !ob) { const lista = e => [...new Set(m.otworyDoSpiecia(e).map(x => x.z.id + (x.strona ? ' (strona ' + x.strona + ')' : '')))].slice(0, 30).join(', '); bledy.push(gdzie + 'nie ma wolnego otworu do spięcia. Wolne otwory „' + s.a + '”: ' + lista(a) + '; „' + s.b + '”: ' + lista(b) + '.'); return; }
+      const sp = m.spnij(oa, ob), mech = new Mechanika(m); mech.przelicz();
+      if (mech.konflikty.some(x => x.rodzaj === 'spiecie')) { m.rozepnij(sp.id); bledy.push(gdzie + 'te otwory się nie spotkają — części są za krótkie albo żadna się nie obraca (dodaj "luz": true).'); }
+      return;
+    }
     if (!k || typeof k.typ !== 'string' || !m.czesc({ typ: k.typ }) || (m.czesc({ typ: k.typ }).lacznik && k.typ !== 'os')) { bledy.push(gdzie + 'nieznana część „' + (k && k.typ) + '”.'); return; }
     const par = k.parametry && typeof k.parametry === 'object' ? k.parametry : undefined;
     let e;
@@ -31,11 +43,13 @@ export function wykonaj(kat, plan) {
         }
         e = m.dodaj(k.typ, mj, par);
         for (let i = ((Math.round(+k.obrot) || 0) % 4 + 4) % 4; i > 0; i--) m.obroc(e);
+        if (typeof k.luz === 'boolean' && m.naKolkach(e)) m.ustawLuz(e, k.luz);
         if (k.lustro === true && m.lustro(e) === false) uwagi.push(gdzie + 'lustro się nie udało — po drugiej stronie nie ma wolnego miejsca.');
       }
     } catch (err) { bledy.push(gdzie + err.message + '.'); return; }
     if (typeof k.id === 'string' && k.id) znane.set(k.id, e);
   });
+  new Mechanika(m).przelicz();   // zęby w luki, pętle domknięte — model zapisuje się już ustawiony
   // kolizje i zgubione miejsca: wracają jako błędy do poprawki (program sam by tylko ostrzegł)
   const nazwij = id => { const e = m.el(id), k = [...znane].find(([, v]) => v === e); return (k ? '„' + k[0] + '” ' : '') + '(' + e.typ + ')'; };
   const zgub = [...m.uklad()].filter(([id, u]) => u.ostrzezenia.length && !m.czesc(m.el(id)).lacznik).map(([id, u]) => nazwij(id) + ': ' + u.ostrzezenia.join(' '));

@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "zebatka-stozkowa", "nazwa": "Zębatka stożkowa", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M6 20h16l-4-12h-8z" }], ["path", { "d": "M14 4v4M14 20v4" }]],
+  "parametry": [
+    { "id": "zeby", "nazwa": "Zęby", "typ": "liczba", "min": 12, "max": 20, "wartosci": [12, 20], "domyslnie": 12 }
+  ],
+  "zmienne": { "Rp": "zeby*1.25", "W": "M - LUZ", "Y": "W*0.1" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "-W*0.2", 0], "r": "Rp - 1", "r2": "Rp - 7", "h": "W*0.6", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "W*0.25", 0], "r": 8, "h": "W*0.5", "segmenty": 32 },
+    { "ksztalt": "powtorz", "os": "y", "ile": "zeby", "elementy": [
+      { "ksztalt": "profil", "os": "x", "srodek": [0, 0, 0], "grubosc": 3.2, "punkty": [["-W/2", "Rp - 3"], ["-W/2", "Rp + 2"], ["-W/2 + 2.5", "Rp + 2"], ["Y", "Rp - 4"], ["Y", "Rp - 8.5"]] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "zebatka": "zeby",
+  "zazebienie": "stozkowa",
+  "druk": { "gora": [0, 1, 0] }
+}

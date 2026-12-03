@@ -1,0 +1,38 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "ramie", "nazwa": "Ramię", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M3 20h22l-2-9H5z" }], ["path", { "d": "M7 20l3.5-9 3.5 9 3.5-9 3.5 9" }]],
+  "parametry": [
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 6, "max": 20, "domyslnie": 10 },
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "prosty", "nazwa": "Proste" }, { "id": "zwezany", "nazwa": "Zwężane" }], "domyslnie": "prosty" }
+  ],
+  "zmienne": {
+    "T": "M - LUZ",
+    "X": "(dl - 1)*M/2",
+    "Hh": "2*M + 1",
+    "sp": "ksztalt == 'zwezany' ? (Hh - T/2)/(2*X - 10) : 0",
+    "ok": "Hh - 8"
+  },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, 0], "rozmiar": ["(dl - 1)*M", "T", "T"] },
+    { "ksztalt": "walec", "os": "y", "srodek": ["X", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["-X", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'prosty'", "os": "y", "grubosc": "T", "punkty": [["-X", 0], ["X", 0], ["X - 10", "Hh"], ["-X + 10", "Hh"]] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'zwezany'", "os": "y", "grubosc": "T", "punkty": [["-X", 0], ["X", 0], ["X", "T/2"], ["-X + 10", "Hh"]] },
+    { "ksztalt": "szereg", "ile": "ceil((dl - 3)/2)", "krok": ["2*M", 0, 0], "elementy": [
+      { "ksztalt": "profil", "gdy": "ok - sp*(20 + 40*k) >= 22", "os": "y", "grubosc": "T + 2", "rola": "otwor",
+        "punkty": [["-X + 21", 15], ["-X + 39", 15], ["-X + 30", "ok - sp*(20 + 40*k)"]] }
+    ] },
+    { "ksztalt": "szereg", "ile": "floor((dl - 3)/2)", "krok": ["2*M", 0, 0], "elementy": [
+      { "ksztalt": "profil", "gdy": "ok - sp*(49 + 40*k) >= 22", "os": "y", "grubosc": "T + 2", "rola": "otwor",
+        "punkty": [["-X + 50", 15], ["-X + 59", "ok - sp*(49 + 40*k)"], ["-X + 41", "ok - sp*(31 + 40*k)"]] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, "dl - 1"], "p": ["i*M - X", 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw", 0]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

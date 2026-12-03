@@ -1,0 +1,24 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "belka-l", "nazwa": "Belka L", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M4 5a3 3 0 0 1 6 0v12h12a3 3 0 0 1 0 6H7a3 3 0 0 1-3-3z" }], ["circle", { "cx": 7, "cy": 6, "r": 1.2 }], ["circle", { "cx": 7, "cy": 20, "r": 1.2 }], ["circle", { "cx": 21, "cy": 20, "r": 1.2 }]],
+  "parametry": [
+    { "id": "rozmiar", "nazwa": "Rozmiar", "typ": "lista", "opcje": [{ "id": "r2x4", "nazwa": "2 × 4" }, { "id": "r3x5", "nazwa": "3 × 5" }], "domyslnie": "r2x4" }
+  ],
+  "zmienne": { "T": "M - LUZ", "A": "rozmiar == 'r2x4' ? 4 : 5", "B": "rozmiar == 'r2x4' ? 2 : 3", "X": "(A - 1)*M", "Z": "(B - 1)*M" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["X/2", 0, 0], "rozmiar": ["X", "T", "T"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "Z/2"], "rozmiar": ["T", "T", "Z"] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["X", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, "Z"], "r": "T/2", "h": "T", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "dlugie", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, "A - 1"], "p": ["i*M", 0, 0], "n": [0, 1, 0] },
+    { "grupa": "krotkie", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [1, "B - 1"], "p": [0, 0, "i*M"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["dlugie", 0]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

@@ -8,23 +8,60 @@
   "parametry": [
     { "id": "srednica", "nazwa": "Średnica", "typ": "mm", "min": 32, "max": 96, "krok": 4, "domyslnie": 56 },
     { "id": "szer", "nazwa": "Szerokość", "typ": "moduly", "min": 1, "max": 4, "domyslnie": 2 },
-    { "id": "opona", "nazwa": "Opona", "typ": "lista", "opcje": [{ "id": "gladka", "nazwa": "Gładka" }, { "id": "terenowa", "nazwa": "Terenowa" }], "domyslnie": "terenowa" },
-    { "id": "felga", "nazwa": "Felga", "typ": "lista", "opcje": [{ "id": "pelna", "nazwa": "Pełna" }, { "id": "dziurki", "nazwa": "Dziurki" }], "domyslnie": "dziurki" }
+    { "id": "opona", "nazwa": "Opona", "typ": "lista", "opcje": [{ "id": "gladka", "nazwa": "Gładka" }, { "id": "terenowa", "nazwa": "Terenowa" }, { "id": "szosowa", "nazwa": "Szosowa" }, { "id": "balonowa", "nazwa": "Balonowa" }, { "id": "traktorowa", "nazwa": "Traktorowa" }, { "id": "kolce", "nazwa": "Kolce" }], "domyslnie": "terenowa" },
+    { "id": "felga", "nazwa": "Felga", "typ": "lista", "opcje": [{ "id": "pelna", "nazwa": "Pełna" }, { "id": "dziurki", "nazwa": "Dziurki" }, { "id": "szprychy", "nazwa": "Szprychy" }, { "id": "gwiazda", "nazwa": "Gwiazda" }, { "id": "tarcza", "nazwa": "Tarcza" }], "domyslnie": "dziurki" }
   ],
   "zmienne": {
     "R": "srednica*MM/2",
     "W": "szer*M - LUZ",
-    "Rf": "R*0.62"
+    "Rf": "R*0.62",
+    "Rb": "opona == 'szosowa' ? R - 3 : opona == 'balonowa' ? R - 7 : R",
+    "zebra": "szer*2",
+    "P": "W/zebra",
+    "ta": "pi*R/40",
+    "ts": "min(W/4, pi*R/24)",
+    "ro": "Rf - 4",
+    "zo": "ro*0.85",
+    "rg": "Rf - 3",
+    "ag": "36 - 290/rg"
   },
   "bryla": [
-    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R", "h": "W", "rola": "opona" },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rb", "h": "W", "rola": "opona" },
     { "ksztalt": "powtorz", "gdy": "opona == 'terenowa'", "os": "y", "ile": 18, "elementy": [
       { "ksztalt": "prostopadloscian", "srodek": [0, 0, "R + 1"], "rozmiar": ["pi*R/18", "W*0.86", 8], "rola": "opona" }
+    ] },
+    { "ksztalt": "szereg", "gdy": "opona == 'szosowa'", "ile": "zebra", "krok": [0, "P", 0], "elementy": [
+      { "ksztalt": "walec", "os": "y", "srodek": [0, "-W/2 + 1.5", 0], "r": "R - 3", "r2": "R", "h": 3, "rola": "opona" },
+      { "ksztalt": "walec", "os": "y", "srodek": [0, "-W/2 + 2.9 + (P - 5.4)/2", 0], "r": "R", "h": "P - 5.4", "rola": "opona" }
+    ] },
+    { "ksztalt": "walec", "gdy": "opona == 'balonowa'", "os": "y", "srodek": [0, "-W/2 + 2.5", 0], "r": "R - 7", "r2": "R - 2", "h": 5, "rola": "opona" },
+    { "ksztalt": "walec", "gdy": "opona == 'balonowa'", "os": "y", "srodek": [0, "-W/2 + 6.5", 0], "r": "R - 2", "r2": "R", "h": 3.5, "rola": "opona" },
+    { "ksztalt": "walec", "gdy": "opona == 'balonowa'", "os": "y", "srodek": [0, 0, 0], "r": "R", "h": "W - 16", "rola": "opona" },
+    { "ksztalt": "walec", "gdy": "opona == 'balonowa'", "os": "y", "srodek": [0, "W/2 - 6.5", 0], "r": "R", "r2": "R - 2", "h": 3.5, "rola": "opona" },
+    { "ksztalt": "walec", "gdy": "opona == 'balonowa'", "os": "y", "srodek": [0, "W/2 - 2.5", 0], "r": "R - 2", "r2": "R - 7", "h": 5, "rola": "opona" },
+    { "ksztalt": "powtorz", "gdy": "opona == 'traktorowa'", "os": "y", "ile": 12, "elementy": [
+      { "ksztalt": "profil", "os": "z", "srodek": [0, 0, "R"], "grubosc": 10, "rola": "opona",
+        "punkty": [["-ts - ta", "-W/2"], ["-ts + ta", "-W/2"], ["ts + ta", 0], ["-ts + ta", "W/2"], ["-ts - ta", "W/2"], ["ts - ta", 0]] }
+    ] },
+    { "ksztalt": "powtorz", "gdy": "opona == 'kolce'", "os": "y", "ile": 12, "elementy": [
+      { "ksztalt": "walec", "os": "z", "srodek": [0, "(0 - (szer - 1)/2)*M", "R + 3"], "r": 5, "r2": 2, "h": 10, "segmenty": 12, "rola": "opona" },
+      { "ksztalt": "walec", "gdy": "szer > 1", "os": "z", "srodek": [0, "(1 - (szer - 1)/2)*M", "R + 3"], "r": 5, "r2": 2, "h": 10, "segmenty": 12, "rola": "opona" },
+      { "ksztalt": "walec", "gdy": "szer > 2", "os": "z", "srodek": [0, "(2 - (szer - 1)/2)*M", "R + 3"], "r": 5, "r2": 2, "h": 10, "segmenty": 12, "rola": "opona" },
+      { "ksztalt": "walec", "gdy": "szer > 3", "os": "z", "srodek": [0, "(3 - (szer - 1)/2)*M", "R + 3"], "r": 5, "r2": 2, "h": 10, "segmenty": 12, "rola": "opona" }
     ] },
     { "ksztalt": "walec", "os": "y", "srodek": [0, 0.5, 0], "r": "Rf", "h": "W + 1", "rola": "felga" },
     { "ksztalt": "powtorz", "gdy": "felga == 'dziurki'", "os": "y", "ile": 5, "elementy": [
       { "ksztalt": "walec", "os": "y", "srodek": [0, 0, "Rf*0.58"], "r": "Rf*0.2", "h": "W + 3", "rola": "otwor" }
     ] },
+    { "ksztalt": "powtorz", "gdy": "felga == 'szprychy'", "os": "y", "ile": 6, "elementy": [
+      { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "W + 3", "rola": "otwor",
+        "punkty": [[-3.6, 15], [3.6, 15], ["zo*0.577 - 5", "zo"], [0, "ro"], ["5 - zo*0.577", "zo"]] }
+    ] },
+    { "ksztalt": "powtorz", "gdy": "felga == 'gwiazda'", "os": "y", "ile": 5, "elementy": [
+      { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "W + 3", "rola": "otwor",
+        "punkty": [[0, "max(15, Rf*0.45)"], ["rg*sin(ag)", "rg*cos(ag)"], [0, "rg"], ["-rg*sin(ag)", "rg*cos(ag)"]] }
+    ] },
+    { "ksztalt": "walec", "gdy": "felga == 'tarcza'", "os": "y", "srodek": [0, "W/2 - 1.25", 0], "r": 11, "r2": "Rf - 3", "h": 7.5, "rola": "otwor" },
     { "ksztalt": "walec", "os": "y", "srodek": [0, 1, 0], "r": "M*0.55", "h": "W + 2", "rola": "felga" }
   ],
   "zaczepy": [
@@ -32,5 +69,6 @@
   ],
   "mocowanie": [["piasta"]],
   "naOsi": "szer",
+  "parami": true,
   "druk": { "gora": [0, 1, 0] }
 }

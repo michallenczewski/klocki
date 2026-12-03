@@ -35,6 +35,7 @@ if (viewer) viewer.bryly = bryly;
 try { for (const c of await api.partsList()) { const w = sprawdzPrzepis(kat, c); if (w.czesc && !Object.hasOwn(kat.czesci, w.czesc.id)) kat.czesci[w.czesc.id] = w.czesc; } } catch (e) { errors.push('własne części: ' + e.message); }
 const model = new Model(kat);
 let zaz = null, reka = null;            // zaznaczony element (id) i część „w ręce” (typ)
+let spinam = null;   // spinanie dwóch otworów: { el, moje, a, cele } — najpierw otwór zaznaczonej części, potem otwór drugiej
 let rekaPar = null, rekaPrzenies = null; // w ręce: kopia z tymi parametrami (powielanie) albo istniejący element (przenoszenie)
 let plik = null, zapisany = true;       // plik: { path, name, odcisk }
 let cofnij = [], ponow = [];
@@ -67,27 +68,52 @@ function ikona(dane) {
   }
   return s;
 }
-// półka: najpierw części drukowane, potem (za kreską) części LEGO „z pudła”: oś i reszta
-const polkaTypy = () => { const w = Object.keys(kat.czesci), lego = t => kat.czesci[t].pochodzenie === 'lego'; return [...w.filter(t => !lego(t)), null, 'os', ...w.filter(lego)]; };
+// Półka: kategorie części (najpierw drukowane, za kreską klocki LEGO „z pudła”). Kategoria wysuwa szufladę z częściami;
+// kategoria z jedną częścią daje ją od razu do ręki. Części od Claude'a mają własną kategorię.
+const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.czesci[t].pochodzenie === 'claude'); return [...kat.kategorie, ...(moje.length ? [{ id: 'moje', nazwa: 'Moje części', czesci: moje, ikona: [['path', { d: 'M14 4v20M4 14h20M7 7l14 14M21 7L7 21' }]] }] : [])]; };
+const kategoriaTypu = typ => kategorie().find(k => k.czesci.includes(typ)) || null;
+const przyciskTypu = typ => { const k = kategoriaTypu(typ); return k ? $('#polka').querySelector(`[data-kat="${k.id}"]`) : null; };
+let szuflada = null;   // id otwartej kategorii
 function polka() {
-  const n = $('#polka'); n.textContent = '';
-  for (const id of polkaTypy()) {
-    if (id === null) { const k = document.createElement('div'); k.className = 'pkre'; n.append(k); continue; }
-    const c = model.czesc({ typ: id }), b = document.createElement('button'), on = reka === id && rekaPrzenies == null;
-    b.className = 'pk' + (on ? ' on' : ''); b.dataset.tip = c.nazwa; b.dataset.typ = id; if (c.pochodzenie === 'lego') b.dataset.tip2 = _t('z pudła LEGO');
-    b.setAttribute('aria-label', _t(c.nazwa)); b.setAttribute('aria-pressed', String(on));
-    b.append(ikona(c.ikona)); b.onclick = () => wezDoReki(id, b); n.append(b);
+  const n = $('#polka'); n.textContent = ''; let byloLego = false;
+  for (const k of kategorie()) {
+    if ((k.lego || k.id === 'moje') && !byloLego) { byloLego = true; const kr = document.createElement('div'); kr.className = 'pkre'; n.append(kr); }
+    const b = document.createElement('button'), on = (reka && rekaPrzenies == null && k.czesci.includes(reka)) || szuflada === k.id;
+    b.className = 'pk' + (on ? ' on' : ''); b.dataset.tip = k.nazwa; b.dataset.kat = k.id; if (k.lego) b.dataset.tip2 = _t('z pudła LEGO');
+    b.setAttribute('aria-label', _t(k.nazwa)); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-haspopup', 'true');
+    b.append(ikona(k.ikona || model.czesc({ typ: k.czesci[0] }).ikona));
+    b.onclick = () => { if (k.czesci.length === 1) { otworzSzuflade(null); wezDoReki(k.czesci[0], b); } else otworzSzuflade(szuflada === k.id ? null : k.id); };
+    n.append(b);
   }
   // na końcu półki: zamawianie nowych części i modeli słowami
   const k = document.createElement('div'), b = document.createElement('button'); k.className = 'pkre';
   b.className = 'pk'; b.id = 'claudeBtn'; b.dataset.tip = 'Zamów u Claude\'a'; b.setAttribute('aria-label', _t('Zamów u Claude\'a'));
-  b.append(ikona([['path', { d: 'M14 4v20M4 14h20M7 7l14 14M21 7L7 21' }]])); b.onclick = () => toggleClaude(true); n.append(k, b);
+  b.append(ikona([['path', { d: 'M14 4v20M4 14h20M7 7l14 14M21 7L7 21' }]])); b.onclick = () => { otworzSzuflade(null); toggleClaude(true); }; n.append(k, b);
+  if (szuflada) otworzSzuflade(szuflada);
 }
+function otworzSzuflade(id) {
+  const k = id && kategorie().find(x => x.id === id), sz = $('#szuflada'); szuflada = k ? k.id : null;
+  for (const b of $('#polka').querySelectorAll('[data-kat]')) { const on = b.dataset.kat === szuflada || (reka && rekaPrzenies == null && kategoriaTypu(reka) && kategoriaTypu(reka).id === b.dataset.kat); b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', String(!!on)); b.setAttribute('aria-expanded', String(b.dataset.kat === szuflada)); }
+  if (!k) { sz.classList.remove('on'); sz.setAttribute('aria-hidden', 'true'); for (const b of sz.querySelectorAll('button')) b.tabIndex = -1; return; }
+  sz.textContent = ''; sz.setAttribute('aria-hidden', 'false'); sz.setAttribute('aria-label', _t(k.nazwa));
+  for (const typ of k.czesci) {
+    const c = model.czesc({ typ }), b = document.createElement('button'), s = document.createElement('span'), on = reka === typ && rekaPrzenies == null;
+    b.className = 'sz' + (on ? ' on' : ''); b.dataset.typ = typ; b.setAttribute('aria-pressed', String(on));
+    s.textContent = _t(c.nazwa); b.append(ikona(c.ikona), s);
+    b.onclick = () => { const kb = przyciskTypu(typ); otworzSzuflade(null); wezDoReki(typ, kb); };
+    sz.append(b);
+  }
+  // szuflada wysuwa się obok swojej kategorii; przy dole okna podjeżdża do góry
+  const r = $('#polka').querySelector(`[data-kat="${k.id}"]`).getBoundingClientRect(), h = k.czesci.length * 42 + 12;
+  sz.style.top = Math.max(60, Math.min(r.top - 6, innerHeight - h - 90)) + 'px';
+  sz.classList.add('on');
+}
+addEventListener('pointerdown', e => { if (szuflada && !e.target.closest('#szuflada, #polka')) otworzSzuflade(null); }, true);
 // czy część musi być do czegoś przypięta (nie może zaczynać modelu)
 const potrzebujeMiejsca = typ => { const c = model.czesc({ typ }); return !!c.lacznik || (c.naOsi !== undefined && !c.mozeSam); };
 function brakMiejsca(typ) {
   const c = model.czesc({ typ });
-  if (typ === 'os' || typ === 'kolo') return 'Nie ma wolnego otworu na oś';
+  if (typ === 'os' || model.parami(typ)) return 'Nie ma wolnego otworu na oś';
   if (c.naOsi !== undefined && !c.mozeSam) return 'Ta część siedzi na osi — najpierw włóż oś w otwór';
   return 'Nie ma wolnego miejsca dla tej części';
 }
@@ -102,19 +128,20 @@ function wezDoReki(typ, b) {
 }
 // wolne miejsca dla tego, co jest w ręce
 function miejscaReki() {
+  if (spinam) return spinam.a ? spinam.cele : spinam.moje;
   if (!reka) return [];
   const e = rekaPrzenies != null && model.el(rekaPrzenies);
   return e ? model.miejscaDla(e) : model.miejsca(reka, null, rekaPar);
 }
 function ustawReke(typ, par = null, przenies = null) {
-  reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null;
-  for (const b of $('#polka').children) { const on = b.dataset.typ === typ && !przenies; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+  spinam = null; reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null;
+  for (const b of $('#polka').querySelectorAll('[data-kat]')) { const k = typ && !przenies && kategoriaTypu(typ), on = !!k && k.id === b.dataset.kat; b.classList.toggle('on', on || b.dataset.kat === szuflada); b.setAttribute('aria-pressed', String(on)); }
   $('#reka').hidden = !typ;
   if (typ) {
     $('#rekaNazwa').textContent = _t(model.czesc({ typ }).nazwa);
     $('#rekaRada').textContent = _t('kliknij pomarańczową kropkę');
-    const b = $('#polka').querySelector(`[data-typ="${typ}"]`), r = b.getBoundingClientRect();
-    b.scrollIntoView({ block: 'nearest' });
+    const b = przyciskTypu(typ) || $('#polka'), r = b.getBoundingClientRect();
+    if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
     $('#reka').style.top = (r.top + r.height / 2) + 'px';
   }
   pokaz();
@@ -146,13 +173,13 @@ const mech = new Mechanika(model);
 const zablokowane = () => new Set(mech.konflikty.flatMap(k => k.ids));
 function pokaz() {
   if (!viewer || tryb === 'druk') return;
-  if (tryb === 'krec') { const w = chwycony || najechany || (sam && ostatni && mech.wirniki.get(ostatni.id)) || null; viewer.pokaz(model, null, [], { wybrane: new Set(w ? mech.grupa(w).flatMap(x => x.czlonkowie) : []), zle: zablokowane(), stoj: krecStoi }); krecStoi = true; return; }
+  if (tryb === 'krec') { const w = chwycony || najechany || (sam && ostatni && mech.wirniki.get(ostatni.id)) || null; viewer.pokaz(model, null, [], { wybrane: new Set(w ? mech.zespol(w).flatMap(x => x.czlonkowie) : []), zle: zablokowane(), stoj: krecStoi }); krecStoi = true; return; }
   viewer.pokaz(model, zaz, miejscaReki(), { zle: new Set([...zablokowane(), ...model.uwagi().keys()]) });
 }
 
 /* ---------- tryb „Pokręć”: mechanizm w ruchu ---------- */
 let chwycony = null, najechany = null, ostatni = null, krecStoi = false, sam = 0, samT = 0;
-const nazwyWirnika = w => { const n = w.czlonkowie.map(id => model.el(id)).filter(e => e && !model.czesc(e).lacznik).map(e => { const c = model.czesc(e); return _t(c.nazwa) + (c.zebatka !== undefined ? ' ' + model.parametry(e).zeby : ''); }); return n.length ? [...new Set(n)].join(', ') : _t('Oś'); };
+const nazwyWirnika = w => { const n = w.czlonkowie.map(id => model.el(id)).filter(e => e && !model.czesc(e).lacznik).map(e => { const c = model.czesc(e); return _t(c.nazwa) + (c.zebatka !== undefined && model.parametry(e).zeby !== undefined ? ' ' + model.parametry(e).zeby : ''); }); return n.length ? [...new Set(n)].join(', ') : _t('Oś'); };
 const liczba = x => String(Math.round(x * 100) / 100).replace('.', _lang === 'en' ? '.' : ',');
 function predkosc(q) {
   const a = Math.abs(q), s = a > 1.001 ? liczba(a) + '× ' + _t('szybciej') : a < 0.999 ? liczba(1 / a) + '× ' + _t('wolniej') : _t('tak samo szybko');
@@ -165,26 +192,41 @@ function mechPanel() {
   const ostrz = t => { const d = document.createElement('div'); d.className = 'ostrz'; d.textContent = _t(t); o.append(d); };
   if (mech.konflikty.some(k => k.rodzaj === 'blokada')) ostrz('Czerwone zębatki się blokują: łączą te same osie na dwa różne sposoby. Zdejmij jedną z nich.');
   if (mech.konflikty.some(k => k.rodzaj === 'wchodza')) ostrz('Czerwone zębatki wchodzą w siebie — stoją za blisko.');
+  if (mech.konflikty.some(k => k.rodzaj === 'spiecie')) ostrz('Czerwone części są spięte, ale ich otwory się nie spotykają. Zmień długość albo rozepnij.');
   $('#mOpis').textContent = !mech.wirniki.size ? _t('Nic się tu jeszcze nie kręci. W trybie Buduj włóż oś w otwór, a na nią koło, zębatkę albo korbę.')
-    : !w ? _t('Złap koło, zębatkę albo korbę i przeciągnij. Zobaczysz, co kręci się razem.') : '';
+    : !w ? _t('Złap koło, zębatkę, korbę albo dźwignię i przeciągnij. Zobaczysz, co rusza się razem.') : '';
   if (!w) return;
   for (const x of mech.przelozenia(w).sort((a, b) => (b.w === w) - (a.w === w))) {
     const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
-    d.className = 'mw' + (x.w === w ? ' ty' : ''); b.textContent = nazwyWirnika(x.w); s.textContent = x.w === w ? _t(chwycony ? 'kręcisz tym' : 'to się kręci') : predkosc(x.q); d.append(b, s); l.append(d);
+    d.className = 'mw' + (x.w === w ? ' ty' : ''); b.textContent = nazwyWirnika(x.w); s.textContent = x.w === w ? _t(chwycony ? 'ruszasz tym' : 'to się rusza') : x.q != null ? predkosc(x.q) : x.mm != null ? liczba(x.mm) + ' ' + _t('mm na obrót') : _t('rusza się razem'); d.append(b, s); l.append(d);
   }
 }
 function krecO(w, delta) {
-  if (!mech.krec(w, delta)) { if (!krecO.mowil) { krecO.mowil = true; zagraj($('#glowny'), 'nie'); toast(_t('Ten mechanizm jest zablokowany — zobacz czerwone zębatki')); } return false; }
+  if (!mech.krec(w, w.rodzaj === 'przesuw' ? delta * 0.5 : delta)) {
+    if (!krecO.mowil) {
+      krecO.mowil = true;
+      const czemu = mech.zablokowana(w) ? 'Ten mechanizm jest zablokowany — zobacz czerwone części' : mech.zaSlimakiem(w) ? 'Ślimak hamuje: da się nim kręcić, ale zębatka nim nie pokręci' : null;
+      if (czemu) { zagraj($('#glowny'), 'nie'); toast(_t(czemu)); }
+    }
+    pokaz(); return false;
+  }
   pokaz(); return true;
 }
 function krecSam(v) {
   cancelAnimationFrame(sam); sam = 0; if (!v) { glowny(); return; }
-  const w = (ostatni && mech.wirniki.get(ostatni.id)) || [...mech.wirniki.values()].find(x => x.czlonkowie.some(id => model.el(id).typ === 'korba')) || [...mech.wirniki.values()].find(x => !x.luzny) || [...mech.wirniki.values()][0];
-  if (!w) { zagraj($('#glowny'), 'nie'); toast(_t('Nic się tu jeszcze nie kręci')); return; }
+  const wszystkie = [...mech.wirniki.values()], moze = x => !mech.zablokowana(x) && !mech.zaSlimakiem(x);
+  // najchętniej korba albo oś, która porusza najwięcej części
+  const ile = x => mech.zespol(x).length + mech.grupa(x).length;
+  const w = (ostatni && mech.wirniki.get(ostatni.id)) || wszystkie.filter(moze).sort((a, b) => (b.czlonkowie.some(id => model.el(id).typ === 'korba') - a.czlonkowie.some(id => model.el(id).typ === 'korba')) || ile(b) - ile(a) || (a.luzny - b.luzny))[0] || wszystkie[0];
+  if (!w) { zagraj($('#glowny'), 'nie'); toast(_t('Nic się tu jeszcze nie rusza')); return; }
   ostatni = w; krecO.mowil = false; samT = performance.now(); mechPanel();
-  // najszybsza część w grupie robi najwyżej jeden obrót na sekundę
-  const naj = Math.max(...mech.przelozenia(w).map(x => Math.abs(x.q))), v0 = 300 / Math.max(1, naj);
-  const krok = t => { const dt = Math.min(0.05, (t - samT) / 1000); samT = t; if (!krecO(w, v0 * dt)) { sam = 0; glowny(); return; } sam = requestAnimationFrame(krok); };
+  // najszybsza część w grupie robi najwyżej jeden obrót na sekundę; na końcu ruchu mechanizm zawraca
+  const naj = Math.max(1, ...mech.przelozenia(w).map(x => Math.abs(x.q || 0))); let v0 = 300 / naj, odbicia = 0;
+  const krok = t => {
+    const dt = Math.min(0.05, (t - samT) / 1000); samT = t;
+    if (!krecO(w, v0 * dt)) { if (mech.zablokowana(w) || mech.zaSlimakiem(w) || ++odbicia > 3) { sam = 0; glowny(); return; } v0 = -v0; } else odbicia = 0;
+    sam = requestAnimationFrame(krok);
+  };
   sam = requestAnimationFrame(krok); glowny();
 }
 function trybKrec(v) {
@@ -261,7 +303,7 @@ function tytul() {
 }
 // wszystko, przed czym program ostrzega przy tej części: zgubione miejsce, kolizja, rozmiar stołu, zablokowane zębatki
 const ostrzezenia = el => [...model.uklad().get(el.id).ostrzezenia, ...(model.uwagi().get(el.id) || []), ...(mech.konflikty.some(k => k.ids.includes(el.id)) ? ['Ta zębatka blokuje się z inną albo w nią wchodzi.'] : [])];
-const wartosc = (p, v) => (p.typ === 'moduly' ? (v * 8) + ' mm' : p.typ === 'mm' ? v + ' mm' : String(v));
+const wartosc = (p, v) => (p.typ === 'moduly' ? (v * 8) + ' mm' : p.typ === 'pol' ? (v * 4) + ' mm' : p.typ === 'mm' ? v + ' mm' : String(v));
 function panel() {
   const el = zaz != null && model.el(zaz), pan = $('#panel');
   pan.hidden = !el; if (!el) return;
@@ -290,7 +332,7 @@ function panel() {
   const pa = $('#pActs'); pa.textContent = '';
   for (const [t, k, f] of czynnosci(el)) {
     const b = document.createElement('button'), s = document.createElement('span'), kb = document.createElement('kbd');
-    b.className = 'act'; s.textContent = _t(t); kb.className = 'mono'; kb.textContent = keyText(k); b.append(s, kb); b.onclick = f; pa.append(b);
+    b.className = 'act'; s.textContent = k === '' ? t : _t(t); kb.className = 'mono'; kb.textContent = k === '' ? '' : keyText(k); b.append(s, kb); b.onclick = f; pa.append(b);
   }
 }
 // suwak jako pasek segmentów (jak wskaźnik w urządzeniu); o: { min, max, krok, v, nazwa, opis(x), zmiana(x), start(), koniec() }
@@ -340,6 +382,7 @@ function zaznacz(id) {
 }
 if (viewer) viewer.onPick = t => {
   closeMenu();
+  if (spinam) { if (t && t.miejsce !== undefined) spnijKlik(t.miejsce); else { spinam = null; pokaz(); } return; }
   if (reka && t && t.miejsce !== undefined) {
     const m = miejscaReki()[t.miejsce]; if (!m) return;
     const typ = reka, par = rekaPar, prz = rekaPrzenies != null && model.el(rekaPrzenies); reka = null; ustawReke(null);
@@ -357,19 +400,47 @@ function usun() {
 function czynnosci(el) {
   const przypiety = el.rodzic != null;
   return [
-    ['Obróć o 90°', 'R', obroc, model.naKolkach(el)],
+    ['Obróć o 90°', 'R', obroc, model.naKolkach(el) || model.naKrzyzu(el)],
     ['Lustro', 'M', lustro, przypiety],
     ['Powiel', 'D', powiel, przypiety],
     ['Przenieś', 'G', przenies, przypiety],
+    [model.luzny(el) ? 'Zamocuj na sztywno' : 'Niech się obraca', 'O', luz, model.naKolkach(el)],
+    ['Zepnij z inną częścią', 'P', zepnij, przypiety && !model.czesc(el).lacznik && model.otworyDoSpiecia(el).length > 0],
+    ...model.spieciaElementu(el.id).map(s => { const d = model.el(s.a === el.id ? s.b : s.a); return [_t('Rozepnij') + ': ' + _t(model.czesc(d).nazwa), '', () => zmien(() => model.rozepnij(s.id)), true, true]; }),
     ['Usuń', 'Backspace', usun, true],
   ].filter(c => c[3]);
 }
-function obroc() { const el = zaz != null && model.el(zaz); if (el && model.naKolkach(el)) zmien(() => model.obroc(el)); }
+function obroc() { const el = zaz != null && model.el(zaz); if (el && (model.naKolkach(el) || model.naKrzyzu(el))) zmien(() => model.obroc(el)); }
 function lustro() {
   const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return;
   let w; zmien(() => { w = model.lustro(el); });
   if (w === null) toast(_t('Ta część stoi na środku — nie ma drugiej strony'));
   else if (w === false) toast(_t('Po drugiej stronie nie ma wolnego miejsca'));
+}
+// „Obraca się” / „Na sztywno”: część na jednym kołku bez tarcia albo na dwóch z tarciem
+function luz() { const el = zaz != null && model.el(zaz); if (el && model.naKolkach(el)) zmien(() => model.ustawLuz(el, !model.luzny(el))); }
+// Zepnij: otwór zaznaczonej części z otworem innej (kołek bez tarcia). Tak powstają pętle z dźwigni.
+const rownolegle = (a, b) => Math.abs(a.n[0] * b.n[0] + a.n[1] * b.n[1] + a.n[2] * b.n[2]) > 0.99;
+function zepnij() {
+  const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null || model.czesc(el).lacznik) return;
+  const moje = model.otworyDoSpiecia(el); if (!moje.length) { toast(_t('Ta część nie ma wolnego otworu')); return; }
+  ustawReke(null); spinam = { el, moje, a: null, cele: [] };
+  if (moje.length === 1) return spnijKlik(0);
+  toast(_t('Kliknij otwór tej części, który chcesz spiąć')); pokaz();
+}
+function spnijKlik(i) {
+  if (!spinam) return;
+  if (!spinam.a) {
+    const a = spinam.moje[i]; if (!a) return;
+    // otwory innych części o tym samym kierunku; nie te na sztywno połączone z tą częścią
+    const moj = mech.wirnik(spinam.el.id), cele = model.celeSpiecia(spinam.el).filter(b => rownolegle(a, b) && mech.wirnik(b.el.id) !== moj);
+    if (!cele.length) { spinam = null; toast(_t('Nie ma otworu, z którym da się to spiąć')); pokaz(); return; }
+    spinam.a = a; spinam.cele = cele; toast(_t('Kliknij otwór, z którym chcesz spiąć')); pokaz(); return;
+  }
+  const a = spinam.a, b = spinam.cele[i]; spinam = null; if (!b) { pokaz(); return; }
+  let udane = true;
+  zmien(() => { const s = model.spnij(a, b); mech.przelicz(); if (mech.konflikty.some(k => k.rodzaj === 'spiecie' && k.ids.includes(s.a) && k.ids.includes(s.b))) { model.rozepnij(s.id); udane = false; } });
+  if (!udane) toast(_t('Te otwory się nie spotkają — części są za krótkie albo nic się tu nie obraca'));
 }
 function powiel() { const el = zaz != null && model.el(zaz); if (!el || el.rodzic == null) return; if (!model.miejsca(el.typ, null, model.parametry(el)).length) { toast(_t(brakMiejsca(el.typ))); return; } ustawReke(el.typ, model.parametry(el)); }
 function przenies() {
@@ -637,7 +708,7 @@ function keysFill() {
   const drag = isMac ? '⇧ ' : 'Shift + ';
   const groups = [
     [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
-    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
+    [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Niech się obraca / na sztywno'), 'O'], [_t('Zepnij z inną częścią'), 'P'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
     [_t('Widok'), [[[_t('Buduj'), _t('Pokręć'), _t('Do druku')].join(', '), '1, 2, 3'], [_t('Kręć') + ' / ' + _t('Stop'), _t('spacja')], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
     [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
     [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
@@ -658,7 +729,7 @@ $('#keysClose').onclick = () => toggleKeys(false);
 $('#keysModal .scrim').onclick = () => toggleKeys(false);
 addEventListener('keydown', e => {
   const keys = !$('#keysModal').hidden, t = e.target instanceof Element ? e.target : document.body;
-  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (!$('#claudeModal').hidden) toggleClaude(false); else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
+  if (e.key === 'Escape') { if (menuOpen()) closeMenu(true); else if (keys) toggleKeys(false); else if (!$('#dopModal').hidden) toggleDop(false); else if (!$('#claudeModal').hidden) toggleClaude(false); else if (szuflada) otworzSzuflade(null); else if (spinam) { spinam = null; pokaz(); } else if (reka) ustawReke(null); else if (zaz != null && tryb === 'buduj') zaznacz(null); return; }
   if (keys && e.key === 'Tab') { e.preventDefault(); $('#keysClose').focus(); return; }
   if (!$('#claudeModal').hidden) {   // w okienku Claude'a działa zwykłe pisanie; Tab krąży po jego polach
     if (e.key === 'Tab') { const l = [...$('#claudeModal').querySelectorAll('button, input, textarea')].filter(x => x.offsetParent !== null && !x.disabled), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
@@ -685,7 +756,7 @@ addEventListener('keydown', e => {
   else if (tryb === 'krec') { if (e.key === ' ') { e.preventDefault(); krecSam(!sam); } return; }
   else if (tryb === 'druk') return;
   else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
-  else if (zaz != null && k === 'r') obroc(); else if (zaz != null && k === 'm') lustro(); else if (zaz != null && k === 'd') powiel(); else if (zaz != null && k === 'g') przenies();
+  else if (zaz != null && k === 'r') obroc(); else if (zaz != null && k === 'm') lustro(); else if (zaz != null && k === 'd') powiel(); else if (zaz != null && k === 'g') przenies(); else if (zaz != null && k === 'o') luz(); else if (zaz != null && k === 'p') zepnij();
 });
 
 /* ---------- start ---------- */
@@ -714,9 +785,9 @@ window.klockiTest = {
     theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
   model, kat, viewer, bryly, druk, mech, tryb: ustawTryb, krecSam, krec: (id, d) => { const w = mech.wirnik(id); return w ? krecO(w, d) : false; },
   mechStan: () => ({ wirniki: mech.wirniki.size, zazebienia: mech.zazebienia.length, konflikty: mech.konflikty.map(k => k.rodzaj), sam: !!sam, lista: [...document.querySelectorAll('#mLista .mw')].map(d => d.textContent) }),
-  wez: typ => wezDoReki(typ, $('#polka').querySelector(`[data-typ="${typ}"]`)),
+  wez: typ => wezDoReki(typ, przyciskTypu(typ)), szuflada: id => { otworzSzuflade(id); return [...document.querySelectorAll('#szuflada .sz')].map(b => b.dataset.typ); },
   miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id + (x.strona ? '|' + x.strona : '')),
-  obroc, lustro, powiel, przenies,
+  obroc, lustro, powiel, przenies, luz, zepnij, spnijKlik, spinam: () => spinam && { etap: spinam.a ? 2 : 1, ile: (spinam.a ? spinam.cele : spinam.moje).length },
   przypnij: i => viewer.onPick({ miejsce: i }),
   kliknij: el => viewer.onPick(el == null ? null : { el }),
   parametr: (id, v) => { const el = model.el(zaz); if (el) zmien(() => model.ustawParametr(el, id, v)); },

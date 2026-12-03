@@ -3,7 +3,7 @@
   "ikona": [["path", { "d": "M14 24V9" }], ["circle", { "cx": 14, "cy": 6, "r": 2.5 }], ["path", { "d": "M9 24h10" }]],
   "parametry": [
     { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 2, "max": 10, "domyslnie": 5 },
-    { "id": "czubek", "nazwa": "Czubek", "typ": "lista", "opcje": [{ "id": "kulka", "nazwa": "Kulka" }, { "id": "talerz", "nazwa": "Talerz" }, { "id": "gwiazdka", "nazwa": "Gwiazdka" }], "domyslnie": "kulka" }
+    { "id": "czubek", "nazwa": "Czubek", "typ": "lista", "opcje": [{ "id": "kulka", "nazwa": "Kulka" }, { "id": "talerz", "nazwa": "Talerz" }, { "id": "gwiazdka", "nazwa": "Gwiazdka" }, { "id": "flaga", "nazwa": "Flaga" }, { "id": "lampa", "nazwa": "Lampa" }], "domyslnie": "kulka" }
   ],
   "zmienne": { "Z": "M + wys*M" },
   "bryla": [
@@ -13,6 +13,11 @@
     { "ksztalt": "walec", "gdy": "czubek == 'talerz'", "os": "z", "srodek": [0, 0, "Z"], "r": 5, "r2": 18, "h": 12 },
     { "ksztalt": "profil", "gdy": "czubek == 'gwiazdka'", "os": "y", "srodek": [0, 0, "Z + 4"], "grubosc": 8,
       "punkty": [[0, 16], [3.8, 5.2], [15.2, 4.9], [6.1, -2], [9.4, -12.9], [0, -6.4], [-9.4, -12.9], [-6.1, -2], [-15.2, 4.9], [-3.8, 5.2]] }
+,
+    { "ksztalt": "profil", "gdy": "czubek == 'flaga'", "os": "y", "srodek": [0, 0, 0], "grubosc": 8, "punkty": [[0, "Z - 26"], [26, "Z"], [0, "Z"]] },
+    { "ksztalt": "walec", "gdy": "czubek == 'lampa'", "os": "z", "srodek": [0, 0, "Z - 12"], "r": 5, "r2": 9, "h": 4 },
+    { "ksztalt": "walec", "gdy": "czubek == 'lampa'", "os": "z", "srodek": [0, 0, "Z - 5.5"], "r": 9, "h": 9.2 },
+    { "ksztalt": "kula", "gdy": "czubek == 'lampa'", "srodek": [0, 0, "Z - 1"], "r": 9 }
   ],
   "zaczepy": [
     { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] }

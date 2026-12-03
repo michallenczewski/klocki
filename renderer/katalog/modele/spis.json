@@ -18,5 +18,17 @@
  {
   "id": "lodz-pajak",
   "nazwa": "Łódź-pająk"
+ },
+ {
+  "id": "silnik",
+  "nazwa": "Silnik dwutłokowy"
+ },
+ {
+  "id": "przekladnia",
+  "nazwa": "Przekładnia"
+ },
+ {
+  "id": "machacz",
+  "nazwa": "Robot machający"
  }
 ]

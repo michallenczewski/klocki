@@ -4,13 +4,16 @@
   "parametry": [
     { "id": "lopaty", "nazwa": "Łopaty", "typ": "liczba", "min": 2, "max": 6, "domyslnie": 3 },
     { "id": "dl", "nazwa": "Długość łopaty", "typ": "moduly", "min": 2, "max": 8, "domyslnie": 4 },
-    { "id": "maszt", "nazwa": "Maszt", "typ": "moduly", "min": 0, "max": 6, "domyslnie": 2 }
+    { "id": "maszt", "nazwa": "Maszt", "typ": "moduly", "min": 0, "max": 6, "domyslnie": 2 },
+    { "id": "ksztalt", "nazwa": "Kształt łopat", "typ": "lista", "opcje": [{ "id": "prosta", "nazwa": "Proste" }, { "id": "szeroka", "nazwa": "Szerokie" }, { "id": "spiczasta", "nazwa": "Spiczaste" }], "domyslnie": "prosta" }
   ],
   "zmienne": { "H": "(maszt + 1)*M" },
   "bryla": [
     { "ksztalt": "walec", "os": "z", "srodek": [0, 0, "H/2"], "r": 9, "h": "H - LUZ", "segmenty": 32 },
     { "ksztalt": "powtorz", "os": "z", "ile": "lopaty", "elementy": [
-      { "ksztalt": "prostopadloscian", "srodek": ["dl*M/2 + 4", 0, "H - 4"], "rozmiar": ["dl*M", 15, 6] }
+      { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'prosta'", "srodek": ["dl*M/2 + 4", 0, "H - 4"], "rozmiar": ["dl*M", 15, 6] },
+      { "ksztalt": "profil", "gdy": "ksztalt == 'szeroka'", "os": "z", "srodek": [0, 0, "H - 4"], "grubosc": 6, "punkty": [[4, -5], ["dl*M - 2", -13], ["dl*M + 4", -9], ["dl*M + 4", 9], ["dl*M - 2", 13], [4, 5]] },
+      { "ksztalt": "profil", "gdy": "ksztalt == 'spiczasta'", "os": "z", "srodek": [0, 0, "H - 4"], "grubosc": 6, "punkty": [[4, -8], ["dl*M + 4", -4], ["dl*M + 4", 4], [4, 8]] }
     ] }
   ],
   "zaczepy": [

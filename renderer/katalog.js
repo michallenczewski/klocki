@@ -58,10 +58,12 @@ function num(v, c) { const x = licz(v, c); if (typeof x !== 'number' || !Number.
 /* ---------- wczytanie ---------- */
 export async function wczytajKatalog(pobierz = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); })) {
   const polaczenia = await pobierz('katalog/polaczenia.json'), spis = await pobierz('katalog/czesci/spis.json');
+  // spis: kategorie półki z listami części („os” to łącznik programu, nie ma przepisu)
+  const kategorie = (Array.isArray(spis) ? [{ id: 'czesci', nazwa: 'Części', czesci: spis }] : spis.kategorie).map(k => ({ id: k.id, nazwa: k.nazwa, lego: !!k.lego, ikona: k.ikona, czesci: k.czesci.slice() }));
   const czesci = {};
-  for (const id of spis) czesci[id] = await pobierz('katalog/czesci/' + id + '.json');
+  for (const k of kategorie) for (const id of k.czesci) if (id !== 'os' && !czesci[id]) czesci[id] = await pobierz('katalog/czesci/' + id + '.json');
   let modele = []; try { modele = await pobierz('katalog/modele/spis.json'); } catch (e) {}   // gotowe modele: [{ id, nazwa }]
-  return { polaczenia, czesci, stale: polaczenia.stale, modele: Array.isArray(modele) ? modele : [] };
+  return { polaczenia, czesci, kategorie, stale: polaczenia.stale, modele: Array.isArray(modele) ? modele : [] };
 }
 
 export function domyslne(czesc) { const o = {}; for (const p of czesc.parametry) o[p.id] = p.domyslnie; return o; }
@@ -91,6 +93,12 @@ export function bryla(kat, czesc, par, c = kontekst(kat, czesc, par)) {
         const ile = Math.round(num(b.ile, c)), os = OSIE[b.os];
         if (!(ile >= 0 && ile <= MAX_POWTORZ) || !os) throw new Error('powtorz: od 0 do ' + MAX_POWTORZ + ' razy wokół osi x, y albo z');
         for (let k = 0; k < ile; k++) idz(b.elementy, razy(m, obrot(os, 360 * k / ile)), { ...c, k });
+        continue;
+      }
+      if (b.ksztalt === 'szereg') {   // kopie przesuwane o „krok” (zęby listwy, ogniwa gąsienicy)
+        const ile = Math.round(num(b.ile, c)), kr = (b.krok || []).map(v => num(v, c));
+        if (!(ile >= 0 && ile <= MAX_POWTORZ) || kr.length !== 3) throw new Error('szereg: od 0 do ' + MAX_POWTORZ + ' razy z krokiem [x, y, z]');
+        for (let k = 0; k < ile; k++) idz(b.elementy, razy(m, przesun(kr[0] * k, kr[1] * k, kr[2] * k)), { ...c, k });
         continue;
       }
       const sr = (b.srodek || [0, 0, 0]).map(v => num(v, c)), mm = razy(m, przesun(...sr)), x = { ksztalt: b.ksztalt, rola: b.rola || czesc.rola || 'korpus', macierz: mm };
@@ -183,7 +191,8 @@ export function para(kat, element, w) { return kat.polaczenia.pary.find(p => p.e
 const NAZWA_ID = /^[a-z][a-z0-9_]{0,23}$/, ZAJETE = new Set(['M', 'LUZ', 'MM', 'pi', 'i', 'j', 'k', ...Object.keys(FUN)]);
 const ID_ZAJETE = ['os', 'kolek', 'kolek-tarcie', 'kolek-bez-tarcia'];   // nazwy łączników programu
 const ROLE_BRYL = ['korpus', 'nadbudowa', 'dodatek', 'opona', 'felga', 'otwor'];
-export function sprawdzPrzepis(kat, x) {
+// swoj: część z katalogu programu — wolno jej leżeć poza rastrem (belka kątowa), jeśli sama to zaznacza
+export function sprawdzPrzepis(kat, x, swoj = false) {
   const b = [], zle = t => { b.push(t); }, napis = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max;
   const wyr = v => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && v.length <= 200;
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { bledy: ['Przepis musi być obiektem JSON.'] };
@@ -192,7 +201,7 @@ export function sprawdzPrzepis(kat, x) {
   if (!napis(x.nazwa, 40)) zle('Pole „nazwa”: krótka polska nazwa części (do 40 znaków).');
   const c = { format: 'klocki-czesc', wersja: 1, id: x.id, nazwa: x.nazwa, pochodzenie: 'claude', rola: ROLE_BRYL.slice(0, 3).includes(x.rola) ? x.rola : 'dodatek', parametry: [], zmienne: {}, bryla: [], zaczepy: [], mocowanie: [] };
   // parametry
-  if (!Array.isArray(x.parametry) || x.parametry.length < 1 || x.parametry.length > 6) zle('„parametry”: od 1 do 6 parametrów.');
+  if (!Array.isArray(x.parametry) || x.parametry.length > 6) zle('„parametry”: najwyżej 6 parametrów.');
   else for (const p of x.parametry) {
     if (!p || typeof p.id !== 'string' || !NAZWA_ID.test(p.id) || ZAJETE.has(p.id)) { zle('Parametr: „id” to krótka nazwa z małych liter (nie M, LUZ, MM, pi, i, j, k ani nazwa funkcji): ' + JSON.stringify(p && p.id)); continue; }
     if (c.parametry.some(q => q.id === p.id)) { zle('Parametr „' + p.id + '” występuje dwa razy.'); continue; }
@@ -226,6 +235,10 @@ export function sprawdzPrzepis(kat, x) {
         if (gleboko || !OSIE[p.os] || !wyr(p.ile)) { zle('„powtorz”: potrzebne „os” (x, y, z), „ile” i „elementy”; nie zagnieżdżaj powtórzeń.'); continue; }
         o.os = p.os; o.ile = p.ile; o.elementy = bryly(p.elementy, true); out.push(o); continue;
       }
+      if (p.ksztalt === 'szereg') {
+        if (gleboko || !wyr(p.ile) || !trojka(p.krok)) { zle('„szereg”: potrzebne „ile”, „krok” [x, y, z] i „elementy”; nie zagnieżdżaj powtórzeń.'); continue; }
+        o.ile = p.ile; o.krok = p.krok.slice(); o.elementy = bryly(p.elementy, true); out.push(o); continue;
+      }
       if (p.srodek !== undefined) { if (!trojka(p.srodek)) { zle('Bryła: „srodek” to trzy wyrażenia [x, y, z].'); continue; } o.srodek = p.srodek.slice(); }
       if (p.ksztalt === 'prostopadloscian') { if (!trojka(p.rozmiar)) { zle('Prostopadłościan: „rozmiar” to trzy wyrażenia.'); continue; } o.rozmiar = p.rozmiar.slice(); }
       else if (p.ksztalt === 'walec') { if (!wyr(p.r) || !wyr(p.h) || (p.os !== undefined && !OSIE[p.os]) || (p.r2 !== undefined && !wyr(p.r2))) { zle('Walec: potrzebne „r”, „h” i „os” (x, y, z).'); continue; } Object.assign(o, { os: p.os || 'z', r: p.r, h: p.h }); if (p.r2 !== undefined) o.r2 = p.r2; if (Number.isFinite(p.segmenty)) o.segmenty = p.segmenty; }
@@ -233,7 +246,7 @@ export function sprawdzPrzepis(kat, x) {
       else if (p.ksztalt === 'profil') {
         if (!Array.isArray(p.punkty) || p.punkty.length < 3 || p.punkty.length > 40 || p.punkty.some(q => !Array.isArray(q) || q.length !== 2 || !q.every(wyr)) || !wyr(p.grubosc) || (p.os !== undefined && !OSIE[p.os])) { zle('Profil: od 3 do 40 punktów [a, b], „grubosc” i „os”.'); continue; }
         Object.assign(o, { os: p.os || 'y', grubosc: p.grubosc, punkty: p.punkty.map(q => q.slice()) });
-      } else { zle('Nieznany kształt „' + p.ksztalt + '”. Są: prostopadloscian, walec, kula, profil, powtorz.'); continue; }
+      } else { zle('Nieznany kształt „' + p.ksztalt + '”. Są: prostopadloscian, walec, kula, profil, powtorz, szereg.'); continue; }
       out.push(o);
     }
     return out;
@@ -243,19 +256,24 @@ export function sprawdzPrzepis(kat, x) {
   if (!Array.isArray(x.zaczepy) || !x.zaczepy.length || x.zaczepy.length > 12) zle('„zaczepy”: od 1 do 12 grup.');
   else for (const z of x.zaczepy) {
     const osiowy = Array.isArray(z && z.n) && z.n.length === 3 && z.n.every(v => v === 0 || v === 1 || v === -1) && z.n.filter(v => v !== 0).length === 1;
-    if (!z || typeof z.grupa !== 'string' || !NAZWA_ID.test(z.grupa) || c.zaczepy.some(q => q.grupa === z.grupa) || !['okragly', 'krzyzowy'].includes(z.typ) || !['gniazdo', 'podstawa'].includes(z.rola) || !trojka(z.p) || !osiowy) { zle('Zaczep „' + (z && z.grupa) + '”: potrzebne „grupa” (bez powtórzeń), „typ” (okragly, krzyzowy), „rola” (gniazdo, podstawa), „p” (trzy wyrażenia) i „n” (kierunek wzdłuż jednej osi, np. [0, 0, 1]).'); continue; }
+    if (!z || typeof z.grupa !== 'string' || !NAZWA_ID.test(z.grupa) || c.zaczepy.some(q => q.grupa === z.grupa) || !['okragly', 'krzyzowy', 'suwak', 'prowadnica'].includes(z.typ) || !['gniazdo', 'podstawa'].includes(z.rola) || !trojka(z.p) || !osiowy) { zle('Zaczep „' + (z && z.grupa) + '”: potrzebne „grupa” (bez powtórzeń), „typ” (okragly, krzyzowy), „rola” (gniazdo, podstawa), „p” (trzy wyrażenia) i „n” (kierunek wzdłuż jednej osi, np. [0, 0, 1]).'); continue; }
     const o = { grupa: z.grupa, typ: z.typ, rola: z.rola, p: z.p.slice(), n: z.n.slice() };
     for (const r of ['i', 'j']) if (z[r] !== undefined) { if (!Array.isArray(z[r]) || z[r].length !== 2 || !z[r].every(wyr)) { zle('Zaczep „' + z.grupa + '”: zakres „' + r + '” to [od, do].'); continue; } o[r] = z[r].slice(); }
     if (z.j !== undefined && z.i === undefined) zle('Zaczep „' + z.grupa + '”: zakres „j” wymaga zakresu „i”.');
     if (z.gdy !== undefined && wyr(z.gdy)) o.gdy = z.gdy;
     if (z.pomin !== undefined && wyr(z.pomin)) o.pomin = z.pomin;
-    if (z.przelotowy === true) { if (!wyr(z.dlugosc)) { zle('Zaczep „' + z.grupa + '”: otwór przelotowy potrzebuje „dlugosc”.'); continue; } o.przelotowy = true; o.dlugosc = z.dlugosc; }
+    if (z.typ === 'prowadnica') { if (!wyr(z.dlugosc)) { zle('Zaczep „' + z.grupa + '”: prowadnica potrzebuje „dlugosc” (skok).'); continue; } o.dlugosc = z.dlugosc; }
+    else if (z.przelotowy === true) { if (!wyr(z.dlugosc)) { zle('Zaczep „' + z.grupa + '”: otwór przelotowy potrzebuje „dlugosc”.'); continue; } o.przelotowy = true; o.dlugosc = z.dlugosc; }
     c.zaczepy.push(o);
   }
   if (!Array.isArray(x.mocowanie) || x.mocowanie.length < 1 || x.mocowanie.length > 2 || x.mocowanie.some(m => !Array.isArray(m) || !m.length || m.length > 3 || typeof m[0] !== 'string' || !m.slice(1).every(wyr))) zle('„mocowanie”: jedna albo dwie pozycje [grupa, numery…], którymi część przypina się do innej.');
   else c.mocowanie = x.mocowanie.map(m => m.slice());
   if (x.kolek === 'kolek-bez-tarcia') c.kolek = x.kolek;
   if (x.naOsi !== undefined && wyr(x.naOsi)) c.naOsi = x.naOsi;
+  // części mechaniczne: zębatka (liczba zębów), rodzaj zazębienia, listwa zębata, belki na kołkach
+  if (x.zebatka !== undefined && wyr(x.zebatka)) { c.zebatka = x.zebatka; if (['czolowa', 'stozkowa', 'podwojna', 'koronowa', 'slimak'].includes(x.zazebienie)) c.zazebienie = x.zazebienie; if (x.osZebow === 'z') c.osZebow = 'z'; if (Array.isArray(x.srodekZebow) && x.srodekZebow.length === 3 && x.srodekZebow.every(Number.isFinite)) c.srodekZebow = x.srodekZebow.slice(); }
+  if (x.listwa && wyr(x.listwa.dlugosc) && wyr(x.listwa.wysokosc)) c.listwa = { dlugosc: x.listwa.dlugosc, wysokosc: x.listwa.wysokosc };
+  for (const f of ['kolkiWszedzie', 'mozeSam']) if (x[f] === true) c[f] = true;
   const g = x.druk && x.druk.gora; c.druk = { gora: Array.isArray(g) && g.length === 3 && g.every(v => v === 0 || v === 1 || v === -1) && g.filter(v => v !== 0).length === 1 ? g.slice() : [0, 0, 1] };
   c.ikona = (Array.isArray(x.ikona) ? x.ikona : []).slice(0, 8).filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object').map(([t, a]) => [t, Object.fromEntries(Object.entries(a).filter(([k, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 300)))]);
   if (!c.ikona.length) c.ikona = [['rect', { x: 6, y: 6, width: 16, height: 16, rx: 3 }]];
@@ -270,11 +288,13 @@ export function sprawdzPrzepis(kat, x) {
     const przy = ' (przy ' + JSON.stringify(p) + ')';
     try {
       const br = bryla(kat, c, p), za = zaczepy(kat, c, p), mo = mocowanie(kat, c, p);
+      if (c.zebatka !== undefined) { const n = wartosc(kat, c, p, c.zebatka); if (!(n >= 1 && n <= 200)) zle('„zebatka” musi dawać od 1 do 200 zębów' + przy + '.'); }
+      if (c.listwa) { wartosc(kat, c, p, c.listwa.dlugosc); wartosc(kat, c, p, c.listwa.wysokosc); }
       if (c.naOsi !== undefined) { const n = wartosc(kat, c, p, c.naOsi); if (!(n >= 1 && n <= 8)) zle('„naOsi” musi dawać od 1 do 8 modułów' + przy + '.'); }
       if (!br.some(q => q.rola !== 'otwor')) zle('Bryła jest pusta' + przy + '.');
       if (br.some(q => (q.rozmiar || [q.r, q.h, q.grubosc].filter(v => v !== undefined)).some(v => !(v > 0)))) zle('Bryła ma wymiar zerowy albo ujemny' + przy + '.');
       if (za.length > 400) zle('Za dużo zaczepów' + przy + ': ' + za.length + '.');
-      const poza = za.find(q => q.p.some(v => Math.abs(v / 10 - Math.round(v / 10)) > 1e-9));
+      const poza = !(swoj && x.pozaRastrem === true) && za.find(q => q.p.some(v => Math.abs(v / 10 - Math.round(v / 10)) > 1e-9));
       if (poza) zle('Zaczep „' + poza.id + '” leży poza rastrem Technic (położenia muszą być wielokrotnością 10, czyli pół modułu)' + przy + ': ' + poza.p.join(', ') + '.');
       for (const id of mo) { const q = za.find(z => z.id === id); if (!q) zle('Mocowanie wskazuje zaczep „' + id + '”, którego nie ma' + przy + '.'); else if (q.rola !== 'podstawa' && !q.przelotowy) zle('Zaczep mocowania „' + id + '” musi mieć rolę „podstawa” (albo być otworem przelotowym).'); }
       const pu = pudelko(br), roz = [0, 1, 2].map(i => (pu.max[i] - pu.min[i]) * 0.4);

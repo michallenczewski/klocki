@@ -25,7 +25,9 @@ const skal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export function zWektoraNaWektor(a, b) {
   const d = skal(a, b);
   if (d > 1 - 1e-9) return JEDN.slice();
-  if (d < -1 + 1e-9) {   // przeciwne: pół obrotu wokół dowolnej osi prostopadłej
+  if (d < -1 + 1e-9) {   // przeciwne: pół obrotu wokół osi prostopadłej — poziomy kierunek odwracamy wokół pionu,
+    // żeby część przypięta z drugiej strony nie stawała do góry nogami
+    if (Math.abs(a[2]) < 1e-6) return obrot([0, 0, 1], 180);
     let o = krzyz(a, [0, 0, 1]); if (Math.hypot(...o) < 1e-6) o = krzyz(a, [1, 0, 0]);
     const l = Math.hypot(...o); return obrot(o.map(v => v / l), 180);
   }

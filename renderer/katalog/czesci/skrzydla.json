@@ -2,22 +2,27 @@
   "format": "klocki-czesc", "wersja": 1, "id": "skrzydla", "nazwa": "Skrzydła", "pochodzenie": "wbudowana", "rola": "dodatek",
   "ikona": [["path", { "d": "M3 17l9-6h4l9 6-9-2h-4z" }]],
   "parametry": [
-    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "proste", "nazwa": "Proste" }, { "id": "strzala", "nazwa": "Strzała" }, { "id": "okragle", "nazwa": "Okrągłe" }], "domyslnie": "strzala" },
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "proste", "nazwa": "Proste" }, { "id": "strzala", "nazwa": "Strzała" }, { "id": "okragle", "nazwa": "Okrągłe" }, { "id": "skosne", "nazwa": "Skośne" }, { "id": "trapez", "nazwa": "Zwężane" }], "domyslnie": "strzala" },
     { "id": "rozp", "nazwa": "Rozpiętość", "typ": "moduly", "min": 5, "max": 25, "krok": 2, "domyslnie": 11 },
     { "id": "gl", "nazwa": "Głębokość", "typ": "moduly", "min": 2, "max": 6, "krok": 2, "domyslnie": 2 }
   ],
-  "zmienne": { "G": "gl*M - LUZ", "R": "rozp*M - LUZ", "T": "M - LUZ" },
+  "zmienne": { "G": "gl*M - LUZ", "R": "rozp*M - LUZ", "T": "M - LUZ", "sw": "floor((rozp - 1)/4)*M",
+    "kx": "ksztalt == 'trapez' ? 0 : ksztalt == 'skosne' ? -gl*M/2 + M/2 - sw : -gl*M/2 + M/2" },
   "bryla": [
     { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'proste'", "srodek": [0, 0, "M/2"], "rozmiar": ["G", "R", "T"] },
     { "ksztalt": "profil", "gdy": "ksztalt == 'strzala'", "os": "z", "srodek": [0, 0, "M/2"], "grubosc": "T",
       "punkty": [["G/2", "-M/2"], ["G/2", "M/2"], ["-G/2 + M", "R/2"], ["-G/2", "R/2"], ["-G/2", "-R/2"], ["-G/2 + M", "-R/2"]] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'skosne'", "os": "z", "srodek": [0, 0, "M/2"], "grubosc": "T",
+      "punkty": [["G/2", "-M/2"], ["G/2", "M/2"], ["-G/2 - sw + M", "R/2"], ["-G/2 - sw", "R/2"], ["-G/2", "M/2"], ["-G/2", "-M/2"], ["-G/2 - sw", "-R/2"], ["-G/2 - sw + M", "-R/2"]] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'trapez'", "os": "z", "srodek": [0, 0, "M/2"], "grubosc": "T",
+      "punkty": [["G/2", "-M/2"], ["G/2", "M/2"], ["M/2", "R/2"], ["-M/2", "R/2"], ["-G/2", "M/2"], ["-G/2", "-M/2"], ["-M/2", "-R/2"], ["M/2", "-R/2"]] },
     { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'okragle'", "srodek": [0, 0, "M/2"], "rozmiar": ["G", "R - G", "T"] },
     { "ksztalt": "walec", "gdy": "ksztalt == 'okragle'", "os": "z", "srodek": [0, "(R - G)/2", "M/2"], "r": "G/2", "h": "T" },
     { "ksztalt": "walec", "gdy": "ksztalt == 'okragle'", "os": "z", "srodek": [0, "-(R - G)/2", "M/2"], "r": "G/2", "h": "T" }
   ],
   "zaczepy": [
     { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] },
-    { "grupa": "koniec", "typ": "okragly", "rola": "gniazdo", "i": [0, 1], "p": ["-gl*M/2 + M/2", "(i*2 - 1)*(rozp - 1)/2*M", "M"], "n": [0, 0, 1] }
+    { "grupa": "koniec", "typ": "okragly", "rola": "gniazdo", "i": [0, 1], "p": ["kx", "(i*2 - 1)*(rozp - 1)/2*M", "M"], "n": [0, 0, 1] }
   ],
   "mocowanie": [["spod", 0], ["spod", 1]],
   "druk": { "gora": [0, 0, 1] }

@@ -1,0 +1,30 @@
+{
+  "format": "klocki-czesc",
+  "wersja": 1,
+  "id": "walec-drogowy",
+  "nazwa": "Walec",
+  "pochodzenie": "wbudowana",
+  "ikona": [["rect", { "x": 4, "y": 7, "width": 20, "height": 14, "rx": 2 }], ["path", { "d": "M2 14h2M24 14h2" }]],
+  "parametry": [
+    { "id": "srednica", "nazwa": "Średnica", "typ": "mm", "min": 32, "max": 80, "krok": 4, "domyslnie": 48 },
+    { "id": "szer", "nazwa": "Szerokość", "typ": "moduly", "min": 2, "max": 8, "domyslnie": 4 }
+  ],
+  "zmienne": {
+    "R": "srednica*MM/2",
+    "W": "szer*M - LUZ"
+  },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "-W/2 + 1.5", 0], "r": "R - 3", "r2": "R", "h": 3, "rola": "opona" },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R", "h": "W - 5.8", "rola": "opona" },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "W/2 - 1.5", 0], "r": "R", "r2": "R - 3", "h": 3, "rola": "opona" },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0.5, 0], "r": "R*0.5", "h": "W + 1", "rola": "felga" },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 1, 0], "r": "M*0.55", "h": "W + 2", "rola": "felga" }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W + 2", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": "szer",
+  "parami": true,
+  "druk": { "gora": [0, 1, 0] }
+}

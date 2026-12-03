@@ -4,13 +4,13 @@
 import * as K from './katalog.js';
 import { JEDN, razy, przesun, obrot, zWektoraNaWektor, punkt, kierunek, odwroc, OSIE } from './macierze.js';
 
-export const FORMAT = 'klocki', WERSJA = 1;
+export const FORMAT = 'klocki', WERSJA = 2;
 const M = 20;
 
 // łączniki LEGO (kupione albo drukowane) opisuje program, a nie przepis z katalogu
 const DL_OSI = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 32];
 const LACZNIKI = {
-  os: { id: 'os', nazwa: 'Oś', lacznik: true, pochodzenie: 'lego', parametry: [{ id: 'dlugosc', nazwa: 'Długość', typ: 'moduly', min: 2, max: 32, wartosci: DL_OSI, domyslnie: 4 }],
+  os: { id: 'os', nazwa: 'Oś', lacznik: true, pochodzenie: 'lego', parametry: [{ id: 'dlugosc', nazwa: 'Długość', typ: 'moduly', min: 2, max: 32, wartosci: DL_OSI, domyslnie: 4 }, { id: 'wysun', nazwa: 'Wysunięcie', typ: 'pol', min: -12, max: 12, domyslnie: 0 }],
     ikona: [['path', { d: 'M4 14h20' }], ['path', { d: 'M4 11v6M24 11v6' }]] },
   'kolek-tarcie': { id: 'kolek-tarcie', nazwa: 'Kołek z tarciem', lacznik: true, parametry: [] },
   'kolek-bez-tarcia': { id: 'kolek-bez-tarcia', nazwa: 'Kołek bez tarcia', lacznik: true, parametry: [] },
@@ -42,7 +42,7 @@ function nachodza(p, q) {
 const blisko = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.5;
 
 export class Model {
-  constructor(kat) { this.kat = kat; this.elementy = []; this.nast = 1; this._uklad = null; }
+  constructor(kat) { this.kat = kat; this.elementy = []; this.spiecia = []; this.nast = 1; this._uklad = null; }
 
   // łączniki programu mają pierwszeństwo przed katalogiem (część z półki nie może ich przesłonić)
   czesc(el) { const t = el && el.typ; return typeof t !== 'string' ? null : Object.hasOwn(LACZNIKI, t) ? LACZNIKI[t] : Object.hasOwn(this.kat.czesci, t) ? this.kat.czesci[t] : null; }
@@ -64,7 +64,13 @@ export class Model {
     }
     return this.licz(el, () => K.zaczep(this.kat, c, this.parametry(el), id), null);
   }
-  mocowanie(el) { const c = this.czesc(el); return c.lacznik ? [el.typ === 'os' ? 'poz:0' : 'srodek'] : this.licz(el, () => K.mocowanie(this.kat, c, this.parametry(el)), []); }
+  mocowanie(el) { const c = this.czesc(el); return c.lacznik ? [el.typ === 'os' ? 'poz:' + this.wysun(el) : 'srodek'] : this.licz(el, () => K.mocowanie(this.kat, c, this.parametry(el)), []); }
+  // części dodawane parami razem z osią (koła)
+  parami(typ) { const c = this.kat.czesci[typ]; return !!(c && c.parami && !Object.hasOwn(LACZNIKI, typ)); }
+  // którym miejscem oś siedzi w środku otworu (w połówkach modułu od swojego środka)
+  wysun(os) { return os.typ === 'os' ? Math.round(+this.parametry(os).wysun) || 0 : 0; }
+  // część na jednym kołku bez tarcia obraca się; inaczej trzymają ją dwa kołki
+  luzny(e) { return e.luz !== undefined ? !!e.luz : this.czesc(e).kolek === 'kolek-bez-tarcia'; }
   bryla(el) { const c = this.czesc(el); return c.lacznik ? [] : this.licz(el, () => K.bryla(this.kat, c, this.parametry(el)), []); }
   // ile modułów osi zajmuje część nasadzona na oś (koło: swoją szerokość); 0 = tej części nie nasadza się na oś
   naOsi(typ, par) { const c = this.kat.czesci[typ]; if (!c || c.naOsi === undefined || Object.hasOwn(LACZNIKI, typ)) return 0; try { return Math.min(8, Math.max(1, Math.round(K.wartosc(this.kat, c, par || K.domyslne(c), c.naOsi)) || 1)); } catch (e) { return 1; } }
@@ -91,24 +97,16 @@ export class Model {
       const r = e.rodzic != null && this.el(e.rodzic);
       if (!r || e.rodzic === id || stos.has(e.rodzic)) { if (e.rodzic != null) o.ostrzezenia.push('Ten element stracił miejsce, do którego był przypięty.'); return o; }
       stos.add(id);
-      const rm = wSwiecie(r.id, stos).m, pz = this.zaczep(r, e.zaczepRodzica), cz = this.zaczep(e, e.zaczep);
-      if (!pz || !cz) { o.m = rm; o.ostrzezenia.push('Ten element stracił miejsce, do którego był przypięty.'); return o; }
-      if (pz.poza) o.ostrzezenia.push(r.typ === 'os' ? 'Oś jest za krótka — ta część już się na niej nie mieści.' : 'Miejsca, do którego przypięto ten element, już nie ma — zmieniły się wymiary rodzica.');
-      const pr = K.para(this.kat, cz.typ, pz.typ), wsp = pr && pr.ustawienie === 'wspolosiowo';
-      if (!pr) o.ostrzezenia.push('Te dwa otwory do siebie nie pasują.');
-      // naprzeciw: styk do styku (kołkiem); współosiowo: oś w otworze albo część na osi. Kołek w otworze przelotowym siedzi
-      // w jego końcu. lustro: część nasadzona na oś drugą stroną (np. lewe koło — felgą na zewnątrz).
-      const P = !wsp || (cz.typ === 'kolek' && e.strona) ? styk(pz, e.strona) : pz, C = wsp ? cz : styk(cz, -1);
-      const cel = wsp && !e.lustro ? P.n : P.n.map(v => -v);
-      // część, która obraca się na osi swobodnie (okrągły otwór), nie kręci się razem z osią
-      const luzna = r.typ === 'os' && pr && pr.swoboda === 'obrot' ? -(r.kat || 0) : 0;
-      o.m = razy(rm, przesun(...P.p), obrot(P.n, (e.obrot || 0) * 90 + (e.kat || 0) + luzna), zWektoraNaWektor(C.n, cel), przesun(...C.p.map(v => -v)));
+      const rm = wSwiecie(r.id, stos).m, z = this.zlacze(e);
+      if (!z) { o.m = rm; o.ostrzezenia.push('Ten element stracił miejsce, do którego był przypięty.'); return o; }
+      o.ostrzezenia.push(...z.ostrzezenia);
+      o.m = razy(rm, z.A, przesun(...z.n.map(v => v * (e.suw || 0))), obrot(z.n, z.kat0 + (e.kat || 0) - (z.luzna ? r.kat || 0 : 0)), z.B);
       return o;
     };
     for (const e of this.elementy) wSwiecie(e.id);
     // pozostałe zaczepy mocowania (np. drugi kołek) muszą trafić w otwór rodzica
     for (const e of this.elementy) {
-      const r = e.rodzic != null && this.el(e.rodzic), mc = this.mocowanie(e); if (!r || mc.length < 2 || this.czesc(r).lacznik) continue;
+      const r = e.rodzic != null && this.el(e.rodzic), mc = this.mocowanie(e); if (!r || mc.length < 2 || this.czesc(r).lacznik || this.czesc(e).lacznik || this.luzny(e)) continue;
       const wolne = this.styki(r, u).map(x => x.p);
       for (const id of mc.slice(1)) {
         const z = this.zaczep(e, id); if (!z) continue;
@@ -124,6 +122,28 @@ export class Model {
       if (e.nalezy != null && this.el(e.nalezy)) { const w = u.get(e.nalezy).ostrzezenia; for (const t of o) if (!w.includes(t)) w.push(t); }
     }
     this._uklad = u; return u;
+  }
+  // Złącze elementu z rodzicem: położenie = rodzic · A · przesunięcie(n·suw) · obrót(n, kat0 + kat) · B.
+  // Z tych samych stałych korzysta mechanika, żeby szybko liczyć ruch.
+  zlacze(e) {
+    const r = e.rodzic != null && this.el(e.rodzic); if (!r) return null;
+    const pz = this.zaczep(r, e.zaczepRodzica), cz = e.typ === 'os' ? pozOsi(this.wysun(e)) : this.zaczep(e, e.zaczep);
+    if (!pz || !cz) return null;
+    const ostrzezenia = [];
+    if (pz.poza) ostrzezenia.push(r.typ === 'os' ? 'Oś jest za krótka — ta część już się na niej nie mieści.' : 'Miejsca, do którego przypięto ten element, już nie ma — zmieniły się wymiary rodzica.');
+    const pr = K.para(this.kat, cz.typ, pz.typ), wsp = pr && pr.ustawienie === 'wspolosiowo';
+    if (!pr) ostrzezenia.push('Te dwa otwory do siebie nie pasują.');
+    // naprzeciw: styk do styku (kołkiem); współosiowo: oś w otworze albo część na osi. Kołek w otworze przelotowym siedzi
+    // w jego końcu. lustro: część nasadzona na oś drugą stroną (np. lewe koło — felgą na zewnątrz).
+    const P = !wsp || (cz.typ === 'kolek' && e.strona) ? styk(pz, e.strona) : pz, C = wsp ? cz : styk(cz, -1);
+    const cel = wsp && !e.lustro ? P.n : P.n.map(v => -v);
+    // swoboda złącza: 'obrot', 'przesuw' albo 'sztywno'
+    let swoboda = 'sztywno';
+    if (this.czesc(e).lacznik && e.typ !== 'os') swoboda = 'sztywno';
+    else if (wsp && pr) swoboda = pr.swoboda === 'obrot' || pr.swoboda === 'przesuw' ? pr.swoboda : 'sztywno';
+    else if (pr && cz.typ === 'okragly' && this.luzny(e)) swoboda = 'obrot';
+    // część, która obraca się na osi swobodnie (okrągły otwór), nie kręci się razem z osią
+    return { A: przesun(...P.p), n: P.n, B: razy(zWektoraNaWektor(C.n, cel), przesun(...C.p.map(v => -v))), kat0: (e.obrot || 0) * 90, luzna: r.typ === 'os' && swoboda === 'obrot', swoboda, skok: pz.dlugosc || 0, ostrzezenia };
   }
   // zaczep w świecie: punkt i kierunek (dla otworu przelotowego ze stroną — jego koniec)
   wSwiecie(el, z, strona) { const m = this.uklad().get(el.id).m, s = strona ? styk(z, strona) : z; return { p: punkt(m, s.p), n: kierunek(m, s.n) }; }
@@ -192,11 +212,11 @@ export class Model {
     return s;
   }
   // połowa otworu przelotowego, w którym siedzi oś, w połówkach modułu (0 = oś nie siedzi w otworze)
-  polOtworu(os) { const r = os.rodzic != null && this.el(os.rodzic), pz = r && this.zaczep(r, os.zaczepRodzica); return pz && pz.przelotowy ? Math.round((pz.dlugosc + 2) / M) : 0; }
+  polOtworu(os) { const r = os.rodzic != null && this.el(os.rodzic), pz = r && this.zaczep(r, os.zaczepRodzica); return pz && (pz.przelotowy || pz.typ === 'krzyzowy') ? Math.round((pz.dlugosc + 2) / M) : 0; }
   // wolne miejsca na osi dla części szerokiej na w modułów: środki k (w połówkach modułu od środka osi)
   wolneNaOsi(os, w, bez) {
-    const L = this.parametry(os).dlugosc, zajete = [], h = this.polOtworu(os);
-    if (h) zajete.push([-h, h]);
+    const L = this.parametry(os).dlugosc, zajete = [], h = this.polOtworu(os), k0 = this.wysun(os);
+    if (h) zajete.push([k0 - h, k0 + h]);
     for (const d of this.dzieci(os.id)) {
       if (bez && bez.has(d.id)) continue;
       const k = /^poz:(-?\d+)$/.exec(d.zaczepRodzica || ''), wd = this.naOsi(d.typ, this.parametry(d)) || 1;
@@ -204,7 +224,6 @@ export class Model {
     }
     const out = [];
     for (let k = -L + w; k <= L - w; k++) {
-      if (((k - w - h) % 2 + 2) % 2) continue;                       // boki części na granicach modułów, licząc od boku rodzica
       if (zajete.some(([a, b]) => k - w < b && k + w > a)) continue;
       out.push(k);
     }
@@ -214,7 +233,7 @@ export class Model {
   // (przenoszona część z tym, co na niej siedzi); par — parametry części (szerokość na osi)
   miejsca(typ, bez, par, tylkoOsie) {
     const zaj = this.zajete(), out = [], c = this.czesc({ typ }); if (!c) return out;
-    const wOtwor = typ === 'os' || (typ === 'kolo' && !tylkoOsie);   // oś (albo para kół z osią) w otwór przelotowy
+    const wOtwor = typ === 'os' || (this.parami(typ) && !tylkoOsie);   // oś (albo para kół z osią) w otwór przelotowy
     const w = this.naOsi(typ, par), mz = c.lacznik ? null : K.zaczep(this.kat, c, K.domyslne(c), K.mocowanie(this.kat, c, K.domyslne(c))[0]);
     const naKolki = !tylkoOsie && mz && mz.typ === 'okragly' && !!K.para(this.kat, 'okragly', 'okragly');
     for (const e of this.elementy) {
@@ -222,8 +241,13 @@ export class Model {
       if (e.typ === 'os') { if (w) for (const k of this.wolneNaOsi(e, w, bez)) out.push({ el: e, z: pozOsi(k) }); continue; }
       if (this.czesc(e).lacznik) continue;
       for (const z of this.zaczepy(e)) {
-        if (z.rola !== 'gniazdo' || z.poza || z.typ !== 'okragly') continue;
+        if (z.rola !== 'gniazdo' || z.poza) continue;
         const kl = e.id + '|' + z.id;
+        if (z.typ !== 'okragly') {   // otwór krzyżowy bierze oś na sztywno; prowadnica — suwak
+          const pasuje = z.typ === 'krzyzowy' ? typ === 'os' : !tylkoOsie && mz && !!K.para(this.kat, mz.typ, z.typ);
+          if (pasuje && !zaj.has(kl) && this.wolnyPrzelot(e, z)) out.push({ el: e, z });
+          continue;
+        }
         if (z.przelotowy) {
           if (wOtwor && this.wolnyPrzelot(e, z)) out.push({ el: e, z });
           if (naKolki && !zaj.has(kl)) for (const s of [1, -1]) if (!zaj.has(kl + '|' + s)) out.push({ el: e, z, strona: s });
@@ -237,7 +261,8 @@ export class Model {
 
   /* ---------- zmiany ---------- */
   nowy(typ, o = {}) {
-    const c = this.czesc({ typ }), e = { id: this.nast++, typ, parametry: K.domyslne(c), rodzic: null, zaczep: null, zaczepRodzica: null, obrot: 0, lustro: false, kat: 0, ...o };
+    const c = this.czesc({ typ }), e = { id: this.nast++, typ, parametry: null, rodzic: null, zaczep: null, zaczepRodzica: null, obrot: 0, lustro: false, kat: 0, ...o };
+    e.parametry = { ...K.domyslne(c), ...(o.parametry || {}) };
     this.elementy.push(e); this.zmiana(); return e;
   }
   // część przypięta do miejsca (albo pierwsza, gdy model jest pusty); par: parametry inne niż domyślne (powielanie)
@@ -245,15 +270,19 @@ export class Model {
     const c = this.czesc({ typ }); if (par) par = this.poprawione(c, par);
     const o = par ? { parametry: par } : {};
     if (!miejsce) { if (c.lacznik || this.naOsi(typ) && !c.mozeSam) throw new Error('ta część potrzebuje miejsca'); return this.nowy(typ, o); }
+    if (typ === 'os' && miejsce.z.typ === 'krzyzowy') {   // oś wciśnięta w otwór krzyżowy: jednym końcem równo z częścią, reszta wystaje
+      const h = Math.round(((miejsce.z.dlugosc || 0) + 2) / M), dl = par && par.dlugosc ? par.dlugosc : 3;
+      return this.nowy('os', { parametry: { dlugosc: dl, wysun: par && par.wysun ? par.wysun : -(dl - h) }, rodzic: miejsce.el.id, zaczep: 'poz:0', zaczepRodzica: miejsce.z.id });
+    }
     if (typ === 'os') {   // oś przez otwór: najkrótsza, która wystaje po module z każdej strony (chyba że podano długość)
       const szer = Math.round(((miejsce.z.dlugosc || 0) + 2) / M), dl = par && par.dlugosc ? par.dlugosc : DL_OSI.find(x => x >= szer + 2) || DL_OSI[DL_OSI.length - 1];
       return this.nowy('os', { parametry: { dlugosc: dl }, rodzic: miejsce.el.id, zaczep: 'poz:0', zaczepRodzica: miejsce.z.id });
     }
     if (miejsce.el.typ === 'os') return this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczep: K.mocowanie(this.kat, c, K.domyslne(c))[0], zaczepRodzica: miejsce.z.id, lustro: miejsce.z.k < 0 });
-    if (typ === 'kolo') return this.dodajKola(miejsce.el, miejsce.z.id, par);
+    if (this.parami(typ)) return this.dodajKola(miejsce.el, miejsce.z.id, par, typ);
     const e = this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczepRodzica: miejsce.z.id, ...(miejsce.strona ? { strona: miejsce.strona } : {}) });
     e.zaczep = this.mocowanie(e)[0]; this.zmiana();
-    this.kolki(e);
+    this.kolki(e); this.samLuz(e);
     return e;
   }
   poprawione(c, par) { const o = {}; for (const p of c.parametry) o[p.id] = K.popraw(p, par && Object.hasOwn(par, p.id) ? par[p.id] : p.domyslnie); return o; }
@@ -262,7 +291,7 @@ export class Model {
     this.elementy = this.elementy.filter(x => !(x.nalezy === e.id && this.czesc(x).lacznik && x.typ !== 'os')); this.zmiana();
     const r = e.rodzic != null && this.el(e.rodzic); if (!r || this.czesc(e).lacznik || this.czesc(r).lacznik) return;
     const mc = this.mocowanie(e), cz = this.zaczep(e, mc[0]); if (!cz || cz.typ !== 'okragly') return;
-    const u = this.uklad(), me = u.get(e.id).m, cele = this.styki(r, u), typ = this.czesc(e).kolek === 'kolek-bez-tarcia' ? 'kolek-bez-tarcia' : 'kolek-tarcie';
+    const luz = this.luzny(e), u = this.uklad(), me = u.get(e.id).m, cele = this.styki(r, u), typ = luz ? 'kolek-bez-tarcia' : 'kolek-tarcie';
     // otwory elementu: zaczepy mocowania, a dla belek wszystkie otwory
     const moje = this.czesc(e).kolkiWszedzie ? this.zaczepy(e).filter(z => z.typ === 'okragly') : mc.map(id => this.zaczep(e, id)).filter(Boolean);
     // otwór rodzica, w którym siedzi już oś, cudzy kołek albo inna część, nie dostaje kołka
@@ -271,12 +300,24 @@ export class Model {
     for (const z of moje) { const q = punkt(me, styk(z, -1).p), t = cele.find(o => blisko(o.p, q)); if (t && (z.id === mc[0] || wolny(t))) trafione.push({ t, q, pierwszy: z.id === mc[0] }); }
     const p0 = trafione.find(x => x.pierwszy); if (!p0) return;
     const reszta = trafione.filter(x => x !== p0).sort((a, b) => Math.hypot(...b.q.map((v, i) => v - p0.q[i])) - Math.hypot(...a.q.map((v, i) => v - p0.q[i])));
-    for (const x of [p0, ...(mc.length > 1 || this.czesc(e).kolkiWszedzie ? reszta.slice(0, 1) : [])])
+    for (const x of [p0, ...(!luz && (mc.length > 1 || this.czesc(e).kolkiWszedzie) ? reszta.slice(0, 1) : [])])
       this.nowy(typ, { rodzic: r.id, zaczep: 'srodek', zaczepRodzica: x.t.z.id, nalezy: e.id, ...(x.t.strona ? { strona: x.t.strona } : {}) });
+  }
+  // belka, którą trzyma tylko jeden kołek, obraca się na nim (dopóki ktoś nie zdecyduje inaczej)
+  samLuz(e) {
+    if (e.luz !== undefined || !this.czesc(e).kolkiWszedzie || !this.naKolkach(e)) return;
+    if (this.elementy.filter(x => x.nalezy === e.id && x.typ !== 'os').length === 1) { e.luz = true; this.kolki(e); }
   }
   // czy element siedzi na kołkach (wtedy można go obracać co 90°)
   naKolkach(e) { const r = e.rodzic != null && this.el(e.rodzic), z = r && r.typ !== 'os' && e.zaczep && this.zaczep(e, e.zaczep); return !!z && z.typ === 'okragly' && !this.czesc(e).lacznik; }
-  obroc(e) { if (!this.naKolkach(e)) return false; e.obrot = ((e.obrot || 0) + 1) % 4; this.zmiana(); this.kolki(e); return true; }
+  // przełącza część na kołkach między „na sztywno” (dwa kołki) a „obraca się” (jeden kołek bez tarcia)
+  ustawLuz(e, v) { if (!this.naKolkach(e)) return false; e.luz = !!v; if (!v) e.kat = 0; this.zmiana(); this.kolki(e); return true; }
+  // część na krzyżu osi można przełożyć o ćwierć obrotu (np. drugą korbę naprzeciw pierwszej)
+  naKrzyzu(e) { const r = e.rodzic != null && this.el(e.rodzic), z = r && r.typ === 'os' && !this.czesc(e).lacznik && this.zlacze(e); return !!z && z.swoboda === 'sztywno'; }
+  obroc(e) {
+    if (this.naKrzyzu(e)) { e.obrot = ((e.obrot || 0) + 1) % 4; this.zmiana(); return true; }
+    if (!this.naKolkach(e)) return false; e.obrot = ((e.obrot || 0) + 1) % 4; this.zmiana(); this.kolki(e); return true;
+  }
   // wszystko, co siedzi na elemencie (z nim samym)
   galaz(id) {
     const out = new Set([id]); let ile = 0;
@@ -289,7 +330,7 @@ export class Model {
   miejscaDla(e) {
     // para kół: do innego otworu idzie cała oś; jedno koło można też przełożyć na inne miejsce na osiach
     if (this.zestawKol(e)) return [...this.miejsca('os', this.galaz(e.rodzic)), ...this.miejsca(e.typ, this.galaz(e.id), this.parametry(e), true)];
-    return this.miejsca(e.typ, this.galaz(e.id), this.parametry(e), e.typ === 'kolo');
+    return this.miejsca(e.typ, this.galaz(e.id), this.parametry(e), this.parami(e.typ));
   }
   przenies(e, miejsce) {
     if (this.zestawKol(e) && miejsce.el.typ !== 'os' && miejsce.z.przelotowy && !miejsce.strona) e = this.el(e.rodzic);
@@ -300,7 +341,7 @@ export class Model {
     const stary = e.rodzic != null && this.el(e.rodzic);
     e.rodzic = miejsce.el.id; e.zaczepRodzica = miejsce.z.id; delete e.strona; e.lustro = false;
     if (miejsce.el.typ === 'os') e.lustro = miejsce.z.k < 0; else if (miejsce.strona) e.strona = miejsce.strona;
-    this.zmiana(); this.kolki(e);
+    this.zmiana(); this.kolki(e); this.samLuz(e);
     if (stary && stary.typ === 'os' && stary.auto && stary.id !== e.rodzic && !this.dzieci(stary.id).length) this.usun(stary.id);   // oś dodana z kołami znika, gdy nic na niej nie zostało
     return true;
   }
@@ -333,13 +374,13 @@ export class Model {
     return k;
   }
   // para kół na osi przez otwór przelotowy rodzica
-  dodajKola(r, zid, par) {
-    const z = this.zaczep(r, zid), kolo = this.kat.czesci.kolo, pk = this.poprawione(kolo, par), s = pk.szer;
+  dodajKola(r, zid, par, typ = 'kolo') {
+    const z = this.zaczep(r, zid), kolo = this.kat.czesci[typ], pk = this.poprawione(kolo, par), s = this.naOsi(typ, pk) || 1, mc = K.mocowanie(this.kat, kolo, pk)[0];
     const szer = Math.round(((z && z.dlugosc) || 0) / M + 0.1);   // przelot w modułach (dlugosc to wymiar minus luz)
     const L = DL_OSI.find(x => x >= szer + 2 * s) || DL_OSI[DL_OSI.length - 1];
     const os = this.nowy('os', { parametry: { dlugosc: L }, rodzic: r.id, zaczep: 'poz:0', zaczepRodzica: zid, auto: true });
-    const a = this.nowy('kolo', { parametry: { ...pk }, rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + Math.min(L - s, szer + s) });
-    const b = this.nowy('kolo', { parametry: { ...pk }, rodzic: os.id, zaczep: 'piasta', zaczepRodzica: 'poz:' + (-Math.min(L - s, szer + s)), lustro: true });
+    const a = this.nowy(typ, { parametry: { ...pk }, rodzic: os.id, zaczep: mc, zaczepRodzica: 'poz:' + Math.min(L - s, szer + s) });
+    const b = this.nowy(typ, { parametry: { ...pk }, rodzic: os.id, zaczep: mc, zaczepRodzica: 'poz:' + (-Math.min(L - s, szer + s)), lustro: true });
     a.para = b.id; b.para = a.id;
     return a;
   }
@@ -347,8 +388,8 @@ export class Model {
   // Oś po zmianie otworu, w którym siedzi (inna szerokość rodzica albo inny otwór): to, co jest na niej nasadzone,
   // trzyma się boków rodzica, a oś dodana razem z kołami dostaje długość, na której wszystko się mieści.
   dopasujOs(os, hStare) {
-    const dh = this.polOtworu(os) - hStare;
-    if (dh) for (const d of this.dzieci(os.id)) { const k = /^poz:(-?\d+)$/.exec(d.zaczepRodzica || ''); if (k && +k[1]) d.zaczepRodzica = 'poz:' + (+k[1] + Math.sign(+k[1]) * dh); }
+    const dh = this.polOtworu(os) - hStare, k0 = this.wysun(os);
+    if (dh) for (const d of this.dzieci(os.id)) { const k = /^poz:(-?\d+)$/.exec(d.zaczepRodzica || ''); if (k && +k[1] !== k0) d.zaczepRodzica = 'poz:' + (+k[1] + Math.sign(+k[1] - k0) * dh); }
     if (dh) this.dlugoscOsi(os);
     this.zmiana();
   }
@@ -430,6 +471,29 @@ export class Model {
     for (const e of zmienione) for (const x of [e, ...this.dzieci(e.id)]) if (this.el(x.id) && this.naKolkach(x)) this.kolki(x);
     for (const { e, kot } of przed) if (kot) pam.set(e.id, { kot, slad: slad(e) }); else pam.delete(e.id);
   }
+  /* ---------- spięcia: dwa otwory różnych części połączone kołkiem bez tarcia (pętle z dźwigni) ---------- */
+  stykZaczepu(z, strona) { return styk(z, strona); }
+  // wolne otwory elementu, którymi można go spiąć: [{ el, z, strona, p, n }] (w świecie)
+  otworyDoSpiecia(e) {
+    if (this.czesc(e).lacznik) return [];
+    const spiete = new Set(this.spiecia.flatMap(s => [s.a + '|' + s.za + '|' + (s.sa || 0), s.b + '|' + s.zb + '|' + (s.sb || 0)]));
+    // zajęty jest otwór, w którym coś siedzi (oś, kołek, część) i ten, którym część sama jest przypięta
+    const siedzi = (z, st) => this.elementy.some(x => x.rodzic === e.id && x.spina == null && x.zaczepRodzica === z.id && (!x.strona || !st || x.strona === st));
+    return this.styki(e).filter(k => k.z.id !== e.zaczep && !siedzi(k.z, k.strona) && !spiete.has(e.id + '|' + k.z.id + '|' + (k.strona || 0))).map(k => ({ el: e, ...k }));
+  }
+  // otwory innych części, z którymi można spiąć element e
+  celeSpiecia(e) { return this.elementy.filter(x => x.id !== e.id && !this.czesc(x).lacznik).flatMap(x => this.otworyDoSpiecia(x)); }
+  spnij(a, b) {
+    if (!a || !b || a.el.id === b.el.id) return null;
+    const s = { id: this.nast++, a: a.el.id, za: a.z.id, sa: a.strona || 0, b: b.el.id, zb: b.z.id, sb: b.strona || 0 };
+    this.spiecia.push(s);
+    // kołek spięcia jest zwykłym elementem (widać go, liczy się do kupienia); siedzi w otworze drugiej części
+    this.nowy('kolek-bez-tarcia', { rodzic: b.el.id, zaczep: 'srodek', zaczepRodzica: b.z.id, ...(b.strona ? { strona: b.strona } : {}), spina: s.id });
+    this.zmiana(); return s;
+  }
+  rozepnij(id) { const n = this.spiecia.length; this.spiecia = this.spiecia.filter(s => s.id !== id); this.sprzatnijKolki(); return this.spiecia.length !== n; }
+  sprzatnijKolki() { const sa = new Set(this.spiecia.map(s => s.id)); this.elementy = this.elementy.filter(e => e.spina == null || sa.has(e.spina)); this.zmiana(); }
+  spieciaElementu(id) { return this.spiecia.filter(s => s.a === id || s.b === id); }
   // usuwa element z wszystkim, co na nim siedzi, z jego kołkami i z osią (dodaną razem z kołami), na której nic nie zostało
   usun(id) {
     const out = new Set([id]); let ile = -1;
@@ -439,6 +503,9 @@ export class Model {
       for (const e of this.elementy) if (e.typ === 'os' && e.auto && !out.has(e.id) && this.dzieci(e.id).every(d => out.has(d.id))) out.add(e.id);
     }
     this.elementy = this.elementy.filter(e => !out.has(e.id));
+    for (const e of this.elementy) if (e.spina != null && out.has(e.id)) this.spiecia = this.spiecia.filter(s => s.id !== e.spina);   // usunięty kołek spięcia
+    this.spiecia = this.spiecia.filter(s => !out.has(s.a) && !out.has(s.b));
+    { const sa = new Set(this.spiecia.map(s => s.id)); this.elementy = this.elementy.filter(e => e.spina == null || sa.has(e.spina)); }
     for (const e of this.elementy) if (e.para != null && out.has(e.para)) delete e.para;
     this.zmiana(); return out;
   }
@@ -447,7 +514,7 @@ export class Model {
   doPliku() {
     // przepisy części spoza programu (od Claude'a) jadą razem z modelem, żeby plik otwierał się na każdym komputerze
     const wlasne = [...new Set(this.elementy.map(e => e.typ))].map(t => this.kat.czesci[t]).filter(c => c && c.pochodzenie === 'claude');
-    return { format: FORMAT, wersja: WERSJA, elementy: this.elementy.map(e => { const o = { ...e, parametry: { ...e.parametry } }; for (const k of ['para', 'nalezy']) if (o[k] == null) delete o[k]; return o; }), polaczenia: [], ...(wlasne.length ? { czesci: wlasne } : {}) };
+    return { format: FORMAT, wersja: WERSJA, elementy: this.elementy.map(e => { const o = { ...e, parametry: { ...e.parametry } }; for (const k of ['para', 'nalezy']) if (o[k] == null) delete o[k]; if (!o.suw) delete o.suw; return o; }), polaczenia: this.spiecia.map(s => ({ ...s })), ...(wlasne.length ? { czesci: wlasne } : {}) };
   }
   // { ok, pominiete } — elementy nieznanego typu pomijamy, ale resztę wczytujemy
   zPliku(d) {
@@ -465,12 +532,26 @@ export class Model {
       if (Number.isInteger(x.nalezy)) e.nalezy = x.nalezy;
       if (x.strona === 1 || x.strona === -1) e.strona = x.strona;
       if (x.auto === true && e.typ === 'os') e.auto = true;
+      if (typeof x.luz === 'boolean') e.luz = x.luz;
+      if (Number.isInteger(x.spina) && e.typ === 'kolek-bez-tarcia') e.spina = x.spina;
+      if (Number.isFinite(x.suw) && x.suw) e.suw = Math.max(-2000, Math.min(2000, x.suw));
       el.push(e);
     }
     // kołek części, której nie udało się wczytać, nie zostaje sierotą
     const zywe = el.filter(e => !(e.nalezy != null && !ids.has(e.nalezy) && e.typ !== 'os')); for (const e of el) if (!zywe.includes(e)) { ids.delete(e.id); pominiete++; }
     for (const e of zywe) { if (e.para != null && !ids.has(e.para)) delete e.para; if (e.nalezy != null && !ids.has(e.nalezy)) delete e.nalezy; }
-    this.elementy = zywe; this.nast = Math.max(0, ...el.map(e => e.id)) + 1; this.zmiana();
+    this.elementy = zywe;
+    // spięcia: tylko między istniejącymi częściami i ich otworami
+    this.spiecia = []; const sid = new Set(ids);
+    for (const x of Array.isArray(d.polaczenia) ? d.polaczenia.slice(0, 500) : []) {
+      if (!x || !Number.isInteger(x.id) || sid.has(x.id) || x.a === x.b) continue;
+      const a = this.el(x.a), b = this.el(x.b); if (!a || !b || this.czesc(a).lacznik || this.czesc(b).lacznik) continue;
+      const za = this.zaczep(a, String(x.za)), zb = this.zaczep(b, String(x.zb)); if (!za || !zb || za.typ !== 'okragly' || zb.typ !== 'okragly') continue;
+      const st = v => (v === 1 || v === -1 ? v : 0);
+      sid.add(x.id); this.spiecia.push({ id: x.id, a: a.id, za: String(x.za), sa: st(x.sa), b: b.id, zb: String(x.zb), sb: st(x.sb) });
+    }
+    this.sprzatnijKolki();
+    this.nast = Math.max(0, ...sid) + 1; this.zmiana();
     return { pominiete };
   }
 }

@@ -1,0 +1,20 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "tlok", "nazwa": "Tłok", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["rect", { "x": 8, "y": 4, "width": 12, "height": 12, "rx": 1.5 }], ["path", { "d": "M8 8h12" }], ["path", { "d": "M14 16v4" }], ["circle", { "cx": 14, "cy": 22, "r": 2 }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, 14.5], "rozmiar": ["T", "T", 29] },
+    { "ksztalt": "prostopadloscian", "rola": "otwor", "srodek": [9.25, 0, 18], "rozmiar": [3, "T + 4", 2.5] },
+    { "ksztalt": "prostopadloscian", "rola": "otwor", "srodek": [-9.25, 0, 18], "rozmiar": [3, "T + 4", 2.5] },
+    { "ksztalt": "prostopadloscian", "rola": "otwor", "srodek": [9.25, 0, 23.5], "rozmiar": [3, "T + 4", 2.5] },
+    { "ksztalt": "prostopadloscian", "rola": "otwor", "srodek": [-9.25, 0, 23.5], "rozmiar": [3, "T + 4", 2.5] }
+  ],
+  "zaczepy": [
+    { "grupa": "suw", "typ": "suwak", "rola": "podstawa", "p": [0, 0, 0], "n": [0, 0, 1] },
+    { "grupa": "sworzen", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["suw"]],
+  "druk": { "gora": [0, 1, 0] }
+}

@@ -1,0 +1,174 @@
+{
+ "format": "klocki",
+ "wersja": 2,
+ "elementy": [
+  {
+   "id": 1,
+   "typ": "kadlub",
+   "parametry": {
+    "ksztalt": "skrzynia",
+    "dl": 14,
+    "sz": 4,
+    "wys": 3
+   },
+   "rodzic": null,
+   "zaczep": null,
+   "zaczepRodzica": null,
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 2,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 10,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:8",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 3,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 10,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:10",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 352.50000000000006
+  },
+  {
+   "id": 4,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 10,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:13",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 357
+  },
+  {
+   "id": 5,
+   "typ": "korba",
+   "parametry": {
+    "rodzaj": "raczka",
+    "dl": 2
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-6",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 6,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 8
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 7,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 3,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 8,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 8
+   },
+   "rodzic": 3,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:8",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 9,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 40
+   },
+   "rodzic": 4,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:8",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 10,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 48,
+    "szer": 2,
+    "opona": "gladka",
+    "felga": "dziurki"
+   },
+   "rodzic": 4,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-7",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 11,
+   "typ": "wiezyczka",
+   "parametry": {
+    "srednica": 3,
+    "lufy": "jedna",
+    "dl": 3
+   },
+   "rodzic": 1,
+   "zaczep": "spod",
+   "zaczepRodzica": "gora:2:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 12,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:2:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 11
+  }
+ ],
+ "polaczenia": []
+}

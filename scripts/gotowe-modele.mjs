@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as K from '../renderer/katalog.js';
 import { Model } from '../renderer/model.js';
+import { Mechanika } from '../renderer/mechanika.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
 const kat = await K.wczytajKatalog(async u => JSON.parse(readFileSync(join(R, u), 'utf8')));
@@ -19,9 +20,26 @@ function budowa() {
     const e = m.dodaj(typ, mj, par);
     for (let i = 0; i < (o.obrot || 0); i++) m.obroc(e);
     if (o.lustro) { const d = m.lustro(e); if (!d) throw new Error(`lustro ${typ} przy ${zid} się nie udało`); }
+    if (o.luz !== undefined) m.ustawLuz(e, o.luz);
     return e;
   };
-  return { m, na };
+  // część na osi w miejscu k (połówki modułu od środka osi); obrot: ile ćwierci obrotu na krzyżu
+  const naOsi = (typ, os, k, par, o = {}) => {
+    if (!m.wolneNaOsi(os, m.naOsi(typ, par ? m.poprawione(m.czesc({ typ }), par) : undefined) || 1).includes(k)) throw new Error(`brak miejsca poz:${k} dla ${typ}`);
+    const e = m.dodaj(typ, { el: os, z: m.zaczep(os, 'poz:' + k) }, par);
+    for (let i = 0; i < (o.obrot || 0); i++) m.obroc(e);
+    return e;
+  };
+  // spina otwór za części a z otworem zb części b: ze stron, które patrzą na siebie i dają się domknąć
+  const spnij = (a, za, b, zb) => {
+    for (const A of m.otworyDoSpiecia(a).filter(x => x.z.id === za)) for (const B of m.otworyDoSpiecia(b).filter(x => x.z.id === zb)) {
+      const s = m.spnij(A, B), mech = new Mechanika(m); mech.przelicz();
+      if (!mech.konflikty.some(k => k.rodzaj === 'spiecie')) return s;
+      m.rozepnij(s.id);
+    }
+    throw new Error(`spięcie ${a.typ} ${za} z ${b.typ} ${zb} się nie udało`);
+  };
+  return { m, na, naOsi, spnij };
 }
 
 const MODELE = {
@@ -63,12 +81,53 @@ const MODELE = {
     na('smiglo', h, 'gora:0:3', { lopaty: 3, dl: 2, maszt: 1 });
     na('antena', h, 'gora:6:3', { wys: 4, czubek: 'talerz' });
   }],
+  // --- modele z mechanizmami ---
+  silnik: ['Silnik dwutłokowy', ({ m, na, naOsi, spnij }) => {
+    const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 8, sz: 4, wys: 2 });
+    const os = na('os', h, 'bok:1', { dlugosc: 12 });
+    for (const st of [1, -1]) {
+      const cyl = na('cylinder', h, st === 1 ? 'bok:0' : 'bok:2', { skok: 3 }, { strona: st }), tl = na('tlok', cyl, 'tor');
+      const kr = naOsi('korba', os, 9 * st, { rodzaj: 'otwor', dl: 2 }, { obrot: st === 1 ? 0 : 2 });
+      // korbowód po stronie kadłuba: ta strona czopa, która leży bliżej środka
+      const mj = m.miejsca('belka', null, { dl: 3 }).filter(x => x.el === kr && x.z.id === 'czop').sort((a, b) => Math.abs(m.wSwiecie(kr, a.z, a.strona).p[1]) - Math.abs(m.wSwiecie(kr, b.z, b.strona).p[1]))[0];
+      const rod = m.dodaj('belka', mj, { dl: 3 });
+      spnij(rod, 'otw:2', tl, 'sworzen');
+    }
+    naOsi('zebatka', os, 11, { zeby: 40 });
+    naOsi('korba', os, -11, { rodzaj: 'raczka', dl: 2 });
+    na('antena', h, 'gora:5:1', { wys: 3, czubek: 'kulka' });
+  }],
+  przekladnia: ['Przekładnia', ({ m, na, naOsi }) => {
+    const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 14, sz: 4, wys: 3 });
+    const o1 = na('os', h, 'bok:8', { dlugosc: 10 }), o2 = na('os', h, 'bok:10', { dlugosc: 10 }), o3 = na('os', h, 'bok:13', { dlugosc: 10 });
+    naOsi('korba', o1, -6, { rodzaj: 'raczka', dl: 2 });
+    naOsi('zebatka', o1, 5, { zeby: 8 }); naOsi('zebatka', o2, 5, { zeby: 24 });
+    naOsi('zebatka', o2, 8, { zeby: 8 }); naOsi('zebatka', o3, 8, { zeby: 40 });
+    naOsi('kolo', o3, -7, { srednica: 48, szer: 2, opona: 'gladka', felga: 'dziurki' });
+    na('wiezyczka', h, 'gora:2:1', { srednica: 3, lufy: 'jedna', dl: 3 });
+  }],
+  machacz: ['Robot machający', ({ m, na, naOsi, spnij }) => {
+    const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 10, sz: 4, wys: 4 });
+    const os = na('os', h, 'bok:2', { dlugosc: 10 });
+    for (const st of [1, -1]) {
+      const kr = naOsi('belka-z-osia', os, 5 * st, { dl: 2 }, { obrot: st === 1 ? 0 : 2 });
+      const reka = na('belka', h, 'bok:8', { dl: 9 }, { strona: st, luz: true });
+      const mj = m.miejsca('belka', null, { dl: 7 }).filter(x => x.el === kr && x.z.id === 'otw:1').sort((a, b) => Math.abs(m.wSwiecie(kr, b.z, b.strona).p[1]) - Math.abs(m.wSwiecie(kr, a.z, a.strona).p[1]))[0];
+      const lacznik = m.dodaj('belka', mj, { dl: 7 });
+      spnij(lacznik, 'otw:6', reka, 'otw:3');
+    }
+    naOsi('korba', os, 9, { rodzaj: 'raczka', dl: 2 });
+    na('kabina', h, 'gora:3:1', { ksztalt: 'kopula', rozmiar: 2, wys: 2 });
+    na('antena', h, 'gora:7:0', { wys: 3, czubek: 'kulka' }, { lustro: true });
+  }],
 };
 
 const spis = []; let zle = 0;
 for (const [id, [nazwa, f]] of Object.entries(MODELE)) {
   const b = budowa();
   try { f(b); } catch (e) { console.log(`${nazwa}: ${e.message}`); zle++; continue; }
+  const mech = new Mechanika(b.m); mech.przelicz();   // zęby w luki, pętle domknięte — tak model się zapisuje
+  if (mech.konflikty.length) { console.log(`${nazwa}: mechanizm ma konflikty: ` + mech.konflikty.map(k => k.rodzaj).join(', ')); zle++; }
   const uw = [...b.m.uklad()].flatMap(([i, u]) => u.ostrzezenia.map(t => `${b.m.el(i).typ}: ${t}`)).concat([...b.m.uwagi()].flatMap(([i, t]) => t.map(x => `${b.m.el(i).typ}: ${x}`)));
   if (uw.length) { console.log(`${nazwa}:\n  ` + [...new Set(uw)].join('\n  ')); zle++; }
   writeFileSync(join(R, 'katalog', 'modele', id + '.klocki'), JSON.stringify(b.m.doPliku(), null, 1) + '\n');

@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "belka-cienka", "nazwa": "Belka cienka", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 3, "y": 8, "width": 22, "height": 8, "rx": 4 }], ["circle", { "cx": 8, "cy": 12, "r": 1.2 }], ["circle", { "cx": 20, "cy": 12, "r": 1.2 }], ["path", { "d": "M5 21h18" }]],
+  "parametry": [
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 2, "max": 7, "domyslnie": 5 },
+    { "id": "konce", "nazwa": "Końce", "typ": "lista", "opcje": [{ "id": "okragle", "nazwa": "Okrągłe" }, { "id": "krzyzowe", "nazwa": "Krzyżowe" }], "domyslnie": "okragle" }
+  ],
+  "zmienne": { "T": "M - LUZ", "G": "M/2 - 1", "D": "M/2 - LUZ", "X": "(dl - 1)*M/2" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, 0], "rozmiar": ["(dl - 1)*M", "G", "T"] },
+    { "ksztalt": "walec", "os": "y", "srodek": ["X", 0, 0], "r": "T/2", "h": "G", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["-X", 0, 0], "r": "T/2", "h": "G", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "D", "i": [0, "dl - 1"], "pomin": "konce == 'krzyzowe' && (i == dl - 1 || (i == 0 && dl > 2))", "p": ["i*M - X", 0, 0], "n": [0, 1, 0] },
+    { "grupa": "krzyz", "typ": "krzyzowy", "rola": "gniazdo", "przelotowy": true, "dlugosc": "D", "gdy": "konce == 'krzyzowe'", "i": [0, 1], "pomin": "i == 0 && dl == 2", "p": ["i == 1 ? X : -X", 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw", "konce == 'krzyzowe' && dl > 2 ? 1 : 0"]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

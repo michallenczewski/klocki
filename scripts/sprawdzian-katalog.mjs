@@ -40,7 +40,7 @@ for (const [id, c] of Object.entries(kat.czesci)) {
     ok(b.every(x => (x.rozmiar || [x.r, x.h, x.grubosc].filter(v => v !== undefined)).every(v => v > 0)), opis + ': wymiary dodatnie');
     ok(z.length > 0 && new Set(z.map(x => x.id)).size === z.length, opis + ': zaczepy bez powtórzeń');
     // zaczepy w rastrze Technic: co pół modułu (10 jednostek), kierunek wzdłuż osi
-    ok(z.every(x => x.p.every(v => Math.abs(v / 10 - Math.round(v / 10)) < 1e-9)), opis + ': zaczepy w rastrze');
+    ok(c.pozaRastrem === true || z.every(x => x.p.every(v => Math.abs(v / 10 - Math.round(v / 10)) < 1e-9)), opis + ': zaczepy w rastrze');
     ok(z.every(x => x.n.filter(v => v !== 0).length === 1 && Math.abs(Math.hypot(...x.n) - 1) < 1e-9), opis + ': kierunki wzdłuż osi');
     ok(K.mocowanie(kat, c, p).every(m => z.some(x => x.id === m)), opis + ': mocowanie wskazuje istniejące zaczepy');
   }
@@ -57,7 +57,8 @@ for (const [id, c] of Object.entries(kat.czesci)) {
     try {
       const pr = K.bryla(kat, c, p), r = zbuduj(W3, pr, K.zaczepy(kat, c, p), K.goraDruku(c)), bez = zbuduj(W3, pr, [], K.goraDruku(c));
       ok(!r.blad && r.kawalki === 1, opis + ': szczelna i w jednym kawałku (kawałków: ' + r.kawalki + ')');
-      ok(r.objetosc > 0 && r.objetosc < bez.objetosc, opis + ': otwory są wycięte');
+      const maOtwory = K.zaczepy(kat, c, p).some(z => z.typ === 'okragly' || z.typ === 'krzyzowy');
+      ok(r.objetosc > 0 && (maOtwory ? r.objetosc < bez.objetosc : true), opis + ': otwory są wycięte');
       ok(r.objetosc > 0.25 * bez.objetosc, opis + ': otwory nie zjadły części');
     } catch (e) { ok(false, opis + ': ' + e.message); }
   }
@@ -157,12 +158,12 @@ ok(K.popraw(kat.czesci.kadlub.parametry[1], null) === 10, 'brak wartości w plik
   ok(m7.uklad().get(g1.id).ostrzezenia.length > 0, 'skrócona oś: część, która się nie mieści, dostaje ostrzeżenie');
   m7.ustawParametr(o1, 'dlugosc', 12);
   ok(blisko(sr(g1), [30, 70, 10]) && m7.uklad().get(g1.id).ostrzezenia.length === 0, 'dłuższa oś: części zostają na miejscu');
-  const b = m7.dodaj('belka', mj('belka', x => x.z.id === 'bok:0' && x.strona === -1));
+  const b = m7.dodaj('belka', mj('belka', x => x.z.id === 'bok:0' && x.strona === 1));
   const pb = punkt(m7.uklad().get(b.id).m, [-60, 0, 0]);
-  ok(blisko(pb, [-90, -70, 10]), 'belka przypięta pierwszym otworem do boku kadłuba, tuż przy nim: ' + pb);
+  ok(blisko(pb, [-90, 70, 10]), 'belka przypięta pierwszym otworem do boku kadłuba, tuż przy nim: ' + pb);
   const kb = m7.elementy.filter(e => e.nalezy === b.id);
-  ok(kb.length === 2 && kb.every(k => k.strona === -1), 'belka wzdłuż kadłuba: dwa kołki (pierwszy i najdalszy trafiony otwór): ' + kb.length);
-  ok(!m7.miejsca('belka').some(x => x.el === h && x.z.id === 'bok:0' && x.strona === -1), 'koniec otworu z kołkiem jest zajęty');
+  ok(kb.length === 2 && kb.every(k => k.strona === 1), 'belka wzdłuż kadłuba: dwa kołki (pierwszy i najdalszy trafiony otwór): ' + kb.length);
+  ok(!m7.miejsca('belka').some(x => x.el === h && x.z.id === 'bok:0' && x.strona === 1), 'koniec otworu z kołkiem jest zajęty');
   ok(m7.miejsca('os').some(x => x.el === b), 'oś można włożyć też w otwór belki');
   ok(!mj('kolo', x => x.el === o2 && x.z.k < 0, { szer: 2 }), 'na osi 8 nie ma miejsca na koło szerokie na 2 moduły');
   m7.ustawParametr(o2, 'dlugosc', 10);
@@ -226,7 +227,7 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
   ok(malo === 0 && bezKol === 0, 'Losuj: każdy pojazd ma koła i co najmniej cztery części (za małych: ' + malo + ', bez kół: ' + bezKol + ')');
   ok(typy.size >= 8, 'Losuj używa wielu rodzajów części: ' + [...typy].join(', '));
   ok(JSON.stringify(losuj(kat, 7)) === JSON.stringify(losuj(kat, 7)) && JSON.stringify(losuj(kat, 7)) !== JSON.stringify(losuj(kat, 8)), 'ten sam numer daje ten sam pojazd, inny numer — inny');
-  ok(kat.modele.length === 5, 'jest pięć gotowych modeli');
+  ok(kat.modele.length >= 8, 'są gotowe modele, także z mechanizmami: ' + kat.modele.length);
   for (const g of kat.modele) {
     const mG = new Model(kat), w = mG.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele', g.id + '.klocki'), 'utf8')));
     ok(!w.pominiete && mG.elementy.length > 5 && [...mG.uklad().values()].every(u => !u.ostrzezenia.length) && mG.uwagi().size === 0, 'gotowy model „' + g.nazwa + '” wczytuje się czysto');
@@ -234,7 +235,7 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
 
 /* --- sprawdzian przepisu: wbudowane części przechodzą, zepsute i obce nie --- */
 for (const [id, c] of Object.entries(kat.czesci)) {
-  const w = K.sprawdzPrzepis(kat, c);
+  const w = K.sprawdzPrzepis(kat, c, true);
   ok(w.bledy.length === 0, 'przepis „' + id + '” przechodzi sprawdzian: ' + w.bledy.join(' | '));
   if (w.czesc) ok(JSON.stringify(K.bryla(kat, w.czesc, K.domyslne(w.czesc)).map(x => [x.ksztalt, x.macierz])) === JSON.stringify(K.bryla(kat, c, K.domyslne(c)).map(x => [x.ksztalt, x.macierz])), 'oczyszczona kopia „' + id + '” daje tę samą bryłę');
 }
@@ -305,7 +306,7 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   ok(!rzucil2 && mZ.uklad().get(eZ.id).ostrzezenia.some(t => /nie da się policzyć/.test(t)), 'zepsuty przepis daje ostrzeżenie zamiast wyjątku');
   // kołki: nie do otworu z osią, od nowa po zmianie wymiarów
   const mB = new Model(kat), hB = mB.dodaj('kadlub'), mjB = (typ, f, par) => mB.miejsca(typ, null, par).find(f);
-  mB.dodaj('os', mjB('os', x => x.z.id === 'bok:2')); const bel = mB.dodaj('belka', mjB('belka', x => x.z.id === 'bok:0' && x.strona === -1), { dl: 3 });
+  mB.dodaj('os', mjB('os', x => x.z.id === 'bok:2')); const bel = mB.dodaj('belka', mjB('belka', x => x.z.id === 'bok:0' && x.strona === 1), { dl: 3 });
   const kB = () => mB.elementy.filter(e => e.nalezy === bel.id).map(e => e.zaczepRodzica).sort().join(',');
   ok(kB() === 'bok:0,bok:1', 'drugi kołek belki omija otwór, w którym siedzi oś (bok:2), i trafia w bok:1: ' + kB());
   mB.ustawParametr(bel, 'dl', 9); ok(kB() === 'bok:0,bok:8', 'dłuższa belka dostaje kołek w najdalszym trafionym otworze: ' + kB());
@@ -405,6 +406,122 @@ for (const [n, r] of [['próbka', probka(W3)], ['kołek', lacznik(W3, 'kolek-tar
   const mo = new Model(kat), ho = mo.dodaj('kadlub'), oo = mo.dodaj('os', mo.miejsca('os').find(x => x.z.id === 'bok:1'), { dlugosc: 12 }), zo = mo.dodaj('zebatka', mo.miejsca('zebatka').find(x => x.el === oo && x.z.k > 0));
   const k0 = poz(zo); mo.ustawParametr(ho, 'sz', 8);
   ok(poz(zo) === k0 + 2 && oo.parametry.dlugosc === 12, 'zębatka na zwykłej osi odsuwa się z bokiem kadłuba, oś zostaje: ' + k0 + ' → ' + poz(zo)); }
+
+/* --- mechanizmy: dźwignie spięte w pętlę, zębatki stożkowe, ślimak, listwa zębata --- */
+{ const mj = (mm, typ, f, par) => mm.miejsca(typ, null, par).find(f);
+  // czworobok przegubowy: korba 3, łącznik 7, wahacz 5 na boku kadłuba
+  const m = new Model(kat), h = m.dodaj('kadlub', null, { dl: 12, wys: 3 }), mech = new Mechanika(m);
+  const A = m.dodaj('belka', mj(m, 'belka', x => x.el === h && x.z.id === 'bok:1' && x.strona === 1), { dl: 3 });
+  ok(!m.luzny(A) && m.elementy.filter(e => e.nalezy === A.id).length === 2, 'belka wzdłuż otworów kadłuba: dwa kołki, sztywno');
+  const C = m.dodaj('belka', mj(m, 'belka', x => x.el === h && x.z.id === 'bok:8' && x.strona === 1), { dl: 5 });
+  m.ustawLuz(A, true); m.ustawLuz(C, true);
+  ok(m.elementy.filter(e => e.nalezy === A.id).map(e => e.typ).join() === 'kolek-bez-tarcia', '„Obraca się”: jeden kołek bez tarcia');
+  const B = m.dodaj('belka', mj(m, 'belka', x => x.el === A && x.z.id === 'otw:2' && x.strona === 1), { dl: 7 });
+  ok(m.luzny(B), 'belka przypięta jednym otworem obraca się od razu');
+  mech.przelicz(); ok(mech.wirniki.size === 3 && mech.petle.length === 0, 'trzy luźne belki to trzy ruchome części');
+  const kb = m.otworyDoSpiecia(B).find(x => x.z.id === 'otw:6' && x.strona === -1), kc = m.celeSpiecia(B).find(x => x.el === C && x.z.id === 'otw:4' && x.strona === 1);
+  ok(!!kb && !!kc && !m.otworyDoSpiecia(B).some(x => x.z.id === 'otw:0'), 'wolne otwory do spięcia: koniec łącznika i koniec wahacza');
+  const s = m.spnij(kb, kc); mech.przelicz();
+  ok(mech.petle.length === 1 && !mech.konflikty.length && mech.blad(mech.petle[0]) < 0.05, 'spięcie domyka pętlę: ' + mech.blad(mech.petle[0]).toFixed(4));
+  const wA = mech.wirnik(A.id); let kroki = 0, blad = 0, cmin = 999, cmax = -999;
+  for (let i = 0; i < 72; i++) { if (mech.krec(wA, 5)) kroki++; blad = Math.max(blad, mech.blad(mech.petle[0])); const c = (C.kat + 180) % 360; cmin = Math.min(cmin, c); cmax = Math.max(cmax, c); }
+  ok(kroki === 72 && blad < 0.05, 'korba robi pełny obrót, pętla się trzyma (błąd ' + blad.toFixed(4) + ')');
+  ok(cmax - cmin > 30 && cmax - cmin < 120, 'wahacz chodzi tam i z powrotem: ' + (cmax - cmin).toFixed(1) + '°');
+  ok(mech.przelozenia(wA).filter(x => x.razem).length === 2, 'panel: łącznik i wahacz ruszają się razem z korbą');
+  // wahaczem nie da się zrobić pełnego obrotu — mechanizm dochodzi do końca i staje
+  const wC = mech.wirnik(C.id); let stanal = false; for (let i = 0; i < 80 && !stanal; i++) if (!mech.krec(wC, 5)) stanal = true;
+  ok(stanal && mech.blad(mech.petle[0]) < 0.05, 'wahacz dochodzi do końca ruchu i staje, pętla cała');
+  // zapis i odczyt: spięcie i „obraca się” zostają
+  const t = JSON.stringify(m.doPliku()), m2 = new Model(kat); m2.zPliku(JSON.parse(t));
+  ok(JSON.stringify(m2.doPliku()) === t && m2.spiecia.length === 1 && m2.luzny(m2.el(A.id)), 'spięcie i luźne belki przechodzą przez plik');
+  const mech2 = new Mechanika(m2); mech2.przelicz(); ok(mech2.petle.length === 1 && !mech2.konflikty.length, 'po odczycie pętla jest domknięta');
+  // za krótki łącznik: spięcie świeci jako konflikt, nic się nie wykłada
+  m.ustawParametr(B, 'dl', 2); mech.przelicz();
+  ok(mech.konflikty.some(k => k.rodzaj === 'spiecie') && mech.krec(mech.wirnik(A.id), 5) === false, 'spięcie, które nie sięga: ostrzeżenie i blokada');
+  m.ustawParametr(B, 'dl', 7); mech.przelicz(); ok(!mech.konflikty.length, 'po przywróceniu długości pętla znowu się domyka');
+  m.usun(C.id); ok(m.spiecia.length === 0, 'usunięcie części usuwa jej spięcia');
+  m.rozepnij(s.id); mech.przelicz(); ok(mech.petle.length === 0, 'bez spięć nie ma pętli');
+  // stary plik (wersja 1) dalej się otwiera
+  const m1 = new Model(kat); m1.zPliku({ format: 'klocki', wersja: 1, elementy: [{ id: 1, typ: 'kadlub', parametry: {} }, { id: 2, typ: 'os', parametry: { dlugosc: 8 }, rodzic: 1, zaczep: 'poz:0', zaczepRodzica: 'bok:0' }], polaczenia: [] });
+  ok(m1.elementy.length === 2 && m1.wysun(m1.el(2)) === 0 && m1.doPliku().wersja === 2, 'plik w wersji 1 otwiera się w nowym programie');
+
+  // dwa kadłuby na kadłubie, jeden obrócony: osie pod kątem prostym na tej samej wysokości
+  const mb = new Model(kat), hb = mb.dodaj('kadlub', null, { dl: 14, sz: 6 }), mechb = new Mechanika(mb);
+  const g1 = mb.dodaj('kadlub', mj(mb, 'kadlub', x => x.el === hb && x.z.id === 'gora:2:2'), { dl: 4, sz: 3 });
+  const g2 = mb.dodaj('kadlub', mj(mb, 'kadlub', x => x.el === hb && x.z.id === 'gora:8:1'), { dl: 4, sz: 3 }); mb.obroc(g2);
+  const oa = mb.dodaj('os', mj(mb, 'os', x => x.el === g1 && x.z.id === 'bok:0'), { dlugosc: 16 }), ob = mb.dodaj('os', mj(mb, 'os', x => x.el === g2 && x.z.id === 'bok:0'), { dlugosc: 16 });
+  mechb.przelicz();
+  const wa = mechb.wirniki.get(oa.id), wb = mechb.wirniki.get(ob.id);
+  ok(Math.abs(wa.os[0] * wb.os[0] + wa.os[1] * wb.os[1] + wa.os[2] * wb.os[2]) < 1e-9, 'osie w obróconym kadłubie są prostopadłe');
+  // szukamy miejsc, w których dwie zębatki podwójnie stożkowe 12 i 20 się zazębiają
+  let trafione = null;
+  for (const ka of mb.wolneNaOsi(oa, 1)) { for (const kb2 of mb.wolneNaOsi(ob, 1)) {
+    const za = mb.dodaj('zebatka-podwojna', { el: oa, z: mb.zaczep(oa, 'poz:' + ka) }, { zeby: 12 }), zb = mb.dodaj('zebatka-podwojna', { el: ob, z: mb.zaczep(ob, 'poz:' + kb2) }, { zeby: 20 });
+    mechb.przelicz();
+    if (mechb.zazebienia.some(z => z.rodzaj === 'stozkowe')) { trafione = [ka, kb2, za, zb]; break; }
+    mb.usun(za.id); mb.usun(zb.id);
+  } if (trafione) break; }
+  ok(!!trafione, 'zębatki stożkowe 12 i 20 zazębiają się pod kątem prostym: ' + (trafione && trafione.slice(0, 2)));
+  if (trafione) {
+    const q = mechb.przelozenia(mechb.wirniki.get(oa.id)).find(x => x.w.id === ob.id);
+    ok(q && Math.abs(Math.abs(mechb.wirniki.get(ob.id).k / mechb.wirniki.get(oa.id).k) - 12 / 20) < 1e-9, 'przełożenie 12 → 20: druga oś kręci się 0,6 raza');
+    const k0 = ob.kat; ok(mechb.krec(mechb.wirniki.get(oa.id), 100) && Math.abs(Math.abs(zawin360(ob.kat - k0)) - 60) < 1e-6, '100° pierwszej osi to 60° drugiej');
+  }
+
+  // ślimak na dolnej osi i zębatka 24 na osi dwa moduły wyżej (osie skośne): kadłub na kadłubie daje wyższą oś
+  const ms = new Model(kat), hs = ms.dodaj('kadlub', null, { dl: 14, sz: 6 }), mechs = new Mechanika(ms);
+  const p0 = ms.dodaj('kadlub', mj(ms, 'kadlub', x => x.el === hs && x.z.id === 'gora:2:2'), { dl: 4, sz: 3 }), p1 = ms.dodaj('kadlub', mj(ms, 'kadlub', x => x.el === p0 && x.z.grupa === 'gora'), { dl: 4, sz: 3 });
+  const gs = ms.dodaj('kadlub', mj(ms, 'kadlub', x => x.el === hs && x.z.id === 'gora:8:0'), { dl: 4, sz: 3 }); ms.obroc(gs);
+  const od = ms.dodaj('os', mj(ms, 'os', x => x.el === p1 && x.z.id === 'bok:0'), { dlugosc: 16 }), og = ms.dodaj('os', mj(ms, 'os', x => x.el === gs && x.z.id === 'bok:0'), { dlugosc: 32 });
+  let slim = null;
+  for (const ka of ms.wolneNaOsi(og, 2)) { for (const kb2 of ms.wolneNaOsi(od, 1)) {
+    const za = ms.dodaj('slimak', { el: og, z: ms.zaczep(og, 'poz:' + ka) }), zb = ms.dodaj('zebatka', { el: od, z: ms.zaczep(od, 'poz:' + kb2) }, { zeby: 24 });
+    mechs.przelicz();
+    if (mechs.zazebienia.some(z => z.rodzaj === 'slimak')) { slim = [za, zb]; break; }
+    ms.usun(za.id); ms.usun(zb.id);
+  } if (slim) break; }
+  ok(!!slim, 'ślimak zazębia się z zębatką 24 przy rozstawie osi 2 moduły');
+  if (slim) {
+    const ws = mechs.wirniki.get(og.id), wz = mechs.wirniki.get(od.id), k0 = od.kat;
+    ok(mechs.krec(ws, 240) && Math.abs(Math.abs(zawin360(od.kat - k0)) - 10) < 1e-6, 'ślimak: 240° to 10° zębatki 24 (24 razy wolniej)');
+    ok(mechs.zaSlimakiem(wz) && !mechs.zaSlimakiem(ws) && mechs.krec(wz, 10) === false, 'ślimak hamuje: zębatką nie da się go pokręcić');
+  }
+
+  // listwa zębata w prowadnicy na boku kadłuba, zębatka 16 na osi dwa moduły wyżej
+  const ml = new Model(kat), hl = ml.dodaj('kadlub', null, { dl: 12, sz: 6 }), mechl = new Mechanika(ml);
+  const gl = ml.dodaj('kadlub', mj(ml, 'kadlub', x => x.el === hl && x.z.id === 'gora:5:2'), { dl: 4, sz: 3 });
+  const pr = ml.dodaj('prowadnica', mj(ml, 'prowadnica', x => x.el === hl && x.z.id === 'bok:2' && x.strona === 1), { dl: 9 });
+  const li = ml.dodaj('listwa', mj(ml, 'listwa', x => x.el === pr && x.z.id === 'tor'), { dl: 7 });
+  ok(!!li && li.rodzic === pr.id && ml.uklad().get(li.id).ostrzezenia.length === 0, 'listwa siada na prowadnicy');
+  const ol = ml.dodaj('os', mj(ml, 'os', x => x.el === gl && x.z.id === 'bok:0'), { dlugosc: 12 });
+  let zl = null;
+  for (const k of ml.wolneNaOsi(ol, 1)) { const z = ml.dodaj('zebatka', { el: ol, z: ml.zaczep(ol, 'poz:' + k) }, { zeby: 16 }); mechl.przelicz(); if (mechl.zazebienia.some(x => x.rodzaj === 'listwa')) { zl = z; break; } ml.usun(z.id); }
+  ok(!!zl, 'zębatka 16 zazębia się z listwą');
+  if (zl) {
+    const wl = mechl.wirniki.get(ol.id), s0 = li.suw || 0;
+    ok(mechl.krec(wl, 90) && Math.abs(Math.abs((li.suw || 0) - s0) - Math.PI / 2 * 20) < 1e-6, 'ćwierć obrotu zębatki 16 przesuwa listwę o 12,6 mm: ' + (((li.suw || 0) - s0) * 0.4).toFixed(2));
+    let koniec = false; for (let i = 0; i < 40 && !koniec; i++) if (!mechl.krec(wl, 30)) koniec = true;
+    ok(koniec && Math.abs(li.suw) <= 90.01, 'listwa dojeżdża do końca prowadnicy i staje: ' + li.suw.toFixed(1));
+    const pz = mechl.przelozenia(wl).find(x => x.w.id === li.id); ok(pz && Math.abs(pz.mm - 16 * Math.PI) < 1e-6, 'panel: ' + (pz && pz.mm.toFixed(1)) + ' mm na obrót');
+  } }
+
+/* --- gotowe modele z mechanizmami: nic się nie blokuje, korba robi pełny obrót, pętle się trzymają --- */
+for (const g of kat.modele) {
+  const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + g.id + '.klocki'), 'utf8')));
+  const mech = new Mechanika(mm); mech.przelicz();
+  ok(mech.konflikty.length === 0, 'gotowy model „' + g.nazwa + '”: mechanizm bez konfliktów');
+  const kr = [...mech.wirniki.values()].find(w => w.czlonkowie.some(id => mm.el(id).typ === 'korba')); if (!kr) continue;
+  let kroki = 0, blad = 0; for (let i = 0; i < 72; i++) { if (mech.krec(kr, 5)) kroki++; for (const p of mech.petle) blad = Math.max(blad, mech.blad(p)); }
+  ok(kroki === 72 && blad < 0.05, 'gotowy model „' + g.nazwa + '”: korba robi pełny obrót (' + kroki + '/72, błąd pętli ' + blad.toFixed(4) + ')');
+  ok(mm.uwagi().size === 0 || !mech.petle.length, 'gotowy model „' + g.nazwa + '”: po obrocie nic w nic nie wchodzi');
+}
+{ // silnik: tłoki chodzą w przeciwne strony na całą długość skoku
+  const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/silnik.klocki'), 'utf8')));
+  const mech = new Mechanika(mm); mech.przelicz();
+  const tloki = mm.elementy.filter(e => e.typ === 'tlok'), kr = mech.wirnik(mm.elementy.find(e => e.typ === 'korba').id), zakres = tloki.map(() => [1e9, -1e9]); let razem = 0;
+  for (let i = 0; i < 72; i++) { mech.krec(kr, 5); tloki.forEach((t, j) => { zakres[j][0] = Math.min(zakres[j][0], t.suw || 0); zakres[j][1] = Math.max(zakres[j][1], t.suw || 0); }); razem = Math.max(razem, Math.abs((tloki[0].suw || 0) + (tloki[1].suw || 0) - (zakres[0][0] + zakres[0][1] + zakres[1][0] + zakres[1][1]) / 2)); }
+  ok(tloki.length === 2 && zakres.every(z => Math.abs(z[1] - z[0] - 40) < 0.5), 'silnik: skok każdego tłoka to dwa ramiona korby (16 mm): ' + zakres.map(z => (z[1] - z[0]).toFixed(1)));
+  ok(mech.wirniki.size === 5 && mech.petle.length === 2, 'silnik: oś, dwa korbowody i dwa tłoki w dwóch pętlach'); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

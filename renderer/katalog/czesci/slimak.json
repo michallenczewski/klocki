@@ -1,0 +1,31 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "slimak", "nazwa": "Ślimak", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M4 14h20" }], ["path", { "d": "M8 9l3 10M12 9l3 10M16 9l3 10" }]],
+  "parametry": [
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 1, "max": 2, "domyslnie": 2 }
+  ],
+  "zmienne": { "W": "dl*M - LUZ", "P": 7.854, "S": 20, "Y0": "dl == 2 ? 2*P : 0.75*P" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 8, "h": "W", "segmenty": 32 },
+    { "ksztalt": "powtorz", "os": "y", "ile": "S", "elementy": [
+      { "ksztalt": "profil", "os": "x", "srodek": [0, "Y0 - k*P/S", 0], "grubosc": 4.6, "punkty": [[-2.6, 6.5], [2.6, 6.5], [1.1, 12.5], [-1.1, 12.5]] }
+    ] },
+    { "ksztalt": "powtorz", "os": "y", "ile": "S", "elementy": [
+      { "ksztalt": "profil", "gdy": "dl == 2 || k <= S/2", "os": "x", "srodek": [0, "Y0 - P - k*P/S", 0], "grubosc": 4.6, "punkty": [[-2.6, 6.5], [2.6, 6.5], [1.1, 12.5], [-1.1, 12.5]] }
+    ] },
+    { "ksztalt": "powtorz", "gdy": "dl == 2", "os": "y", "ile": "S", "elementy": [
+      { "ksztalt": "profil", "os": "x", "srodek": [0, "Y0 - 2*P - k*P/S", 0], "grubosc": 4.6, "punkty": [[-2.6, 6.5], [2.6, 6.5], [1.1, 12.5], [-1.1, 12.5]] }
+    ] },
+    { "ksztalt": "powtorz", "gdy": "dl == 2", "os": "y", "ile": "S", "elementy": [
+      { "ksztalt": "profil", "os": "x", "srodek": [0, "Y0 - 3*P - k*P/S", 0], "grubosc": 4.6, "punkty": [[-2.6, 6.5], [2.6, 6.5], [1.1, 12.5], [-1.1, 12.5]] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": "dl",
+  "zebatka": 1,
+  "zazebienie": "slimak",
+  "druk": { "gora": [0, 1, 0] }
+}

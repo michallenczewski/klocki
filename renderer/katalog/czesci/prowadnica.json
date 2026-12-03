@@ -1,0 +1,148 @@
+{
+ "format": "klocki-czesc",
+ "wersja": 1,
+ "id": "prowadnica",
+ "nazwa": "Prowadnica",
+ "pochodzenie": "wbudowana",
+ "rola": "dodatek",
+ "ikona": [
+  [
+   "rect",
+   {
+    "x": 3,
+    "y": 13,
+    "width": 22,
+    "height": 7,
+    "rx": 2
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M3 10h22"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M9 7l-3 3 3 3M19 7l3 3-3 3"
+   }
+  ]
+ ],
+ "parametry": [
+  {
+   "id": "dl",
+   "nazwa": "Długość",
+   "typ": "moduly",
+   "min": 3,
+   "max": 15,
+   "wartosci": [
+    3,
+    5,
+    7,
+    9,
+    11,
+    13,
+    15
+   ],
+   "domyslnie": 7
+  }
+ ],
+ "zmienne": {
+  "T": "M - LUZ",
+  "X": "(dl - 1)*M/2"
+ },
+ "bryla": [
+  {
+   "ksztalt": "prostopadloscian",
+   "srodek": [
+    0,
+    0,
+    0
+   ],
+   "rozmiar": [
+    "(dl - 1)*M",
+    "T",
+    "T"
+   ]
+  },
+  {
+   "ksztalt": "walec",
+   "os": "y",
+   "srodek": [
+    "X",
+    0,
+    0
+   ],
+   "r": "T/2",
+   "h": "T",
+   "segmenty": 32
+  },
+  {
+   "ksztalt": "walec",
+   "os": "y",
+   "srodek": [
+    "-X",
+    0,
+    0
+   ],
+   "r": "T/2",
+   "h": "T",
+   "segmenty": 32
+  }
+ ],
+ "zaczepy": [
+  {
+   "grupa": "otw",
+   "typ": "okragly",
+   "rola": "gniazdo",
+   "przelotowy": true,
+   "dlugosc": "T",
+   "i": [
+    0,
+    "dl - 1"
+   ],
+   "p": [
+    "i*M - X",
+    0,
+    0
+   ],
+   "n": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "grupa": "tor",
+   "typ": "prowadnica",
+   "rola": "gniazdo",
+   "dlugosc": "dl*M",
+   "p": [
+    0,
+    0,
+    10
+   ],
+   "n": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "mocowanie": [
+  [
+   "otw",
+   0
+  ]
+ ],
+ "mozeSam": true,
+ "kolkiWszedzie": true,
+ "druk": {
+  "gora": [
+   0,
+   1,
+   0
+  ]
+ }
+}

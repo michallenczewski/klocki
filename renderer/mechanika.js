@@ -1,32 +1,44 @@
-// Mechanika: co się obraca i co kręci się razem. Bez fizyki — tylko połączenia.
-// Wirnik to oś z tym, co siedzi na niej sztywno (otwór krzyżowy), albo część na kołku bez tarcia (wieżyczka, śmigło).
-// Zębatki na równoległych osiach zazębiają się, gdy rozstaw osi równa się połowie sumy zębów w milimetrach (moduł 1,
-// jak w LEGO Technic). Bez okna i three.js — działa też w node (sprawdziany).
+// Mechanika: co się rusza i co rusza się razem. Bez fizyki — tylko połączenia.
+// Wirnik to element z ruchomym złączem (model.zlacze): oś w okrągłym otworze, część luźno na osi, część na jednym
+// kołku bez tarcia (obrót) albo suwak w prowadnicy (przesuw) — razem ze wszystkim, co siedzi na nim sztywno.
+// Zazębienia wiążą wirniki stałym przełożeniem: zębatki czołowe na równoległych osiach (rozstaw = połowa sumy zębów
+// w milimetrach, moduł 1 jak w LEGO Technic), stożkowe i koronowe pod kątem prostym, ślimak z zębatką, zębatka z listwą.
+// Spięcia (model.spiecia) zamykają pętle z dźwigni: po każdym ruchu program szuka takich kątów pozostałych części,
+// żeby spięte otwory dalej się pokrywały. Bez okna i three.js — działa też w node (sprawdziany).
 import * as K from './katalog.js';
-import { punkt, kierunek } from './macierze.js';
+import { JEDN, razy, przesun, obrot as mObrot, punkt, kierunek } from './macierze.js';
 
 const MM = 2.5, RAD = Math.PI / 180;
 const skal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const krz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const odj = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dod = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
 const dl = a => Math.hypot(a[0], a[1], a[2]);
+const jedn = a => { const d = dl(a) || 1; return a.map(v => v / d); };
 // wektor v obrócony wokół osi a (jednostkowej) o kąt f (radiany)
 function obroc(v, a, f) { const c = Math.cos(f), s = Math.sin(f), k = krz(a, v), d = skal(a, v) * (1 - c); return [v[0] * c + k[0] * s + a[0] * d, v[1] * c + k[1] * s + a[1] * d, v[2] * c + k[2] * s + a[2] * d]; }
 const zawin = (x, okres) => { x = ((x % okres) + okres) % okres; return x > okres / 2 ? x - okres : x; };
+const CZOLOWE = new Set(['czolowa', 'podwojna']), STOZKOWE = new Set(['stozkowa', 'podwojna', 'koronowa']);
+// odległość środka zębatki od osi drugiej zębatki przy zazębieniu pod kątem prostym: (zęby drugiej + 4) / 2 mm
+// (12 zębów — 1 moduł, 20 — 1,5, 28 — 2, 36 — 2,5)
+const STOZEK = z => (z + 4) / 2 * MM;
+const PROMIEN_SLIMAKA = 4 * MM;
 
 export class Mechanika {
-  constructor(model) { this.model = model; this.wirniki = new Map(); this.zazebienia = []; this.konflikty = []; }
+  constructor(model) { this.model = model; this.wirniki = new Map(); this.zazebienia = []; this.konflikty = []; this.petle = []; }
 
-  // Buduje wirniki i zazębienia z modelu i ustawia zębatki ząb w lukę (zmienia kąty osi). Oddaje true, gdy zmienił kąty.
+  // Buduje wirniki, zazębienia i pętle z modelu; ustawia zębatki ząb w lukę i domyka spięcia (zmienia kąty).
+  // Oddaje true, gdy zmienił kąty.
   przelicz() {
     const m = this.model, u = m.uklad();
-    this.wirniki = new Map(); this.zazebienia = []; this.konflikty = [];
-    const sztywne = (id, byly = new Set()) => {   // wszystko, co kręci się razem z elementem: części na krzyżu i to, co na nich siedzi
+    this.wirniki = new Map(); this.zazebienia = []; this.konflikty = []; this.petle = []; this._z = new Map();
+    const zl = e => { if (!this._z.has(e.id)) this._z.set(e.id, m.zlacze(e)); return this._z.get(e.id); };
+    const ruchomy = e => { const z = e.rodzic != null && m.el(e.rodzic) && zl(e); return z && z.swoboda !== 'sztywno' ? z : null; };
+    const sztywne = (id, byly = new Set()) => {   // wszystko, co rusza się razem z elementem, aż do następnego ruchomego złącza
       if (byly.has(id)) return []; byly.add(id);   // uszkodzony plik może mieć pętlę rodziców
       const out = [id];
       for (const d of m.dzieci(id)) {
-        const r = m.el(id), pz = m.zaczep(r, d.zaczepRodzica), cz = m.zaczep(d, d.zaczep), pr = pz && cz && K.para(m.kat, cz.typ, pz.typ);
-        if (r.typ === 'os' && pr && pr.swoboda !== 'sztywno') continue;   // luźna część na osi (np. belka) nie kręci się z osią
+        if (ruchomy(d)) continue;
         if (m.czesc(d).lacznik && d.typ !== 'os' && d.nalezy != null) continue;   // kołki należą do części, które trzymają
         out.push(...sztywne(d.id, byly));
       }
@@ -34,32 +46,76 @@ export class Mechanika {
       return out;
     };
     for (const e of m.elementy) {
-      const r = e.rodzic != null && m.el(e.rodzic); if (!r) continue;
-      let w = null;
-      if (e.typ === 'os') w = { id: e.id, el: e, os: kierunek(u.get(e.id).m, [0, 1, 0]), p: punkt(u.get(e.id).m, [0, 0, 0]) };
-      else if (m.czesc(e).kolek === 'kolek-bez-tarcia' && m.naKolkach(e)) {
-        const pz = m.zaczep(r, e.zaczepRodzica); if (!pz) continue;
-        const st = m.wSwiecie(r, pz, e.strona); w = { id: e.id, el: e, os: st.n, p: st.p, luzny: true };
-      }
-      if (!w) continue;
-      w.czlonkowie = sztywne(e.id); w.kola = []; w.k = 1; w.grupa = e.id;
+      const z = ruchomy(e); if (!z) continue;
+      const rm = u.get(e.rodzic).m, w = { id: e.id, el: e, z, rodzaj: z.swoboda, os: jedn(kierunek(rm, z.n)), p: punkt(razy(rm, z.A), [0, 0, 0]), luzny: e.typ !== 'os', kola: [], k: 1, grupa: e.id, zespol: e.id };
+      w.czlonkowie = sztywne(e.id);
       this.wirniki.set(e.id, w);
     }
-    // zębatki: część z polem „zebatka” nasadzona na oś
-    const kola = [];
+    this._wl = new Map(); for (const w of this.wirniki.values()) for (const id of w.czlonkowie) this._wl.set(id, w);
+    // zębatki, ślimaki i listwy: część z polem „zebatka” albo „listwa” na ruchomym członie
+    const kola = [], listwy = [];
     for (const w of this.wirniki.values()) for (const id of w.czlonkowie) {
-      const e = m.el(id), c = m.czesc(e); if (!c || c.zebatka === undefined || e.rodzic !== w.id) continue;
-      const mm = u.get(id).m, z = Math.round(K.wartosc(m.kat, c, m.parametry(e), c.zebatka));
-      const k = { id, w, z, c: punkt(mm, [0, 0, 0]), t: kierunek(mm, [0, 0, 1]) }; w.kola.push(k); kola.push(k);
+      const e = m.el(id), c = m.czesc(e); if (!c || c.lacznik) continue;
+      const mm = u.get(id).m;
+      try {
+        if (c.listwa !== undefined && w.rodzaj === 'przesuw') listwy.push({ id, w, m: mm, dl: K.wartosc(m.kat, c, m.parametry(e), c.listwa.dlugosc), wys: K.wartosc(m.kat, c, m.parametry(e), c.listwa.wysokosc) });
+        if (c.zebatka === undefined || w.rodzaj !== 'obrot') continue;
+        const z = Math.round(K.wartosc(m.kat, c, m.parametry(e), c.zebatka)), rodzaj = c.zazebienie || 'czolowa';
+        // oś zębów to lokalne Y części (zębatka na osi) albo Z (obrotnica leżąca płasko); pierwszy ząb wskazuje t
+        const plasko = c.osZebow === 'z', sr = Array.isArray(c.srodekZebow) && c.srodekZebow.length === 3 && c.srodekZebow.every(Number.isFinite) ? c.srodekZebow : [0, 0, 0], k = { id, w, z, rodzaj, c: punkt(mm, sr), t: kierunek(mm, plasko ? [1, 0, 0] : [0, 0, 1]), pol: (m.naOsi(e.typ, m.parametry(e)) || 1) * 10 };
+        if (Math.abs(Math.abs(skal(jedn(kierunek(mm, plasko ? [0, 0, 1] : [0, 1, 0])), w.os)) - 1) > 0.01) continue;   // zębatka nie leży na osi swojego wirnika
+        w.kola.push(k); kola.push(k);
+      } catch (e2) { /* zepsuty przepis: część bez zębów */ }
     }
+    const TOL = 1.5;
     for (let i = 0; i < kola.length; i++) for (let j = i + 1; j < kola.length; j++) {
-      const A = kola[i], B = kola[j]; if (A.w === B.w || Math.abs(skal(A.w.os, B.w.os)) < 0.999) continue;
-      const d = odj(B.c, A.c), wzdluz = skal(d, A.w.os), r = odj(d, A.w.os.map(v => v * wzdluz)), odl = dl(r), ma = (A.z + B.z) / 2 * MM;
-      if (Math.abs(wzdluz) > 10) continue;                                    // nie leżą w jednej płaszczyźnie
-      if (Math.abs(odl - ma) < 1.5) this.zazebienia.push({ A, B, e1: r.map(v => v / odl) });
-      else if (odl < ma - 1.5) this.konflikty.push({ rodzaj: 'wchodza', ids: [A.id, B.id] });   // zęby wchodzą w siebie
+      let A = kola[i], B = kola[j]; if (A.w === B.w) continue;
+      const rownolegle = Math.abs(skal(A.w.os, B.w.os)) > 0.999, prostopadle = Math.abs(skal(A.w.os, B.w.os)) < 0.02;
+      if (rownolegle && CZOLOWE.has(A.rodzaj) && CZOLOWE.has(B.rodzaj)) {
+        const d = odj(B.c, A.c), wzdluz = skal(d, A.w.os), r = odj(d, A.w.os.map(v => v * wzdluz)), odl = dl(r), ma = (A.z + B.z) / 2 * MM;
+        if (Math.abs(wzdluz) > 10) continue;                                    // nie leżą w jednej płaszczyźnie
+        if (Math.abs(odl - ma) < TOL) this.zazebienia.push({ A, B, rodzaj: 'czolowe', e1: r.map(v => v / odl), C: dod(A.c, r, A.z / (A.z + B.z)), f: A.z / B.z });
+        else if (odl < ma - TOL) this.konflikty.push({ rodzaj: 'wchodza', ids: [A.id, B.id] });   // zęby wchodzą w siebie
+        continue;
+      }
+      if (!prostopadle) continue;
+      if (A.rodzaj === 'slimak' || B.rodzaj === 'slimak') {
+        if (B.rodzaj === 'slimak') [A, B] = [B, A];                              // A to ślimak
+        if (B.rodzaj === 'slimak' || !CZOLOWE.has(B.rodzaj)) continue;
+        // najbliższy punkt osi ślimaka do środka zębatki; zębatka leży w płaszczyźnie prostopadłej do swojej osi
+        const d = odj(B.c, A.c), s = skal(d, A.w.os), Q = dod(A.c, A.w.os, s), r = odj(Q, B.c);
+        if (Math.abs(s) > A.pol + 2 || Math.abs(skal(r, B.w.os)) > 6) continue;
+        const odl = dl(r), ma = B.z / 2 * MM + PROMIEN_SLIMAKA;
+        if (Math.abs(odl - ma) < TOL) { const C = dod(B.c, jedn(r), B.z / 2 * MM); this.zazebienia.push({ A, B, rodzaj: 'slimak', C, f: 1 / B.z, znak: skal(jedn(krz(B.w.os, odj(C, B.c))), A.w.os) > 0 ? 1 : -1 }); }
+        else if (odl < ma - TOL) this.konflikty.push({ rodzaj: 'wchodza', ids: [A.id, B.id] });
+        continue;
+      }
+      const stozki = STOZKOWE.has(A.rodzaj) && STOZKOWE.has(B.rodzaj), korona = (A.rodzaj === 'koronowa' && B.rodzaj === 'czolowa') || (B.rodzaj === 'koronowa' && A.rodzaj === 'czolowa');
+      if (!stozki && !korona) continue;
+      // osie muszą się przecinać; X — punkt przecięcia
+      const n = krz(A.w.os, B.w.os), skos = Math.abs(skal(odj(B.c, A.c), jedn(n))); if (skos > 2) continue;
+      const d = odj(B.c, A.c), X = dod(A.c, A.w.os, skal(d, A.w.os)), dA = dl(odj(A.c, X)), dB = dl(odj(B.c, X));
+      if (Math.abs(dA - STOZEK(B.z)) < TOL + 1 && Math.abs(dB - STOZEK(A.z)) < TOL + 1) this.zazebienia.push({ A, B, rodzaj: 'stozkowe', C: odj(dod(A.c, B.c), X), f: A.z / B.z });
+      else if (dA < STOZEK(B.z) - TOL - 1 && dB < STOZEK(A.z) - TOL - 1 && dA > 1 && dB > 1) this.konflikty.push({ rodzaj: 'wchodza', ids: [A.id, B.id] });
     }
-    // przejście po zazębieniach: przełożenia (k = obrót wirnika na obrót pierwszego w grupie) i ustawienie zębów
+    // zębatka z listwą: oś zębatki w poprzek listwy, środek zębatki nad linią zębów na wysokości połowy zębów w mm
+    for (const L of listwy) for (const A of kola) {
+      if (A.w === L.w || !CZOLOWE.has(A.rodzaj)) continue;
+      const x = jedn(kierunek(L.m, [1, 0, 0])), y = jedn(kierunek(L.m, [0, 1, 0])), zz = jedn(kierunek(L.m, [0, 0, 1])), d = odj(A.c, punkt(L.m, [0, 0, 0]));
+      if (Math.abs(Math.abs(skal(A.w.os, y)) - 1) > 0.01 || Math.abs(Math.abs(skal(L.w.os, x)) - 1) > 0.01) continue;
+      if (Math.abs(skal(d, y)) > 6 || Math.abs(skal(d, x)) > L.dl / 2 + 2) continue;
+      const wys = skal(d, zz) - L.wys, ma = A.z / 2 * MM;
+      if (Math.abs(wys - ma) < TOL) this.zazebienia.push({ A, B: { id: L.id, w: L.w, z: 0 }, rodzaj: 'listwa', C: dod(A.c, zz, -ma) });
+      else if (wys > 0 && wys < ma - TOL) this.konflikty.push({ rodzaj: 'wchodza', ids: [A.id, L.id] });
+    }
+    // współczynnik zazębienia: ruch B na jednostkę ruchu A (stopnie albo jednostki długości)
+    for (const zz of this.zazebienia) {
+      const { A, B, C } = zz, vA = krz(A.w.os, odj(C, A.c));
+      if (zz.rodzaj === 'listwa') zz.q = RAD * skal(vA, B.w.os);
+      else if (zz.rodzaj === 'slimak') zz.q = zz.f * zz.znak;
+      else zz.q = zz.f * (skal(vA, krz(B.w.os, odj(C, B.c))) >= 0 ? 1 : -1);
+    }
+    // przejście po zazębieniach: przełożenia (k = ruch wirnika na ruch pierwszego w grupie) i ustawienie zębów
     let zmiana = false; const byl = new Set();
     for (const start of this.wirniki.values()) {
       if (byl.has(start.id)) continue;
@@ -69,38 +125,159 @@ export class Mechanika {
         const W = kolejka.shift();
         for (const zz of this.zazebienia) {
           const odA = zz.A.w === W; if (!odA && zz.B.w !== W) continue;
-          const A = odA ? zz.A : zz.B, B = odA ? zz.B : zz.A, a = A.w.os, e1 = odA ? zz.e1 : zz.e1.map(v => -v), e2 = krz(a, e1);
-          const kat = v => Math.atan2(skal(v, e2), skal(v, e1)), sAB = skal(B.w.os, a) > 0 ? 1 : -1;
-          const kB = -A.w.k * A.z / B.z * sAB;
-          // ząb A w punkcie styku ↔ luka B: (π − θB)·zB ≡ π − (−θA)·zA
-          const uA = -kat(A.t) * A.z, chce = Math.PI - (Math.PI - uA) / B.z, delta = zawin(chce - kat(B.t), 2 * Math.PI / B.z);
-          if (!byl.has(B.w.id)) {
-            byl.add(B.w.id); B.w.k = kB; B.w.grupa = start.id; kolejka.push(B.w);
-            if (Math.abs(delta) > 1e-6) {
+          const A = odA ? zz.A : zz.B, B = odA ? zz.B : zz.A, kB = A.w.k * (odA ? zz.q : 1 / zz.q);
+          let delta = 0;
+          if (zz.rodzaj === 'czolowe') {   // ząb A w punkcie styku ↔ luka B: (π − θB)·zB ≡ π − (−θA)·zA
+            const a = A.w.os, e1 = odA ? zz.e1 : zz.e1.map(v => -v), e2 = krz(a, e1), kat = v => Math.atan2(skal(v, e2), skal(v, e1));
+            const uA = -kat(A.t) * A.z, chce = Math.PI - (Math.PI - uA) / B.z; delta = zawin(chce - kat(B.t), 2 * Math.PI / B.z);
+            if (!byl.has(B.w.id) && Math.abs(delta) > 1e-6) {
+              const sAB = skal(B.w.os, a) > 0 ? 1 : -1;
               B.w.el.kat = ((((B.w.el.kat || 0) + sAB * delta / RAD) % 360) + 360) % 360; zmiana = true;
               for (const g of B.w.kola) g.t = obroc(g.t, a, delta);
             }
-          } else if (Math.abs(B.w.k - kB) > 1e-6 || Math.abs(delta) > 0.25 * 2 * Math.PI / B.z) {
+          }
+          if (!byl.has(B.w.id)) { byl.add(B.w.id); B.w.k = kB; B.w.grupa = start.id; kolejka.push(B.w); }
+          else if (Math.abs(B.w.k - kB) > 1e-6 * Math.max(1, Math.abs(kB)) || Math.abs(delta) > 0.25 * 2 * Math.PI / (B.z || 1)) {
             if (!this.konflikty.some(x => x.ids.includes(A.id) && x.ids.includes(B.id))) this.konflikty.push({ rodzaj: 'blokada', ids: [A.id, B.id], grupa: start.id });
           }
         }
       }
     }
+    // pętle: spięcia dwóch otworów; zespół to grupy powiązane spięciami
+    const przodkowie = id => { const out = [], byly = new Set(); let e = m.el(id); while (e && !byly.has(e.id)) { byly.add(e.id); out.push(e); e = e.rodzic != null ? m.el(e.rodzic) : null; } return out; };
+    for (const s of m.spiecia) {
+      const a = m.el(s.a), b = m.el(s.b), za = a && m.zaczep(a, s.za), zb = b && m.zaczep(b, s.zb); if (!za || !zb) continue;
+      const lancuch = [...przodkowie(a.id), ...przodkowie(b.id)], wir = [...new Set(lancuch.map(e => this.wirniki.get(e.id)).filter(Boolean))];
+      this.petle.push({ s, a, b, pa: m.stykZaczepu(za, s.sa).p, pb: m.stykZaczepu(zb, s.sb).p, wir, zle: !!(za.poza || zb.poza), elementy: [...new Set(lancuch.map(e => e.id))] });
+    }
+    const korzen = g => { while (this._zesp.get(g) !== g) g = this._zesp.get(g); return g; };
+    this._zesp = new Map(); for (const w of this.wirniki.values()) this._zesp.set(w.grupa, w.grupa);
+    for (const p of this.petle) for (let i = 1; i < p.wir.length; i++) { const x = korzen(p.wir[0].grupa), y = korzen(p.wir[i].grupa); if (x !== y) this._zesp.set(y, x); }
+    for (const w of this.wirniki.values()) w.zespol = korzen(w.grupa);
+    // domknięcie pętli po zmianie modelu (np. po zmianie długości belki); pętla, która się nie domyka, świeci na czerwono
+    if (this.petle.length) {
+      const przed = this.stan();
+      const zespoly = new Set(this.petle.flatMap(p => p.wir.map(w => w.zespol)));
+      // otwór spięcia, którego już nie ma (część stała się krótsza)
+      for (const p of this.petle) if (p.zle && p.wir.length) this.konflikty.push({ rodzaj: 'spiecie', ids: [p.a.id, p.b.id], zespol: p.wir[0].zespol });
+      for (const zs of zespoly) if (!this.rozwiaz(zs, null)) for (const p of this.petle) if (p.wir.some(w => w.zespol === zs) && this.blad(p) > 1) this.konflikty.push({ rodzaj: 'spiecie', ids: [p.a.id, p.b.id], zespol: zs });
+      if (this.stan() !== przed) zmiana = true;
+    }
     if (zmiana) m.zmiana();
     return zmiana;
   }
 
+  /* ---------- położenia liczone szybko, ze stałych złączy ---------- */
+  poza(id, pam) {
+    if (pam.has(id)) return pam.get(id);
+    const m = this.model, e = m.el(id); pam.set(id, JEDN);
+    const r = e.rodzic != null && m.el(e.rodzic), z = r && (this._z.has(id) ? this._z.get(id) : m.zlacze(e));
+    let o = JEDN;
+    if (r) { const rm = this.poza(r.id, pam); o = z ? razy(rm, z.A, przesun(...z.n.map(v => v * (e.suw || 0))), mObrot(z.n, z.kat0 + (e.kat || 0) - (z.luzna ? r.kat || 0 : 0)), z.B) : rm; }
+    pam.set(id, o); return o;
+  }
+  blad(p, pam = new Map()) { return dl(odj(punkt(this.poza(p.a.id, pam), p.pa), punkt(this.poza(p.b.id, pam), p.pb))); }
+  stan() { return [...this.wirniki.values()].map(w => (w.rodzaj === 'przesuw' ? w.el.suw || 0 : w.el.kat || 0)).join(); }
+  wez(w) { return w.rodzaj === 'przesuw' ? w.el.suw || 0 : w.el.kat || 0; }
+  daj(w, v) { if (w.rodzaj === 'przesuw') w.el.suw = v; else w.el.kat = ((v % 360) + 360) % 360; }
+  // przesuwa całą grupę o dt (w jednostkach wirnika w)
+  rusz(w, dt) { for (const x of this.wirniki.values()) if (x.grupa === w.grupa) this.daj(x, this.wez(x) + dt * x.k / w.k); }
+  wGranicach() { for (const w of this.wirniki.values()) if (w.rodzaj === 'przesuw' && Math.abs(w.el.suw || 0) > w.z.skok / 2 + 0.01) return false; return true; }
+  // Domyka pętle zespołu: zmienia grupy inne niż stała (ta, którą ktoś kręci), aż spięte otwory się pokryją.
+  // Metoda Levenberga–Marquardta z pochodnymi liczonymi różnicowo. false — nie da się domknąć.
+  rozwiaz(zespol, stala) {
+    if (this.domknij(zespol, stala)) return true;
+    if (stala != null) return false;
+    // Pierwsze domknięcie (po spięciu albo zmianie wymiarów): z położenia wyprostowanego nie widać, w którą stronę zgiąć
+    // dźwignie, więc próbujemy z kilku wychyleń. Kręcenie (stala) tego nie robi — mechanizm nie może przeskoczyć.
+    const wir = [...new Set(this.petle.filter(p => p.wir.some(w => w.zespol === zespol)).flatMap(p => p.wir))], przed = wir.map(w => this.wez(w));
+    let ziarno = 12345; const los = () => { ziarno = (ziarno * 1103515245 + 12345) & 0x7fffffff; return ziarno / 0x7fffffff; };
+    for (let proba = 0; proba < 24; proba++) {
+      wir.forEach((w, i) => this.daj(w, w.rodzaj === 'przesuw' ? przed[i] : przed[i] + (los() * 2 - 1) * (30 + 6 * proba)));
+      if (this.domknij(zespol, null) && this.wGranicach()) return true;
+    }
+    wir.forEach((w, i) => this.daj(w, przed[i]));
+    return false;
+  }
+  domknij(zespol, stala) {
+    const petle = this.petle.filter(p => p.wir.some(w => w.zespol === zespol)); if (!petle.length) return true;
+    const grupy = [...new Set(petle.flatMap(p => p.wir).filter(w => w.grupa !== stala).map(w => w.grupa))].map(g => this.wirniki.get(g));
+    const reszta = () => { const pam = new Map(), r = []; for (const p of petle) r.push(...odj(punkt(this.poza(p.a.id, pam), p.pa), punkt(this.poza(p.b.id, pam), p.pb))); return r; };
+    let r = reszta(), e = Math.hypot(...r), lam = 1e-3;
+    if (!grupy.length) return e < 0.5;
+    for (let it = 0; it < 60 && e > 0.02; it++) {
+      const n = grupy.length, J = [];
+      for (const g of grupy) { const h = g.rodzaj === 'przesuw' ? 0.05 : 0.02; this.rusz(g, h); const r2 = reszta(); this.rusz(g, -h); J.push(r2.map((v, i) => (v - r[i]) / h)); }
+      const A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => skal3(J[i], J[j]))), b = J.map(c => -skal3(c, r));
+      let lepiej = false;
+      for (let proba = 0; proba < 8 && !lepiej; proba++) {
+        const d = uklad(A.map((w, i) => w.map((v, j) => v + (i === j ? lam * (1 + v) : 0))), b); if (!d) { lam *= 10; continue; }
+        // jeden krok najwyżej o 25° albo 25 jednostek, żeby mechanizm nie przeskoczył na drugą gałąź
+        const naj = Math.max(...d.map(Math.abs)), sk = naj > 25 ? 25 / naj : 1;
+        grupy.forEach((g, i) => this.rusz(g, d[i] * sk));
+        const r2 = reszta(), e2 = Math.hypot(...r2);
+        if (e2 < e) { r = r2; e = e2; lam = Math.max(1e-6, lam / 3); lepiej = true; } else { grupy.forEach((g, i) => this.rusz(g, -d[i] * sk)); lam *= 10; }
+      }
+      if (!lepiej) break;
+    }
+    return e < 0.5;
+  }
+
   // wirnik, do którego należy element (albo null)
-  wirnik(id) { for (const w of this.wirniki.values()) if (w.czlonkowie.includes(id)) return w; return null; }
+  wirnik(id) { return (this._wl && this._wl.get(id)) || null; }
   grupa(w) { return [...this.wirniki.values()].filter(x => x.grupa === w.grupa); }
-  zablokowana(w) { return this.konflikty.some(k => k.rodzaj === 'blokada' && k.grupa === w.grupa); }
-  // obraca wirnik o delta stopni razem ze wszystkim, co jest z nim zazębione; false, gdy mechanizm jest zablokowany
+  // wszystko, co rusza się, gdy rusza się w: jego grupa i grupy spięte z nią dźwigniami
+  zespol(w) { return [...this.wirniki.values()].filter(x => x.zespol === w.zespol); }
+  wPetli(w) { return this.petle.some(p => p.wir.some(x => x.zespol === w.zespol)); }
+  zablokowana(w) { return this.konflikty.some(k => (k.rodzaj === 'blokada' && this.zespol(w).some(x => x.grupa === k.grupa)) || (k.rodzaj === 'spiecie' && k.zespol === w.zespol)); }
+  // ślimak hamuje: kręcić da się tylko od jego strony. true — wirnik w leży po stronie zębatki.
+  zaSlimakiem(w) {
+    for (const s of this.zazebienia) {
+      if (s.rodzaj !== 'slimak' || s.A.w.grupa !== w.grupa) continue;
+      const byl = new Set([w.id]), kolejka = [w]; let doszedl = w === s.A.w;
+      while (kolejka.length && !doszedl) {
+        const W = kolejka.shift();
+        for (const zz of this.zazebienia) { if (zz === s) continue; const X = zz.A.w === W ? zz.B.w : zz.B.w === W ? zz.A.w : null; if (!X || byl.has(X.id)) continue; if (X === s.A.w) { doszedl = true; break; } byl.add(X.id); kolejka.push(X); }
+      }
+      if (!doszedl) return true;
+    }
+    return false;
+  }
+  // rusza wirnik o delta (stopnie albo jednostki) razem ze wszystkim, co jest z nim związane;
+  // false, gdy mechanizm jest zablokowany albo doszedł do końca ruchu
   krec(w, delta) {
-    if (this.zablokowana(w)) return false;
-    for (const x of this.grupa(w)) x.el.kat = ((((x.el.kat || 0) + delta * x.k / w.k) % 360) + 360) % 360;
+    if (this.zablokowana(w) || this.zaSlimakiem(w)) return false;
+    const petle = this.wPetli(w), kroki = petle ? Math.max(1, Math.ceil(Math.abs(delta) / 3)) : 1;
+    for (let i = 0; i < kroki; i++) {
+      const przed = [...this.wirniki.values()].map(x => [x, this.wez(x)]);
+      this.rusz(w, delta / kroki);
+      if ((petle && !this.rozwiaz(w.zespol, w.grupa)) || !this.wGranicach()) { for (const [x, v] of przed) this.daj(x, v); this.model.zmiana(); return i > 0; }
+    }
     this.model.zmiana();
     return true;
   }
-  // przełożenia w grupie względem wirnika w: [{ w, q }] — q obrotów na jeden obrót w (ujemne: w przeciwną stronę)
-  przelozenia(w) { return this.grupa(w).map(x => ({ w: x, q: x.k / w.k * (skal(x.os, w.os) >= 0 ? 1 : -1) })); }
+  // przełożenia w grupie względem wirnika w: [{ w, q }] — q obrotów na jeden obrót w (ujemne: w przeciwną stronę);
+  // dla suwaka q to milimetry na obrót, a dla części poruszanych dźwigniami q jest puste (razem: true)
+  przelozenia(w) {
+    const out = this.grupa(w).map(x => {
+      if (x.rodzaj === w.rodzaj) return { w: x, q: x.k / w.k * (x.rodzaj === 'obrot' && skal(x.os, w.os) < 0 ? -1 : 1) };
+      return { w: x, q: null, mm: x.rodzaj === 'przesuw' ? Math.abs(x.k / w.k) * 360 * 0.4 : null, razem: x.rodzaj !== 'przesuw' };
+    });
+    for (const x of this.zespol(w)) if (x.grupa !== w.grupa) out.push({ w: x, q: null, razem: true });
+    return out;
+  }
+}
+const skal3 = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+// układ równań liniowych A·x = b (eliminacja Gaussa z wyborem elementu głównego); null, gdy osobliwy
+function uklad(A, b) {
+  const n = b.length, M = A.map((w, i) => [...w, b[i]]);
+  for (let k = 0; k < n; k++) {
+    let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i;
+    if (Math.abs(M[p][k]) < 1e-12) return null;
+    [M[k], M[p]] = [M[p], M[k]];
+    for (let i = k + 1; i < n; i++) { const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; }
+  return x;
 }

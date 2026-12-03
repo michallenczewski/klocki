@@ -3,12 +3,19 @@
   "ikona": [["path", { "d": "M5 22h18L9 6c-1 6-2 11-4 16z" }]],
   "parametry": [
     { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 1, "max": 6, "domyslnie": 3 },
-    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 2, "max": 8, "krok": 2, "domyslnie": 4 }
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 2, "max": 8, "krok": 2, "domyslnie": 4 },
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "statecznik", "nazwa": "Statecznik" }, { "id": "spojler", "nazwa": "Spojler" }, { "id": "grzebien", "nazwa": "Grzebień" }], "domyslnie": "statecznik" }
   ],
-  "zmienne": { "L": "dl*M - LUZ" },
+  "zmienne": { "L": "dl*M - LUZ", "Zt": "M - 1 + wys*M" },
   "bryla": [
     { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["L", "M - LUZ", "M - LUZ"] },
-    { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": 8,
+    { "ksztalt": "profil", "gdy": "ksztalt == 'spojler'", "os": "x", "srodek": [0, 0, 0], "grubosc": "L",
+      "punkty": [[-4, "M - 2"], [4, "M - 2"], [4, "Zt - 20"], [18, "Zt - 6"], [18, "Zt"], [-4, "Zt"]] },
+    { "ksztalt": "szereg", "gdy": "ksztalt == 'grzebien'", "ile": "dl", "krok": ["M", 0, 0], "elementy": [
+      { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": 8,
+        "punkty": [["-dl*M/2 + 1", "M - 2"], ["-dl*M/2 + M - 1", "M - 2"], ["-dl*M/2 + M/2 + 4", "Zt"], ["-dl*M/2 + M/2 - 4", "Zt"]] }
+    ] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'statecznik'", "os": "y", "srodek": [0, 0, 0], "grubosc": 8,
       "punkty": [["-L/2", "M - 2"], ["L/2", "M - 2"], ["-L/2 + M/2", "M - 1 + wys*M"], ["-L/2", "M - 1 + wys*M"]] }
   ],
   "zaczepy": [

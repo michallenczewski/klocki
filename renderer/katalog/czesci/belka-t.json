@@ -1,0 +1,22 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "belka-t", "nazwa": "Belka T", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M7 5h14a3 3 0 0 1 0 6h-4v9a3 3 0 0 1-6 0v-9H7a3 3 0 0 1 0-6z" }], ["circle", { "cx": 7, "cy": 8, "r": 1.2 }], ["circle", { "cx": 21, "cy": 8, "r": 1.2 }], ["circle", { "cx": 14, "cy": 20, "r": 1.2 }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, 0], "rozmiar": ["2*M", "T", "T"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "-M"], "rozmiar": ["T", "T", "2*M"] },
+    { "ksztalt": "walec", "os": "y", "srodek": ["M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["-M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, "-2*M"], "r": "T/2", "h": "T", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, 2], "p": ["(i - 1)*M", 0, 0], "n": [0, 1, 0] },
+    { "grupa": "noga", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [1, 2], "p": [0, 0, "-i*M"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw", 1]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

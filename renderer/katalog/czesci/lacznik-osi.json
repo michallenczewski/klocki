@@ -1,0 +1,17 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "lacznik-osi", "nazwa": "Łącznik osi", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 5, "y": 9, "width": 18, "height": 10, "rx": 2 }], ["path", { "d": "M14 9v10" }], ["path", { "d": "M1 14h4M23 14h4" }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 9, "h": "2*M - LUZ", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 10, "h": 4, "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "p": [0, "-M/2", 0], "n": [0, 1, 0] },
+    { "grupa": "gniazdo", "typ": "krzyzowy", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": [0, "M/2", 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "druk": { "gora": [0, 1, 0] }
+}

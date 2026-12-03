@@ -17,6 +17,7 @@ for (const f of files) {
 }
 for (const m of readFileSync(join(root, 'renderer/index.html'), 'utf8').matchAll(/data-(?:t|tip)="([^"]+)"/g)) used.add(m[1]);
 const kat = join(root, 'renderer/katalog/czesci');
+for (const k of JSON.parse(readFileSync(join(kat, 'spis.json'), 'utf8')).kategorie) used.add(k.nazwa);
 for (const f of readdirSync(kat).filter(f => f !== 'spis.json')) {
   const c = JSON.parse(readFileSync(join(kat, f), 'utf8'));
   used.add(c.nazwa); for (const p of c.parametry) { used.add(p.nazwa); for (const o of p.opcje || []) used.add(o.nazwa); }

@@ -1,0 +1,24 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "zebatka-koronowa", "nazwa": "Zębatka koronowa 24", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 8 }], ["path", { "d": "M8 8v-3M12 6.5v-3M16 6.5v-3M20 8v-3" }], ["circle", { "cx": 14, "cy": 14, "r": 2 }]],
+  "parametry": [],
+  "zmienne": { "Rp": 30, "W": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "-W*0.25", 0], "r": "Rp + 1.5", "h": "W*0.5", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 9.5, "h": "W", "segmenty": 32 },
+    { "ksztalt": "powtorz", "os": "y", "ile": 24, "elementy": [
+      { "ksztalt": "profil", "os": "z", "srodek": [0, 0, "Rp - 1.5"], "grubosc": 6, "punkty": [[-2.7, -1], [2.7, -1], [1.2, "W/2"], [-1.2, "W/2"]] }
+    ] },
+    { "ksztalt": "powtorz", "os": "y", "ile": 4, "elementy": [
+      { "ksztalt": "walec", "rola": "otwor", "os": "y", "srodek": [11.7, 0, 11.7], "r": 5.5, "h": "W + 4", "segmenty": 32 }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "zebatka": 24,
+  "zazebienie": "koronowa",
+  "druk": { "gora": [0, 1, 0] }
+}

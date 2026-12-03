@@ -36,6 +36,7 @@ const FORMAT_CZESCI = `FORMAT PRZEPISU CZĘŚCI
    {"ksztalt": "kula", "srodek": [x, y, z], "r": promien},
    {"ksztalt": "profil", "os": "y", "srodek": [x, y, z], "grubosc": g, "punkty": [[a, b], ...]},   // wielokąt wyciągnięty wzdłuż osi; os y: punkty to (x, z); os x: (y, z); os z: (x, y)
    {"ksztalt": "powtorz", "os": "z", "ile": n, "elementy": [ ...bryły... ]},   // kopie obrócone wokół osi przez środek układu
+   {"ksztalt": "szereg", "ile": n, "krok": [dx, dy, dz], "elementy": [ ...bryły... ]},   // kopie przesuwane o krok (zmienna k = numer kopii)
    każda bryła może mieć "gdy": "warunek" oraz "rola": "otwor" (wtedy jest wycinana z części, np. okno albo wgłębienie)],
  "zaczepy": [   // otworów Technic nie modelujesz: wskazujesz zaczepy, a program sam wycina dokładne otwory
    {"grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1]},   // dwa otwory od spodu: tym część stoi na kołkach
@@ -43,6 +44,11 @@ const FORMAT_CZESCI = `FORMAT PRZEPISU CZĘŚCI
  "mocowanie": [["spod", 0], ["spod", 1]],   // dwa kołki: część stoi sztywno; jeden (["spod"] bez zakresu i) + "kolek": "kolek-bez-tarcia": część się obraca
  "druk": {"gora": [0, 0, 1]}   // który kierunek części jest „do góry” na stole drukarki
 }
+
+CZĘŚCI RUCHOME (opcjonalnie)
+- Część nasadzana na oś: zaczep {"grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "M - LUZ", "p": [0, 0, 0], "n": [0, 1, 0]}, "mocowanie": [["piasta"]], "naOsi": 1 (ile modułów osi zajmuje), "druk": {"gora": [0, 1, 0]}. Oś części to lokalne Y.
+- Zębatka: dodatkowo "zebatka": liczba zębów (promień podziałowy = zęby × 1.25 jednostki), "zazebienie": "czolowa". Pierwszy ząb w kierunku +Z.
+- Dźwignia/belka: okrągłe otwory przelotowe wzdłuż Y co moduł, "kolkiWszedzie": true, "mozeSam": true — przypięta jednym otworem obraca się.
 
 ZASADY DOBREJ CZĘŚCI
 - Otwór na kołek ma głębokość jednego modułu: pod każdym zaczepem „spod” musi być co najmniej M materiału (podstawa wysokości M - LUZ, od z = LUZ/2), wokół otworu co najmniej pół modułu ścianki.
@@ -75,7 +81,9 @@ Oddajesz plan budowy:
   {"typ": "antena", "na": "k", "zaczep": "gora:9:0", "obrot": 1, "lustro": true},                  // obrot: ile razy o 90°; lustro: druga taka sama po drugiej stronie
   {"id": "o", "typ": "os", "na": "k", "zaczep": "bok:6", "parametry": {"dlugosc": 12}},
   {"typ": "zebatka", "na": "o", "zaczep": "poz:6", "parametry": {"zeby": 8}},                      // miejsca na osi: poz:k, k = odległość od środka osi w połówkach modułu
-  {"typ": "korba", "na": "o", "zaczep": "poz:-6"}]}
+  {"id": "kr", "typ": "korba", "na": "o", "zaczep": "poz:-6"},
+  {"id": "b1", "typ": "belka", "na": "kr", "zaczep": "czop", "strona": 1, "parametry": {"dl": 7}, "luz": true},   // luz: część na jednym kołku — obraca się
+  {"spnij": {"a": "b1", "zaczepA": "otw:6", "stronaA": -1, "b": "w", "zaczepB": "otw:4", "stronaB": 1}}]}        // spięcie dwóch otworów kołkiem: tak powstaje pętla z dźwigni
 
 JAK TO DZIAŁA
 - Kadłub: otwory na górze nazywają się gora:i:j (i wzdłuż długości od 0, j w poprzek od 0), otwory w boku bok:i. Dwa środkowe otwory boku nie istnieją.
@@ -84,6 +92,9 @@ JAK TO DZIAŁA
 - Koła: średnica w mm; koło o średnicy D sięga D/2 od osi w każdą stronę, więc sąsiednie pary kół potrzebują odstępu większego niż D/8 otworów. Koła większe niż dwie wysokości kadłuba wystają ponad jego wierzch.
 - Miejsca na osi: część szeroka na 1 moduł tuż przy boku kadłuba o szerokości sz stoi w poz:(sz + 1) albo poz:−(sz + 1), następna w poz:±(sz + 3). Oś musi być dość długa: dlugosc ≥ sz + 2 na jedną część z każdej strony. Oś pod parą kół (dodaną krokiem „kolo” w otworze boku) jest dokładnie na wymiar — nic więcej się na niej nie zmieści; do zębatek i korby włóż osobną oś. „x.os” wskazuje oś, na której siedzi część x.
 - Zębatki zazębiają się, gdy osie stoją w odległości (zęby1 + zęby2)/16 otworów: 8 + 24 → 2 otwory, 16 + 16 → 2, 8 + 40 → 3, 24 + 24 → 3, 24 + 40 → 4.
+- Zębatki stożkowe i podwójnie stożkowe łączą osie pod kątem prostym: środek każdej zębatki leży (zęby drugiej + 4)/16 otworów od osi drugiej (12 zębów → 1, 20 → 1,5). Ślimak z zębatką: osie skośne w odległości (zęby/2 + 4) mm, czyli 24 zęby → 2 otwory; ślimak kręci zębatką, nigdy odwrotnie.
+- Listwa zębata jeździ w prowadnicy (miejsce „tor”); zębatka nad nią na osi w odległości (zęby/2) mm + 1 moduł od środka prowadnicy.
+- Dźwignie: belka przypięta jednym otworem („luz”: true) obraca się. Krok „spnij” łączy wolny otwór jednej części z wolnym otworem drugiej (obie strony otworu przelotowego mają numer 1 albo −1; spinane strony muszą patrzeć na siebie). Korba + belka + druga belka spięte w pętlę dają wahacz; program sam ustawi kąty i odrzuci spięcie, które nie sięga.
 - Części nie mogą w siebie wchodzić. Program sprawdzi plan i odeśle listę błędów z wolnymi miejscami — wtedy popraw tylko to, co trzeba.
 - Ma być dziwnie i zabawnie, ale tak, żeby dało się to złożyć: 6–20 kroków.
 

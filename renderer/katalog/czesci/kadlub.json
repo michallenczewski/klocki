@@ -6,7 +6,7 @@
   "pochodzenie": "wbudowana",
   "ikona": [["rect", { "x": 3, "y": 9, "width": 22, "height": 11, "rx": 2 }], ["path", { "d": "M3 13h22" }]],
   "parametry": [
-    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "skrzynia", "nazwa": "Skrzynia" }, { "id": "klin", "nazwa": "Klin" }], "domyslnie": "skrzynia" },
+    { "id": "ksztalt", "nazwa": "Kształt", "typ": "lista", "opcje": [{ "id": "skrzynia", "nazwa": "Skrzynia" }, { "id": "klin", "nazwa": "Klin" }, { "id": "sciety", "nazwa": "Ścięty" }, { "id": "lodz", "nazwa": "Łódź" }, { "id": "cygaro", "nazwa": "Cygaro" }], "domyslnie": "skrzynia" },
     { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 4, "max": 20, "domyslnie": 10 },
     { "id": "sz", "nazwa": "Szerokość", "typ": "moduly", "min": 3, "max": 12, "domyslnie": 6 },
     { "id": "wys", "nazwa": "Wysokość", "typ": "moduly", "min": 2, "max": 6, "domyslnie": 2 }
@@ -16,21 +16,35 @@
     "S": "sz*M - LUZ",
     "gora": "wys*M - LUZ/2",
     "dol": "LUZ/2",
-    "ostatni": "ksztalt == 'klin' ? dl - 3 : dl - 1",
+    "sk": "dl >= 6 ? 2 : 1",
+    "zw": "ksztalt == 'lodz' ? 1 : ksztalt == 'cygaro' ? 2 : 0",
+    "B": "(zw == 2 ? min(3, floor(dl/4)) : min(3, floor(dl/3)))*M",
+    "T": "M/2 - LUZ/2",
+    "pierwszy": "ksztalt == 'sciety' ? sk : 0",
+    "ostatni": "ksztalt == 'klin' ? dl - 3 : ksztalt == 'sciety' ? dl - 1 - sk : dl - 1",
+    "bokPierw": "zw == 2 ? B/M : 0",
+    "bokOst": "zw > 0 ? dl - 1 - B/M : dl - 1",
     "mi": "floor((dl - 2)/2)",
     "mj": "floor((sz - 1)/2)"
   },
   "bryla": [
     { "ksztalt": "prostopadloscian", "gdy": "ksztalt == 'skrzynia'", "srodek": [0, 0, "wys*M/2"], "rozmiar": ["L", "S", "wys*M - LUZ"], "rola": "korpus" },
     { "ksztalt": "profil", "gdy": "ksztalt == 'klin'", "os": "y", "grubosc": "S", "rola": "korpus",
-      "punkty": [["-L/2", "dol"], ["L/2", "dol"], ["L/2", "M - LUZ/2"], ["L/2 - 2*M", "gora"], ["-L/2", "gora"]] }
+      "punkty": [["-L/2", "dol"], ["L/2", "dol"], ["L/2", "M - LUZ/2"], ["L/2 - 2*M", "gora"], ["-L/2", "gora"]] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'sciety'", "os": "y", "grubosc": "S", "rola": "korpus",
+      "punkty": [["-L/2", "dol"], ["L/2", "dol"], ["L/2", "M - LUZ/2"], ["L/2 - sk*M", "gora"], ["-L/2 + sk*M", "gora"], ["-L/2", "M - LUZ/2"]] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'lodz'", "os": "z", "srodek": [0, 0, "wys*M/2"], "grubosc": "wys*M - LUZ", "rola": "korpus",
+      "punkty": [["-L/2", "-S/2"], ["L/2 - B", "-S/2"], ["L/2", "-T"], ["L/2", "T"], ["L/2 - B", "S/2"], ["-L/2", "S/2"]] },
+    { "ksztalt": "profil", "gdy": "ksztalt == 'cygaro'", "os": "z", "srodek": [0, 0, "wys*M/2"], "grubosc": "wys*M - LUZ", "rola": "korpus",
+      "punkty": [["-L/2", "-T"], ["-L/2 + B", "-S/2"], ["L/2 - B", "-S/2"], ["L/2", "-T"], ["L/2", "T"], ["L/2 - B", "S/2"], ["-L/2 + B", "S/2"], ["-L/2", "T"]] }
   ],
   "zaczepy": [
-    { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "i": [0, "ostatni"], "j": [0, "sz - 1"],
+    { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "i": ["pierwszy", "ostatni"], "j": [0, "sz - 1"],
+      "pomin": "zw > 0 && abs((j + 0.5)*M - sz*M/2) + T > T + (S/2 - T)*min(1, (L/2 - M/2 - (zw == 2 ? abs((i + 0.5)*M - dl*M/2) : (i + 0.5)*M - dl*M/2))/B)",
       "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", "wys*M"], "n": [0, 0, 1] },
     { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": ["mi", "mi + 1"], "j": ["mj", "mj"],
       "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", 0], "n": [0, 0, -1] },
-    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, "dl - 1"], "pomin": "i == mi || i == mi + 1",
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, "dl - 1"], "pomin": "i == mi || i == mi + 1 || i < bokPierw || i > bokOst",
       "p": ["(i + 0.5)*M - dl*M/2", 0, "M/2"], "n": [0, 1, 0] }
   ],
   "mocowanie": [["spod", "mi", "mj"], ["spod", "mi + 1", "mj"]],

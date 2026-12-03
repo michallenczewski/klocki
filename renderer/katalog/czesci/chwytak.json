@@ -2,7 +2,7 @@
   "format": "klocki-czesc", "wersja": 1, "id": "chwytak", "nazwa": "Chwytak", "pochodzenie": "wbudowana", "rola": "dodatek",
   "ikona": [["path", { "d": "M4 10h8l9-4M4 18h8l9 4M4 8v12" }]],
   "parametry": [
-    { "id": "rodzaj", "nazwa": "Rodzaj", "typ": "lista", "opcje": [{ "id": "szczypce", "nazwa": "Szczypce" }, { "id": "widly", "nazwa": "Widły" }, { "id": "hak", "nazwa": "Hak" }], "domyslnie": "szczypce" },
+    { "id": "rodzaj", "nazwa": "Rodzaj", "typ": "lista", "opcje": [{ "id": "szczypce", "nazwa": "Szczypce" }, { "id": "widly", "nazwa": "Widły" }, { "id": "hak", "nazwa": "Hak" }, { "id": "lyzka", "nazwa": "Łyżka" }], "domyslnie": "szczypce" },
     { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 2, "max": 8, "domyslnie": 4 }
   ],
   "zmienne": { "X0": "M - 1", "X1": "M - 1 + dl*M", "T": "M - LUZ" },
@@ -14,6 +14,10 @@
     { "ksztalt": "profil", "gdy": "rodzaj == 'szczypce'", "os": "z", "srodek": [0, 0, "M/2"], "grubosc": "T", "punkty": [["X0 - 1", -29], ["X1", -10], ["X1", -2], ["X0 - 1", -15]] },
     { "ksztalt": "profil", "gdy": "rodzaj == 'hak'", "os": "y", "srodek": [0, 0, 0], "grubosc": 16,
       "punkty": [["X0 - 1", 1], ["X1", 1], ["X1", "M*1.6"], ["X1 - 8", "M*1.6"], ["X1 - 8", 9], ["X0 - 1", 9]] }
+,
+    { "ksztalt": "prostopadloscian", "gdy": "rodzaj == 'lyzka'", "srodek": ["(X0 + X1)/2 - 1", 0, 5], "rozmiar": ["dl*M + 2", "3*M - LUZ", 8] },
+    { "ksztalt": "profil", "gdy": "rodzaj == 'lyzka'", "os": "y", "srodek": [0, "1.5*M - 5", 0], "grubosc": 8, "punkty": [["X0 - 2", 1], ["X1", 1], ["X1", 7], ["X0 + 6", "M - 1"], ["X0 - 2", "M - 1"]] },
+    { "ksztalt": "profil", "gdy": "rodzaj == 'lyzka'", "os": "y", "srodek": [0, "5 - 1.5*M", 0], "grubosc": 8, "punkty": [["X0 - 2", 1], ["X1", 1], ["X1", 7], ["X0 + 6", "M - 1"], ["X0 - 2", "M - 1"]] }
   ],
   "zaczepy": [
     { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": [0, 1], "p": ["(i - 0.5)*M", 0, 0], "n": [0, 0, -1] }

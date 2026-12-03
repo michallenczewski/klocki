@@ -1,0 +1,37 @@
+{
+  "format": "klocki-czesc",
+  "wersja": 1,
+  "id": "podwozie",
+  "nazwa": "Podwozie",
+  "pochodzenie": "wbudowana",
+  "ikona": [["rect", { "x": 3, "y": 8, "width": 22, "height": 12, "rx": 1.5 }], ["rect", { "x": 7.5, "y": 11, "width": 4.5, "height": 6 }], ["rect", { "x": 16, "y": 11, "width": 4.5, "height": 6 }]],
+  "parametry": [
+    { "id": "dl", "nazwa": "Długość", "typ": "moduly", "min": 8, "max": 20, "domyslnie": 12 },
+    { "id": "sz", "nazwa": "Szerokość", "typ": "moduly", "min": 3, "max": 10, "domyslnie": 5 }
+  ],
+  "zmienne": {
+    "L": "dl*M - LUZ",
+    "S": "sz*M - LUZ",
+    "mi": "floor((dl - 2)/2)",
+    "mj": "floor((sz - 1)/2)",
+    "X0": "-dl*M/2",
+    "okno": "S - 2*(M - LUZ)"
+  },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["L", "S", "M - LUZ"], "rola": "korpus" },
+    { "ksztalt": "prostopadloscian", "srodek": ["X0 + (mi + 2)*M/2", 0, "M/2"], "rozmiar": ["(mi - 2)*M", "okno", "M + 2"], "rola": "otwor" },
+    { "ksztalt": "prostopadloscian", "srodek": ["X0 + (mi + dl)*M/2", 0, "M/2"], "rozmiar": ["(dl - 4 - mi)*M", "okno", "M + 2"], "rola": "otwor" }
+  ],
+  "zaczepy": [
+    { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "i": [0, "dl - 1"], "j": [0, "sz - 1"],
+      "pomin": "(i > 1 && i < mi) || (i > mi + 1 && i < dl - 2) || ((i == mi || i == mi + 1) && j == mj)",
+      "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", "M"], "n": [0, 0, 1] },
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "i": ["mi", "mi + 1"], "j": ["mj", "mj"],
+      "p": ["(i + 0.5)*M - dl*M/2", "(j + 0.5)*M - sz*M/2", 0], "n": [0, 0, -1] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, "dl - 1"], "pomin": "i < 2 || i > dl - 3 || i == mi || i == mi + 1",
+      "p": ["(i + 0.5)*M - dl*M/2", 0, "M/2"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["spod", "mi", "mj"], ["spod", "mi + 1", "mj"]],
+  "mozeSam": true,
+  "druk": { "gora": [0, 0, 1] }
+}

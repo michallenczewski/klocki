@@ -41,17 +41,24 @@ dzięki temu dwie części przypięte zaczepami stoją z luzem 0,8 mm i nie wypa
 
 ## Katalog i przepis części
 
-`polaczenia.json`: rodzaje zaczepów (`okragly`, `krzyzowy`, `os`, `kolek`), łączniki i **pary**: co w co wchodzi, jak się
-ustawia (`wspolosiowo` — kierunki zgodne, `naprzeciw` — styk do styku) i jaką swobodę ruchu daje (`sztywno`, `obrot`).
+`polaczenia.json`: rodzaje zaczepów (`okragly`, `krzyzowy`, `os`, `kolek`, `prowadnica`, `suwak`), łączniki i **pary**: co
+w co wchodzi, jak się ustawia (`wspolosiowo` — kierunki zgodne, `naprzeciw` — styk do styku) i jaką swobodę ruchu daje
+(`sztywno`, `obrot`, `przesuw`). Oś w otworze okrągłym się obraca, w krzyżowym siedzi sztywno (czop korby, łącznik osi);
+część z otworem krzyżowym kręci się z osią, z okrągłym — luźno; suwak jeździ w prowadnicy na długość jej skoku.
+
+`czesci/spis.json`: **kategorie półki** (`id`, `nazwa`, `ikona`, `lego`, lista `czesci`). Kategoria z kilkoma częściami
+wysuwa szufladę; części od Claude'a trafiają do kategorii „Moje części”.
 
 Część (`czesci/<id>.json`): `parametry` (typy `lista`, `moduly`, `mm`, `liczba`; `min`, `max`, `krok` albo lista `wartosci`),
 `zmienne` (wyrażenia), `bryla` (prostopadłościan, walec ze stożkiem `r2`, kula, profil wyciągnięty wzdłuż osi, `powtorz`
-wokół osi; każda z `gdy` i `rola`), `zaczepy` (grupa, typ, rola `gniazdo` albo `podstawa`, zakresy `i`/`j`, `pomin`, `p`
+wokół osi, `szereg` — kopie przesuwane o `krok`; każda z `gdy` i `rola`), `zaczepy` (grupa, typ, rola `gniazdo` albo `podstawa`, zakresy `i`/`j`, `pomin`, `p`
 jako wyrażenia, `n` jako kierunek wzdłuż osi, `przelotowy` z `dlugosc`), `mocowanie`, `druk.gora` (kierunek do góry na
 stole), `ikona` (lista kształtów SVG). Pola dodatkowe: `pochodzenie` (`wbudowana`, `lego`, `claude`), `rola` (odcień:
 `korpus`, `nadbudowa`, `dodatek`, `lego`), `kolek` (`kolek-bez-tarcia` = część obrotowa), `naOsi` (ile modułów osi zajmuje
-część nasadzana na oś), `mozeSam` (może zaczynać model), `kolkiWszedzie` (belka: kołek w każdy trafiony otwór), `zebatka`
-(liczba zębów). Bryła z rolą `otwor` jest wycinana. Nazwa zaczepu: grupa i numery, np. `gora:3:2`, `bok:5`, `piasta`.
+część nasadzana na oś), `mozeSam` (może zaczynać model), `kolkiWszedzie` (belka: kołek w każdy trafiony otwór; przypięta
+jednym otworem sama się obraca), `parami` (dodawana parą z osią, jak koła), `zebatka` (liczba zębów) z `zazebienie`
+(`czolowa`, `stozkowa`, `podwojna`, `koronowa`, `slimak`) i `osZebow` (`z` dla zębatki leżącej płasko, np. obrotnicy),
+`listwa` (`dlugosc`, `wysokosc` linii zębów). Bryła z rolą `otwor` jest wycinana. Nazwa zaczepu: grupa i numery, np. `gora:3:2`, `bok:5`, `piasta`.
 
 Wyrażenia liczy własny kalkulator (bez `eval`): liczby, napisy w apostrofach, nazwy z kontekstu (tylko własne, bez
 prototypu), + − * / %, porównania, && ||, ?:, funkcje min max floor ceil round abs sqrt sin cos, `pi`. Granice: `powtorz`
@@ -71,9 +78,24 @@ mieć nie może. Przepis, którego przy jakichś wymiarach nie da się policzyć
 ## Model i plik `.klocki`
 
 ```
-{ format: 'klocki', wersja: 1, polaczenia: [], czesci?: [przepisy użytych części od Claude'a],
-  elementy: [{ id, typ, parametry, rodzic, zaczep, zaczepRodzica, obrot, lustro, kat, strona?, para?, nalezy?, auto? }] }
+{ format: 'klocki', wersja: 2, czesci?: [przepisy użytych części od Claude'a],
+  polaczenia: [{ id, a, za, sa, b, zb, sb }],          // spięcia: otwór za (strona sa) części a z otworem zb części b
+  elementy: [{ id, typ, parametry, rodzic, zaczep, zaczepRodzica, obrot, lustro, kat, strona?, para?, nalezy?, auto?,
+               luz?, suw?, spina? }] }
 ```
+Wersja 2 dodała spięcia, `luz`, `suw`, `spina` i parametr osi `wysun`; pliki w wersji 1 otwierają się bez zmian.
+
+- **Złącze** (`zlacze(e)`) to stałe, z których wynika położenie i swoboda elementu: `sztywno`, `obrot` (kąt `kat`) albo
+  `przesuw` (`suw` wzdłuż osi złącza). Korzysta z nich też mechanika.
+- **Luz**: część na kołkach stoi sztywno na dwóch kołkach z tarciem albo obraca się na jednym bez tarcia (`luz`;
+  domyślnie według przepisu, a belka trzymana jednym kołkiem obraca się sama). Przełącza to `ustawLuz`.
+- **Spięcie** (`spnij`, `rozepnij`): dwa otwory różnych części połączone kołkiem bez tarcia — tak zamyka się pętlę
+  z dźwigni. Kołek spięcia jest elementem (`spina` = id spięcia) w otworze drugiej części.
+- **Oś w otworze krzyżowym** siedzi sztywno i domyślnie wystaje w jedną stronę; parametr `wysun` przesuwa oś w otworze
+  (którym miejscem siedzi w jego środku).
+- **Części idą za zmianą wymiarów rodzica** (`kotwice`, `zakotwicz`): część przy krawędzi zostaje przy krawędzi, ze
+  środka — na środku, każda w najbliższym pasującym otworze; to, co siedzi na osi, przesuwa się z bokiem rodzica, a oś
+  `auto` dostaje nową długość. Kolejne kroki suwaka liczą się od stanu sprzed pierwszej zmiany (bez dryfu).
 
 - **Położenie** elementu wynika zawsze z rodzica: `rodzic.m · przesuń(styk rodzica) · obrót wokół jego kierunku o
   (obrot·90° + kat) · obrót kierujący własny zaczep · przesuń(−własny zaczep)`. Pierwszy element stoi w początku układu;
@@ -82,11 +104,12 @@ mieć nie może. Przepis, którego przy jakichś wymiarach nie da się policzyć
   przypina się stykiem do styku (`naprzeciw`), oś wchodzi w cały otwór (`wspolosiowo`), część nasadza się na miejsce osi.
 - **Osie** (`os`) są samodzielnymi elementami o standardowych długościach LEGO. Miejsca na osi to `poz:k`, gdzie k to
   odległość od środka osi w połówkach modułu (zmiana długości osi nie przesuwa części). Wolne miejsca (`wolneNaOsi`):
-  boki części na granicach modułów licząc od boku rodzica, bez nachodzenia na inne części i na otwór, w którym oś siedzi.
+  co pół modułu, bez nachodzenia na inne części i na otwór, w którym oś siedzi.
   `lustro` przy części na osi znaczy „nasadzona drugą stroną” (lewe koło felgą na zewnątrz).
 - **Koła**: klik w otwór boku daje parę kół na osi dobranej na wymiar (`auto`: znika, gdy usunie się albo przeniesie
   z niej wszystko);
-  klik w miejsce na istniejącej osi — jedno koło. `para` łączy dwie części: parametry zmieniają się razem.
+  klik w miejsce na istniejącej osi — jedno koło. `para` łączy dwie części: parametry zmieniają się razem. „Przenieś”
+  na kole z pary przenosi całą oś do innego otworu (albo jedno koło na inne miejsce na osi).
 - **Kołki** wiszą na styku rodzica i należą (`nalezy`) do części, którą trzymają; powstają od nowa przy przypięciu,
   obrocie, przeniesieniu i zmianie wymiarów (pierwszy otwór mocowania i najdalszy trafiony; nie w otwór z osią ani cudzym
   kołkiem). Lustro działa tylko dla części, które po drugiej stronie stają jak w lustrze (mocowanie na środku).
@@ -110,12 +133,26 @@ okno ma CSP bez tych zgód.
 
 ## Mechanika
 
-Wirnik to oś z tym, co siedzi na niej sztywno, albo część na kołku bez tarcia. Zębatki na równoległych osiach zazębiają
-się, gdy rozstaw osi = (z₁ + z₂)/2 mm (moduł 1). `przelicz()` po każdej zmianie modelu buduje wirniki i zazębienia, liczy
-przełożenia przejściem po grafie i ustawia kąty osi tak, żeby ząb trafiał w lukę. Dwie różne drogi o innym przełożeniu
-albo fazie między tymi samymi osiami to **blokada**; za mały rozstaw to „wchodzą w siebie”. `krec(wirnik, kąt)` obraca
-całą grupę proporcjonalnie. Część luźna na osi (okrągły otwór, np. belka) nie kręci się z osią. Pętli z drążków
-(`polaczenia`) jeszcze nie ma.
+**Wirnik** to element z ruchomym złączem razem ze wszystkim, co siedzi na nim sztywno: oś w okrągłym otworze, część luźno
+na osi, część na jednym kołku bez tarcia (obrót) albo suwak w prowadnicy (przesuw). `przelicz()` po każdej zmianie modelu
+buduje wirniki, zazębienia i pętle.
+
+**Zazębienia** wiążą dwa wirniki stałym przełożeniem (znak wynika z geometrii punktu styku):
+- czołowe: osie równoległe, rozstaw = (z₁ + z₂)/2 mm (moduł 1); program ustawia też kąty tak, żeby ząb trafiał w lukę,
+- stożkowe, podwójnie stożkowe i koronowe: osie przecinają się pod kątem prostym, środek każdej zębatki leży
+  (zęby drugiej + 4)/2 mm od osi drugiej (12 → 1 moduł, 20 → 1,5, 28 → 2, 36 → 2,5),
+- ślimak: osie skośne w odległości z/2 + 4 mm, przełożenie 1 : z; ślimak hamuje (`zaSlimakiem` — od strony zębatki nie
+  da się kręcić),
+- listwa: zębatka nad linią zębów listwy jadącej w prowadnicy, z/2 mm nad nią; obrót zamienia się na przesuw.
+
+Przejście po grafie zazębień daje grupy i przełożenia. Dwie różne drogi o innym przełożeniu albo fazie między tymi samymi
+wirnikami to **blokada**; za mały rozstaw to „wchodzą w siebie”.
+
+**Pętle** (spięcia) wiążą grupy w zespół. Po każdym ruchu `rozwiaz()` szuka takich kątów i przesunięć pozostałych grup,
+żeby spięte otwory dalej się pokrywały (Levenberg–Marquardt na szybkich położeniach liczonych ze stałych złączy, kroki
+po 3°). Gdy się nie da — mechanizm doszedł do końca ruchu i `krec()` oddaje false (w „Kręć” ruch wtedy zawraca).
+Pierwsze domknięcie po spięciu próbuje kilku wychyleń; spięcie, które nie sięga, jest konfliktem `spiecie`. Suwak nie
+wyjeżdża poza skok prowadnicy. Fizyki nie ma: żadnych sił, tarcia ani kolizji w ruchu.
 
 ## Okno
 
@@ -123,12 +160,16 @@ Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele
 (`renderer/vendor/geist/`). Pastylka na dole: **Buduj / Pokręć / Do druku** (klawisze 1, 2, 3) i główne działanie trybu
 (Losuj / Kręć–Stop / Zapisz 3MF).
 
-- **Buduj**: półka po lewej (drukowane, za kreską LEGO z pudła, na końcu „Zamów u Claude'a”), panel zaznaczonej części po
-  prawej (parametry jako pasek segmentów albo zakładki; czynności Obróć o 90° R, Lustro M, Powiel D, Przenieś G, Usuń).
+- **Buduj**: półka po lewej to kategorie (drukowane, za kreską LEGO z pudła, na końcu „Zamów u Claude'a”); kategoria
+  wysuwa obok szufladę z częściami (`#szuflada`, wytyczne interakcji p. 7), kategoria z jedną częścią daje ją od razu.
+  Panel zaznaczonej części po prawej: parametry jako pasek segmentów albo zakładki; czynności Obróć o 90° R, Lustro M,
+  Powiel D, Przenieś G, Niech się obraca / Zamocuj na sztywno O, Zepnij z inną częścią P (potem: kropka na własnym
+  otworze, kropka na otworze drugiej części), Rozepnij, Usuń.
   Część „w ręce”: pomarańczowe kropki wolnych miejsc; klik przypina, klik obok albo Esc odkłada. Kropki zasłonięte bryłą
   nie reagują.
-- **Pokręć**: chwycony wirnik obraca się za kursorem (kąt wokół osi widzianej na ekranie), grupa świeci na pomarańczowo,
-  panel mówi, co kręci się szybciej, wolniej i w którą stronę; Kręć / Stop (spacja) kręci samo.
+- **Pokręć**: chwycony wirnik rusza się za kursorem (kąt wokół osi widzianej na ekranie), grupa świeci na pomarańczowo,
+  panel mówi, co kręci się szybciej, wolniej i w którą stronę, ile milimetrów na obrót jedzie listwa i co „rusza się
+  razem” przez dźwignie; Kręć / Stop (spacja) rusza samo i zawraca na końcu ruchu.
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%
   wypełnienia, PLA), łączniki Kupię / Drukuj, części z pudła, STL osobno, lista do kupienia, 3MF (jedna płyta — jeden plik).
 

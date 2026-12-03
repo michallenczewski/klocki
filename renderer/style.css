@@ -77,6 +77,15 @@ header button{-webkit-app-region:no-drag}
 .pk{flex:none}
 .pk.on{background:var(--accent);color:#111}
 .pk.on:hover{background:var(--accent)}
+/* szuflada kategorii: wysuwa się obok półki (wytyczne, p. 7) */
+#szuflada{position:fixed;left:84px;top:120px;display:flex;flex-direction:column;gap:2px;padding:6px;z-index:5;max-width:0;opacity:0;overflow:hidden;pointer-events:none;padding-left:0;padding-right:0;border-color:transparent;transition:max-width .42s var(--spring),opacity .2s,padding .42s var(--spring)}
+#szuflada.on{max-width:280px;opacity:1;pointer-events:auto;padding-left:6px;padding-right:6px;border-color:var(--line)}
+.sz{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px 0 9px;border-radius:10px;white-space:nowrap;font-size:13px;color:var(--text);flex:none;transition:background-color .15s}
+.sz:hover{background:var(--hover)}
+.sz>svg{width:22px;height:22px;flex:none;transition:transform .35s var(--spring)}
+.sz:hover>svg{transform:translateY(-1px)}
+.sz.on{background:var(--accent);color:#111}
+@media (prefers-reduced-motion:reduce){#szuflada{transition:opacity .2s}}
 #reka{position:fixed;left:84px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--text);color:var(--bg);font-size:12px;z-index:4;pointer-events:none}
 #reka .mono{color:inherit;opacity:.6}
 

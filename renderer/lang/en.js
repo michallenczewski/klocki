@@ -80,13 +80,9 @@ window.KLOCKI_EN = {
   // pokręć
   'Pokręć': 'Spin', 'Kręć': 'Spin', 'Stop': 'Stop', 'spacja': 'space', 'szybciej': 'faster', 'wolniej': 'slower', 'tak samo szybko': 'same speed',
   'w przeciwną stronę': 'the other way', 'część ruchoma': 'moving part', 'części ruchome': 'moving parts', 'części ruchomych': 'moving parts',
-  'kręcisz tym': 'you are turning this', 'to się kręci': 'this is turning',
   'Czerwone zębatki się blokują: łączą te same osie na dwa różne sposoby. Zdejmij jedną z nich.': 'The red gears are jammed: they link the same axles in two different ways. Take one of them off.',
   'Czerwone zębatki wchodzą w siebie — stoją za blisko.': 'The red gears run into each other — they are too close.',
   'Nic się tu jeszcze nie kręci. W trybie Buduj włóż oś w otwór, a na nią koło, zębatkę albo korbę.': 'Nothing turns here yet. In Build mode put an axle into a hole, then a wheel, a gear or a crank onto it.',
-  'Złap koło, zębatkę albo korbę i przeciągnij. Zobaczysz, co kręci się razem.': 'Grab a wheel, a gear or a crank and drag. You will see what turns together.',
-  'Ten mechanizm jest zablokowany — zobacz czerwone zębatki': 'This mechanism is jammed — look at the red gears',
-  'Nic się tu jeszcze nie kręci': 'Nothing turns here yet',
   // uwagi
   'Ta część nie zmieści się na stole drukarki (256 × 256 mm).': 'This part will not fit on the printer bed (256 × 256 mm).',
   'Ta część wchodzi w inną.': 'This part runs into another one.', 'Ta zębatka blokuje się z inną albo w nią wchodzi.': 'This gear jams with another one or runs into it.',
@@ -114,4 +110,27 @@ window.KLOCKI_EN = {
   // po recenzji
   'Plik zostaje nietknięty — zapisz model pod nową nazwą.': 'The file is left untouched — save the model under a new name.',
   'Tej części nie da się policzyć przy tych wymiarach — zmień je.': 'This part cannot be built at these sizes — change them.',
+  // mechanizmy: dźwignie, spięcia, nowe zazębienia
+  'Złap koło, zębatkę, korbę albo dźwignię i przeciągnij. Zobaczysz, co rusza się razem.': 'Grab a wheel, gear, crank or lever and drag. You will see what moves together.',
+  'ruszasz tym': 'you move this', 'to się rusza': 'this moves', 'mm na obrót': 'mm per turn', 'rusza się razem': 'moves along',
+  'Nic się tu jeszcze nie rusza': 'Nothing moves here yet', 'Rozepnij': 'Unlink',
+  'Ta część nie ma wolnego otworu': 'This part has no free hole',
+  'Kliknij otwór tej części, który chcesz spiąć': 'Click the hole of this part you want to link',
+  'Nie ma otworu, z którym da się to spiąć': 'There is no hole to link it with',
+  'Kliknij otwór, z którym chcesz spiąć': 'Click the hole to link with',
+  'Te otwory się nie spotkają — części są za krótkie albo nic się tu nie obraca': 'These holes cannot meet — the parts are too short or nothing turns here',
+  'Niech się obraca / na sztywno': 'Let it turn / fix it', 'Niech się obraca': 'Let it turn', 'Zamocuj na sztywno': 'Fix it rigid', 'Zepnij z inną częścią': 'Link with another part',
+  'Ten mechanizm jest zablokowany — zobacz czerwone części': 'This mechanism is jammed — see the red parts',
+  'Ślimak hamuje: da się nim kręcić, ale zębatka nim nie pokręci': 'The worm locks: you can turn it, but the gear cannot turn the worm',
+  'Czerwone części są spięte, ale ich otwory się nie spotykają. Zmień długość albo rozepnij.': 'The red parts are linked but their holes do not meet. Change a length or unlink them.',
+  'Wysunięcie': 'Offset', 'Z otworem': 'With hole', 'Z rączką': 'With handle', 'Moje części': 'My parts',
+  'Listwa zębata': 'Gear rack', 'Prowadnica': 'Guide rail', 'Ślimak': 'Worm gear', 'Zębatka koronowa 24': 'Crown gear 24', 'Zębatka podwójnie stożkowa': 'Double bevel gear', 'Zębatka stożkowa': 'Bevel gear',
+  'Kadłuby': 'Hulls', 'Koła': 'Wheels', 'Nadbudowa': 'Superstructure', 'Dodatki': 'Extras', 'Mechanizmy': 'Mechanisms', 'Osie i łączniki': 'Axles and connectors', 'Belki': 'Beams', 'Zębatki': 'Gears',
+  'Części': 'Parts',
+  // klocki Technic i części ruchome
+  'Belka cienka': 'Thin beam', 'Belka na oś': 'Axle beam', 'Belka L': 'L beam', 'Belka T': 'T beam', 'Belka kątowa': 'Angled beam', 'Rama': 'Frame',
+  'Tulejka': 'Bush', 'Łącznik osi': 'Axle connector', 'Łącznik prostopadły': 'Perpendicular connector', 'Łącznik kątowy': 'Angle connector',
+  'Końce': 'Ends', 'Krzyżowe': 'Cross', '2 × 4': '2 × 4', '3 × 5': '3 × 5', '4 + 4': '4 + 4', '6 + 4': '6 + 4', '7 + 3': '7 + 3', '5 × 7': '5 × 7', '5 × 11': '5 × 11',
+  'Obrotnica': 'Turntable', 'Mała': 'Small', 'Duża': 'Large', 'Cylinder': 'Cylinder', 'Skok': 'Stroke', 'Tłok': 'Piston', 'Koło pasowe': 'Pulley', 'Małe': 'Small', 'Duże': 'Large', 'Krzywka': 'Cam', 'Mimośród': 'Offset',
+  'Silnik dwutłokowy': 'Two-piston engine', 'Przekładnia': 'Gearbox', 'Robot machający': 'Waving robot',
 };

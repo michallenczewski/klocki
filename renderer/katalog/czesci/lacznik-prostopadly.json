@@ -1,0 +1,18 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "lacznik-prostopadly", "nazwa": "Łącznik prostopadły", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 4, "y": 8, "width": 20, "height": 12, "rx": 4 }], ["path", { "d": "M9.5 11.5v5M7 14h5" }], ["path", { "d": "M16.5 8v12M20.5 8v12" }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["M/2", 0, 0], "rozmiar": ["M", "T", "T"] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "z", "srodek": ["M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": ["M", 0, 0], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "druk": { "gora": [0, 0, 1] }
+}

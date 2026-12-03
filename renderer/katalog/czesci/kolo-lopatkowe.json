@@ -1,0 +1,32 @@
+{
+  "format": "klocki-czesc",
+  "wersja": 1,
+  "id": "kolo-lopatkowe",
+  "nazwa": "Koło łopatkowe",
+  "pochodzenie": "wbudowana",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 5 }], ["path", { "d": "M14 9V3M14 19v6M9 14H3M19 14h6M10.5 10.5L6 6M17.5 17.5L22 22M17.5 10.5L22 6M10.5 17.5L6 22" }]],
+  "parametry": [
+    { "id": "srednica", "nazwa": "Średnica", "typ": "mm", "min": 40, "max": 96, "krok": 4, "domyslnie": 64 },
+    { "id": "szer", "nazwa": "Szerokość", "typ": "moduly", "min": 1, "max": 4, "domyslnie": 2 },
+    { "id": "lopatki", "nazwa": "Łopatki", "typ": "liczba", "min": 6, "max": 12, "domyslnie": 8 }
+  ],
+  "zmienne": {
+    "R": "srednica*MM/2",
+    "W": "szer*M - LUZ"
+  },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "-W/2 + 4", 0], "r": "R*0.8", "h": 8, "rola": "felga" },
+    { "ksztalt": "powtorz", "os": "y", "ile": "lopatki", "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": [0, 0, "(R + 8)/2"], "rozmiar": [8, "W", "R - 8"], "rola": "opona" }
+    ] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R*0.3", "h": "W", "rola": "felga" },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 1, 0], "r": "M*0.55", "h": "W + 2", "rola": "felga" }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W + 2", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": "szer",
+  "parami": true,
+  "druk": { "gora": [0, 1, 0] }
+}

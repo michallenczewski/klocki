@@ -1,0 +1,219 @@
+{
+ "format": "klocki-czesc",
+ "wersja": 1,
+ "id": "belka-katowa",
+ "nazwa": "Belka kątowa",
+ "pochodzenie": "lego",
+ "rola": "lego",
+ "ikona": [
+  [
+   "path",
+   {
+    "d": "M5.5 17H13l5.5-11a2.5 2.5 0 0 1 4.5 2.2L16 22H5.5a2.5 2.5 0 0 1 0-5z"
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": 6,
+    "cy": 19.5,
+    "r": 1.2
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": 14,
+    "cy": 19.5,
+    "r": 1.2
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": 20.5,
+    "cy": 7.5,
+    "r": 1.2
+   }
+  ]
+ ],
+ "parametry": [
+  {
+   "id": "rozmiar",
+   "nazwa": "Rozmiar",
+   "typ": "lista",
+   "opcje": [
+    {
+     "id": "r4_4",
+     "nazwa": "4 + 4"
+    },
+    {
+     "id": "r6_4",
+     "nazwa": "6 + 4"
+    },
+    {
+     "id": "r7_3",
+     "nazwa": "7 + 3"
+    }
+   ],
+   "domyslnie": "r4_4"
+  }
+ ],
+ "zmienne": {
+  "T": "M - LUZ",
+  "A": "rozmiar == 'r4_4' ? 4 : rozmiar == 'r6_4' ? 6 : 7",
+  "B": "rozmiar == 'r7_3' ? 3 : 4",
+  "X": "(A - 1)*M"
+ },
+ "bryla": [
+  {
+   "ksztalt": "prostopadloscian",
+   "srodek": [
+    "-X/2",
+    0,
+    0
+   ],
+   "rozmiar": [
+    "X",
+    "T",
+    "T"
+   ]
+  },
+  {
+   "ksztalt": "walec",
+   "os": "y",
+   "srodek": [
+    "-X",
+    0,
+    0
+   ],
+   "r": "T/2",
+   "h": "T",
+   "segmenty": 32
+  },
+  {
+   "ksztalt": "walec",
+   "os": "y",
+   "srodek": [
+    0,
+    0,
+    0
+   ],
+   "r": "T/2",
+   "h": "T",
+   "segmenty": 32
+  },
+  {
+   "ksztalt": "szereg",
+   "ile": "B - 1",
+   "krok": [
+    12,
+    0,
+    16
+   ],
+   "elementy": [
+    {
+     "ksztalt": "profil",
+     "os": "y",
+     "srodek": [
+      0,
+      0,
+      0
+     ],
+     "grubosc": "T",
+     "punkty": [
+      [
+       -7.8,
+       4.6
+      ],
+      [
+       6.6,
+       -6.2
+      ],
+      [
+       19.8,
+       11.4
+      ],
+      [
+       5.4,
+       22.2
+      ]
+     ]
+    },
+    {
+     "ksztalt": "walec",
+     "os": "y",
+     "srodek": [
+      12,
+      0,
+      16
+     ],
+     "r": "T/2",
+     "h": "T",
+     "segmenty": 32
+    }
+   ]
+  }
+ ],
+ "zaczepy": [
+  {
+   "grupa": "otw",
+   "typ": "okragly",
+   "rola": "gniazdo",
+   "przelotowy": true,
+   "dlugosc": "T",
+   "i": [
+    0,
+    "A - 1"
+   ],
+   "p": [
+    "i*M - X",
+    0,
+    0
+   ],
+   "n": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "grupa": "skos",
+   "typ": "okragly",
+   "rola": "gniazdo",
+   "przelotowy": true,
+   "dlugosc": "T",
+   "i": [
+    1,
+    "B - 1"
+   ],
+   "p": [
+    "i*12",
+    0,
+    "i*16"
+   ],
+   "n": [
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "mocowanie": [
+  [
+   "otw",
+   0
+  ]
+ ],
+ "naOsi": 1,
+ "mozeSam": true,
+ "kolkiWszedzie": true,
+ "druk": {
+  "gora": [
+   0,
+   1,
+   0
+  ]
+ },
+ "pozaRastrem": true
+}

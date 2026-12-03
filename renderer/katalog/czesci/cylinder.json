@@ -1,0 +1,21 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "cylinder", "nazwa": "Cylinder", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["path", { "d": "M7 24V5h14v19" }], ["rect", { "x": 11, "y": 10, "width": 6, "height": 8, "rx": 1 }], ["path", { "d": "M14 18v6" }]],
+  "parametry": [
+    { "id": "skok", "nazwa": "Skok", "typ": "moduly", "min": 2, "max": 5, "domyslnie": 2 }
+  ],
+  "zmienne": { "T": "M - LUZ", "S": "skok*M", "Zt": "S + 2*M" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["-M", 0, "Zt/2"], "rozmiar": ["T", "T", "Zt"] },
+    { "ksztalt": "prostopadloscian", "srodek": ["M", 0, "Zt/2"], "rozmiar": ["T", "T", "Zt"] },
+    { "ksztalt": "walec", "os": "y", "srodek": ["-M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "Zt - 5"], "rozmiar": ["2*M + T", "T", 10] }
+  ],
+  "zaczepy": [
+    { "grupa": "bok", "typ": "okragly", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "i": [0, 1], "p": ["(2*i - 1)*M", 0, 0], "n": [0, 1, 0] },
+    { "grupa": "tor", "typ": "prowadnica", "rola": "gniazdo", "dlugosc": "S", "p": [0, 0, "S/2"], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["bok", 0], ["bok", 1]],
+  "druk": { "gora": [0, 1, 0] }
+}

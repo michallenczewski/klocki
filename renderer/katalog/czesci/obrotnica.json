@@ -1,0 +1,26 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "obrotnica", "nazwa": "Obrotnica", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 9 }], ["circle", { "cx": 14, "cy": 14, "r": 2 }], ["path", { "d": "M14 2v3M14 23v3M2 14h3M23 14h3M5.5 5.5l2 2M20.5 20.5l2 2M22.5 5.5l-2 2M7.5 20.5l-2 2" }]],
+  "parametry": [
+    { "id": "rozmiar", "nazwa": "Rozmiar", "typ": "lista", "opcje": [{ "id": "mala", "nazwa": "Mała" }, { "id": "duza", "nazwa": "Duża" }], "domyslnie": "mala" }
+  ],
+  "zmienne": { "Z": "rozmiar == 'mala' ? 28 : 60", "Rp": "Z*1.25", "G": "rozmiar == 'mala' ? 1 : 9" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "z", "srodek": [0, 0, "M/2 + 0.5"], "r": "Rp - 3", "h": "M - 1", "segmenty": 96 },
+    { "ksztalt": "walec", "os": "z", "srodek": [0, 0, "M*1.5 - 1"], "r": "Rp - 4.5", "h": "M", "segmenty": 96 },
+    { "ksztalt": "powtorz", "os": "z", "ile": "Z", "elementy": [
+      { "ksztalt": "profil", "os": "z", "srodek": [0, 0, "M/2"], "grubosc": 12, "punkty": [["Rp - 4.5", -3], ["Rp - 4.5", 3], ["Rp + 2.5", 1.3], ["Rp + 2.5", -1.3]] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "spod", "typ": "okragly", "rola": "podstawa", "p": [0, 0, 0], "n": [0, 0, -1] },
+    { "grupa": "gora", "typ": "okragly", "rola": "gniazdo", "i": [0, 6], "j": [0, 6], "pomin": "(i - 3)*(i - 3) + (j - 3)*(j - 3) > G", "p": ["(i - 3)*M", "(j - 3)*M", "2*M"], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["spod"]],
+  "kolek": "kolek-bez-tarcia",
+  "zebatka": "Z",
+  "zazebienie": "czolowa",
+  "osZebow": "z",
+  "druk": { "gora": [0, 0, 1] },
+ "srodekZebow": [0, 0, 10]
+}

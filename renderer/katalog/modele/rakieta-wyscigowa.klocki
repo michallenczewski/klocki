@@ -1,6 +1,6 @@
 {
  "format": "klocki",
- "wersja": 1,
+ "wersja": 2,
  "elementy": [
   {
    "id": 1,
@@ -22,7 +22,8 @@
    "id": 2,
    "typ": "os",
    "parametry": {
-    "dlugosc": 5
+    "dlugosc": 5,
+    "wysun": 0
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -70,7 +71,8 @@
    "id": 5,
    "typ": "os",
    "parametry": {
-    "dlugosc": 5
+    "dlugosc": 5,
+    "wysun": 0
    },
    "rodzic": 1,
    "zaczep": "poz:0",

@@ -1,0 +1,27 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "zebatka-podwojna", "nazwa": "Zębatka podwójnie stożkowa", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 7 }], ["circle", { "cx": 14, "cy": 14, "r": 4 }], ["path", { "d": "M14 4v3M14 21v3M4 14h3M21 14h3M7 7l2 2M19 19l2 2M21 7l-2 2M9 19l-2 2" }]],
+  "parametry": [
+    { "id": "zeby", "nazwa": "Zęby", "typ": "liczba", "min": 12, "max": 36, "wartosci": [12, 20, 28, 36], "domyslnie": 20 }
+  ],
+  "zmienne": { "Rp": "zeby*1.25", "W": "M - LUZ", "D": "zeby == 36 ? 16.3 : 12", "Ro": "zeby == 36 ? 7.5 : 5.5" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rp - 3", "h": "W*0.5", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "W*0.375 - 0.1", 0], "r": "Rp - 3", "r2": "Rp - 7", "h": "W*0.25 + 0.2", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "0.1 - W*0.375", 0], "r": "Rp - 7", "r2": "Rp - 3", "h": "W*0.25 + 0.2", "segmenty": 64 },
+    { "ksztalt": "powtorz", "os": "y", "ile": "zeby", "elementy": [
+      { "ksztalt": "profil", "os": "x", "srodek": [0, 0, 0], "grubosc": 3.6, "punkty": [["-W/2", "Rp - 8"], ["W/2", "Rp - 8"], ["W/2", "Rp - 2"], ["W/2 - 4.5", "Rp + 2.5"], ["4.5 - W/2", "Rp + 2.5"], ["-W/2", "Rp - 2"]] }
+    ] },
+    { "ksztalt": "powtorz", "gdy": "zeby >= 28", "os": "y", "ile": 4, "elementy": [
+      { "ksztalt": "walec", "rola": "otwor", "os": "y", "srodek": ["D", 0, "D"], "r": "Ro", "h": "W + 4", "segmenty": 32 }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "zebatka": "zeby",
+  "zazebienie": "podwojna",
+  "druk": { "gora": [0, 1, 0] }
+}

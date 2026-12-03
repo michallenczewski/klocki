@@ -2,16 +2,19 @@
   "format": "klocki-czesc", "wersja": 1, "id": "korba", "nazwa": "Korba", "pochodzenie": "wbudowana", "rola": "dodatek",
   "ikona": [["circle", { "cx": 8, "cy": 18, "r": 3.5 }], ["path", { "d": "M10.5 15.5l8-8" }], ["circle", { "cx": 20, "cy": 6, "r": 2 }]],
   "parametry": [
+    { "id": "rodzaj", "nazwa": "Rodzaj", "typ": "lista", "opcje": [{ "id": "otwor", "nazwa": "Z otworem" }, { "id": "raczka", "nazwa": "Z rączką" }], "domyslnie": "otwor" },
     { "id": "dl", "nazwa": "Ramię", "typ": "moduly", "min": 2, "max": 5, "domyslnie": 3 }
   ],
-  "zmienne": { "T": "M - LUZ", "X": "(dl - 1)*M" },
+  "zmienne": { "T": "M - LUZ", "X": "(dl - 1)*M", "Rk": "rodzaj == 'otwor' ? T/2 : 7" },
   "bryla": [
     { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 11, "h": "T", "segmenty": 32 },
-    { "ksztalt": "prostopadloscian", "srodek": ["X/2", 0, 0], "rozmiar": ["X", "T", 13] },
-    { "ksztalt": "walec", "os": "y", "srodek": ["X", "M - 1", 0], "r": 7, "h": "3*M - LUZ", "segmenty": 24 }
+    { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "T", "punkty": [[0, -9], ["X", "-Rk"], ["X", "Rk"], [0, 9]] },
+    { "ksztalt": "walec", "os": "y", "srodek": ["X", 0, 0], "r": "Rk", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "gdy": "rodzaj == 'raczka'", "os": "y", "srodek": ["X", "M - 0.5", 0], "r": 7, "h": "3*M - LUZ - 1", "segmenty": 24 }
   ],
   "zaczepy": [
-    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] }
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] },
+    { "grupa": "czop", "typ": "okragly", "rola": "gniazdo", "gdy": "rodzaj == 'otwor'", "przelotowy": true, "dlugosc": "T", "p": ["X", 0, 0], "n": [0, 1, 0] }
   ],
   "mocowanie": [["piasta"]],
   "naOsi": 1,

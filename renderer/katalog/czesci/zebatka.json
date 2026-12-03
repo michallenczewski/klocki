@@ -4,18 +4,27 @@
   "parametry": [
     { "id": "zeby", "nazwa": "Zęby", "typ": "liczba", "min": 8, "max": 40, "wartosci": [8, 16, 24, 40], "domyslnie": 24 }
   ],
-  "zmienne": { "Rp": "zeby*1.25", "W": "M - LUZ" },
+  "zmienne": { "Rp": "zeby*1.25", "W": "M - LUZ", "G": "zeby > 8 ? 10 : W", "D": "zeby == 40 ? 21.5 : 11.7", "Ro": "zeby == 40 ? 8.5 : 5.5" },
   "bryla": [
-    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rp - 3", "h": "W", "segmenty": 48 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rp - 3", "h": "G", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "min(9.5, Rp - 3)", "h": "W", "segmenty": 32 },
     { "ksztalt": "powtorz", "os": "y", "ile": "zeby", "elementy": [
-      { "ksztalt": "prostopadloscian", "srodek": [0, 0, "Rp - 0.6"], "rozmiar": [3.6, "W", 8] }
+      { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "G", "punkty": [[-3, "Rp - 4.5"], [3, "Rp - 4.5"], [1.3, "Rp + 2.5"], [-1.3, "Rp + 2.5"]] }
+    ] },
+    { "ksztalt": "powtorz", "gdy": "zeby == 40", "os": "y", "ile": 4, "elementy": [
+      { "ksztalt": "walec", "os": "y", "srodek": [0, 0, "M"], "r": 10, "h": "W", "segmenty": 32 }
+    ] },
+    { "ksztalt": "powtorz", "gdy": "zeby >= 24", "os": "y", "ile": 4, "elementy": [
+      { "ksztalt": "walec", "rola": "otwor", "os": "y", "srodek": ["D", 0, "D"], "r": "Ro", "h": "W + 4", "segmenty": 32 }
     ] }
   ],
   "zaczepy": [
-    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] },
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "gdy": "zeby == 40", "przelotowy": true, "dlugosc": "W", "i": [0, 3], "p": ["i == 0 ? M : i == 2 ? -M : 0", 0, "i == 1 ? M : i == 3 ? -M : 0"], "n": [0, 1, 0] }
   ],
   "mocowanie": [["piasta"]],
   "naOsi": 1,
   "zebatka": "zeby",
+  "zazebienie": "czolowa",
   "druk": { "gora": [0, 1, 0] }
 }
