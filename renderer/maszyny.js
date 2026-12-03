@@ -306,7 +306,8 @@ export const MODELE = {
     const osS = osOd(R, 'bok:5:0', -50, yZ + 10); naY('zebatka', osS, yZ, { zeby: zs });
     // wahacz strony A: środkiem na osi środkowej, poziomo, luźny (trzyma go sprężyna); w jego końcach osie kół
     const w = naY('wahacz', osS, -40, { dl: 2 * d + 1 }); w.zaczep = 'otw:' + d; m.zmiana();
-    for (const k of [0, 90, 180, 270]) { w.kat = k; m.zmiana(); if (Math.abs(m.wSwiecie(w, m.zaczep(w, 'otw:0')).p[2] - m.uklad().get(osS.id).m[14]) < 1) break; }
+    let poziomo = false; for (const k of [0, 90, 180, 270]) { w.kat = k; m.zmiana(); if (Math.abs(m.wSwiecie(w, m.zaczep(w, 'otw:0')).p[2] - m.uklad().get(osS.id).m[14]) < 1) { poziomo = true; break; } }
+    if (!poziomo) throw new Error('wahacz wózka nie staje poziomo');   // recenzja 4.12.2026: bez tego krzywy wahacz bez sygnału
     for (const zid of ['otw:0', 'otw:' + 2 * d]) naY(typ, osOd(w, zid, yA - 10 * wk, -30), yA, par);
     // oś napędowa w górnej belce, nad środkową: zębatka po stronie B, drugi koniec po stronie A (silnik albo korba)
     const on = na('os', R, 'bok:5:1', { dlugosc: 2, wysun: -1 }); naY('zebatka', on, yZ, { zeby: zg });

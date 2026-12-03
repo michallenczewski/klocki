@@ -235,12 +235,12 @@ export class Viewer {
   // Przy drodze, poza torem, czasem stoi coś z klocków (kaktus, latarnia, drzewko, pachołek, znak) — tylko dla oka.
   pokazTor(pudla) {
     this.stol.visible = !pudla && this.tryb !== 'druk';
-    if (!pudla) { if (this.tor) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); this.tor = null; this.torKafle = null; } this.redraw(); return; }
+    if (!pudla) { if (this.tor) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); this.tor = null; this.torKafle = null; } this.redraw(); return; }
     this._pudla = pudla;
-    if (this.tor && this._torMotyw !== this.motyw) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.tor = null; }   // nowy motyw: kolory od nowa
+    if (this.tor && this._torMotyw !== this.motyw) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.tor = null; }   // nowy motyw: kolory od nowa
     if (!this.tor) { this.tor = new THREE.Group(); this.scene.add(this.tor); this.torKafle = new Map(); this._torMotyw = this.motyw; }
     const SZ = 260, DNO = -200, KR = 20, PL = 640, teraz = performance.now(), ciemny = this.motyw !== 'light';
-    const SZARY = ciemny ? 0x63666c : 0xa0a5a9, KOLORY = [0xc91a09, 0x0055bf, 0xf2cd37, 0x237841, 0xfe8a18, ciemny ? 0xc9c9cc : 0xf4f4f4], hash = n => { let h = (n | 0) * 2654435761 >>> 0; h ^= h >>> 15; return h; };
+    const SZARY = ciemny ? 0x63666c : 0xa0a5a9, KOLORY = [0xc91a09, 0x0055bf, 0xf2cd37, 0x237841, 0xfe8a18, ciemny ? 0xc9c9cc : 0xf4f4f4], hash = n => { let h = Math.imul(n | 0, 2654435761) >>> 0; h = (h ^ (h >>> 15)) >>> 0; return h; };   // zawsze ≥ 0 (recenzja 4.12.2026: ujemne dawały białe klocki)
     const kafle = new Map(), dodaj = (k, opis) => kafle.set(k, opis);
     // całą szerokość: przedziały między wszystkimi krawędziami pudeł i granicami płyt (co 640 jednostek)
     const pelne = pudla.filter(p => p.length < 6), lo = Math.min(...pelne.map(p => p[0])), hi = Math.max(...pelne.map(p => p[1]));
@@ -258,9 +258,10 @@ export class Viewer {
     // na części szerokości: kolorowe klocki
     for (const p of pudla.filter(p => p.length > 5)) dodaj('c' + p.join('|'), { x0: p[0], x1: p[1], z0: p[2], z1: p[3], y0: Math.max(p[4], -SZ / 2 / LDU), y1: Math.min(p[5], SZ / 2 / LDU), kolor: KOLORY[hash(Math.round(p[0] / KR) + 7) % KOLORY.length] });
     // przy drodze: co kilka płyt jakiś element z klocków, raz po lewej, raz po prawej
-    for (let c = Math.floor(lo / PL); c * PL < hi; c++) { const h = hash(c + 1000); if (h % 3) continue; dodaj('d' + c, { ozdoba: ['kaktus', 'latarnia', 'drzewko', 'pachołek', 'znak'][h % 5], x: c * PL + 200 + (h >> 4) % 240, y: (h >> 9) & 1 ? 1 : -1, kolor: 0 }); }
+    for (let c = Math.floor(lo / PL); c * PL < hi; c++) { const h = hash(c + 1000); if (h % 3) continue; const x = c * PL + 200 + (h >>> 4) % 240; let zz = -Infinity; for (const p of pelne) if (x >= p[0] && x <= p[1] && p[2] < 0) zz = Math.max(zz, p[3]); if (zz === -Infinity) continue;   // nad dziurą nic nie stoi
+      dodaj('d' + c + '|' + zz, { ozdoba: ['kaktus', 'latarnia', 'drzewko', 'pachołek', 'znak'][h % 5], x, z: zz, y: (h >>> 9) & 1 ? 1 : -1, kolor: 0 }); }
     // usuwamy kafle spoza okna, dokładamy nowe (z czasem narodzin do animacji)
-    for (const [k, o] of this.torKafle) if (!kafle.has(k)) { this.tor.remove(o.g); o.g.traverse(x => { if (x.geometry && x.geometry !== Viewer.wypustka) x.geometry.dispose(); if (x.material) x.material.dispose(); }); this.torKafle.delete(k); }
+    for (const [k, o] of this.torKafle) if (!kafle.has(k)) { this.tor.remove(o.g); o.g.traverse(x => { if (x.isInstancedMesh) x.dispose(); if (x.geometry && x.geometry !== Viewer.wypustka) x.geometry.dispose(); if (x.material) x.material.dispose(); }); this.torKafle.delete(k); }
     const pierwszy = !this.torKafle.size;
     for (const [k, opis] of kafle) if (!this.torKafle.has(k)) { const g = opis.ozdoba ? this.ozdoba(opis, ciemny) : this.klocekToru(opis, KR); this.tor.add(g); this.torKafle.set(k, { g, ur: pierwszy ? 0 : teraz }); }
     this.animujTor(); this.redraw();
@@ -289,12 +290,12 @@ export class Viewer {
     else if (o.ozdoba === 'drzewko') { K(0x6b3f23, 0, 0, 0, 8, 8, 28); for (let i = 0; i < 4; i++) K(ZIEL, 0, 0, 22 + i * 7, 40 - i * 9, 40 - i * 9, 7); }
     else if (o.ozdoba === 'pachołek') { K(SZ, 0, 0, 0, 20, 20, 3.2); const s = new THREE.Mesh(new THREE.ConeGeometry(8, 26, 20).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xfe8a18 })); s.position.set(0, 0, 16.2); g.add(s); W(0xf4f4f4, 0, 0, 10, 5.6, 4); }
     else { W(SZ, 0, 0, 0, 2.4, 56); const t = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 3, 24), new THREE.MeshLambertMaterial({ color: 0xc91a09 })); t.position.set(0, 0, 56); g.add(t); const p = new THREE.Mesh(new THREE.BoxGeometry(18, 4, 4), new THREE.MeshLambertMaterial({ color: 0xf4f4f4 })); p.position.set(0, -1.6, 56); g.add(p); }
-    g.position.set(o.x * LDU, o.y * (130 + 28), 0); g.userData.ozdoba = true; return g;
+    g.position.set(o.x * LDU, o.y * (130 + 28), (o.z || 0) * LDU); g.userData.ozdoba = true; g.userData.z0 = (o.z || 0) * LDU; return g;
   }
   // nowe kawałki toru wyrastają z dołu przez ok. 0,4 s (wołane przy każdej klatce jazdy)
   animujTor() {
     if (!this.torKafle) return false; const t = performance.now(); let dalej = false;
-    for (const o of this.torKafle.values()) { if (!o.ur) continue; const f = Math.min(1, (t - o.ur) / 400), e = 1 - (1 - f) ** 3; o.g.position.z = -40 * (1 - e); if (o.g.userData.ozdoba) o.g.scale.setScalar(Math.max(0.01, e)); if (f >= 1) { o.ur = 0; o.g.position.z = 0; } else dalej = true; }
+    for (const o of this.torKafle.values()) { if (!o.ur) continue; const f = Math.min(1, (t - o.ur) / 400), e = 1 - (1 - f) ** 3; o.g.position.z = (o.g.userData.z0 || 0) - 40 * (1 - e); if (o.g.userData.ozdoba) o.g.scale.setScalar(Math.max(0.01, e)); if (f >= 1) { o.ur = 0; o.g.position.z = o.g.userData.z0 || 0; } else dalej = true; }
     return dalej;
   }
   // odsuwa kamerę od tego, na co patrzy (k > 1 — dalej)

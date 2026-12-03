@@ -8,11 +8,15 @@
 //   11    — silnik przypięty czołem do ściany A od środka; jego oś wychodzi przez ścianę A na zewnątrz
 //   14    — tylna oś z kołami
 // Napęd: silnik → zębatka na jego osi za ścianą A → zębatka na tylnej osi → tylne koła.
-// Skręt: kierownica na pionowej kolumnie (otwór 5 belki poprzecznej) → zębatka 8 → zębatka 24 na pionowym sworzniu
-// w środku belki → sworzeń obraca łącznik prostopadły, w którym siedzi cała przednia oś z kołami (skręt całej osi:
-// zwrotnic w katalogu nie ma, a listwy zębatej program nie umie jeszcze zazębić bez ostrzeżenia). Przednia oś wisi
-// moduł niżej od tylnej (pod narożnikami), więc przednie koła są o 16 mm mniejsze; koła opierają się o ściany przy
-// skręcie o kilkanaście stopni.
+// Skręt: kierownica na pionowej kolumnie (otwór 4 belki poprzecznej) → zębatka 8 → zębatka 24 na pionowym sworzniu
+// (otwór 2) → sworzeń obraca łącznik prostopadły, a z nim całą przednią oś z kołami (skręt całej osi: zwrotnic
+// w katalogu nie ma, a listwy zębatej program nie umie jeszcze zazębić bez ostrzeżenia). Otwór łącznika leży wzdłuż
+// auta, moduł obok sworznia — dokładnie w osi auta.
+// Zawieszenie (4.12.2026): wahliwa przednia oś. Do otworu łącznika od przodu przypięty jest jednym kołkiem wahacz 5
+// (w poprzek auta, sprężyna trzyma go poziomo); na jego końcach kostki narożne, a w ich bocznych otworach przednia oś,
+// dwa moduły przed wahaczem. Oś kołysze się na boki wokół kołka (jak przednia oś ciągnika) i skręca razem ze
+// sworzniem; tylna oś z napędem jest sztywna, więc wszystkie cztery koła zostają na nierównej ziemi. Przednia oś
+// wisi moduł niżej od tylnej (pod narożnikami), więc przednie koła są o 16 mm mniejsze.
 import { Mechanika } from '../mechanika.js';
 
 export const nazwa = 'Auto';
@@ -110,19 +114,36 @@ export const buduj = ({ m, na, naOsi, sciana, strona, silnikNa, kNaOsi, wybor })
     throw new Error('pionowa oś w ' + otw + ' nie staje');
   };
   const naWys = (o, z) => { const mo = m.uklad().get(o.id).m; return Math.round((z - mo[14]) / (mo[6] * 10)); };   // miejsce na pionowej osi na wysokości z
-  const sw = pionowa('otw:3', 4, zP - M / 2);
+  const sw = pionowa('otw:2', 4, zP - M / 2);
   const lacz = naOsi('lacznik-prostopadly', sw, naWys(sw, zP - 2 * M));
-  for (let i = 0; i < 4; i++) { const n = m.wSwiecie(lacz, m.zaczep(lacz, 'bok')).n, p = P(lacz, 'bok'); if (Math.abs(n[1]) > 0.99 && p[0] < xA(0) - M - 10) break; m.obroc(lacz); }
-  // przednia oś w łączniku: środek w osi auta (y = 4), koła tak jak z tyłu
+  // otwór łącznika poziomo wzdłuż auta, w osi auta (y = 4): sworzeń stoi moduł obok środka, łącznik wraca na środek
+  for (let i = 0; i < 4; i++) { const n = m.wSwiecie(lacz, m.zaczep(lacz, 'bok')).n; if (Math.abs(n[0]) > 0.99 && Math.abs(P(lacz, 'bok')[1] - Y(8)) < 1) break; m.obroc(lacz); }
+  if (Math.abs(m.wSwiecie(lacz, m.zaczep(lacz, 'bok')).n[0]) < 0.99 || Math.abs(P(lacz, 'bok')[1] - Y(8)) > 1) throw new Error('łącznik skrętu nie staje otworem wzdłuż auta');
+  // Wahliwa przednia oś: wahacz 5 w poprzek auta, przypięty środkiem jednym kołkiem do łącznika od przodu, kołysze się
+  // na boki (sprężyna trzyma go poziomo) i skręca razem ze sworzniem. Na jego końcach kostki narożne, a w ich bocznych
+  // otworach przednia oś — dwa moduły przed wahaczem, na jego wysokości.
+  const fr = Math.sign(xA(0) - xA(14));   // przód auta wzdłuż x
+  const zL = P(lacz, 'bok')[2], xW = P(lacz, 'bok')[0] + fr * M;
+  const mjW = m.miejsca('wahacz', null, { dl: 5 }).filter(q => q.el === lacz && q.z.id === 'bok' && q.strona).sort((a, b) => (m.wSwiecie(lacz, b.z, b.strona).p[0] - m.wSwiecie(lacz, a.z, a.strona).p[0]) * fr)[0];
+  if (!mjW) throw new Error('brak miejsca na wahacz przedniej osi');
+  const wah = m.dodaj('wahacz', mjW, { dl: 5 }); wah.zaczep = 'otw:2'; m.zmiana(); m.ustawLuz(wah, true);
+  let naj = Infinity, k0 = 0; for (const k of [0, 90, 180, 270]) { wah.kat = k; m.zmiana(); const o = Math.abs(P(wah, 'otw:0')[2] - zL) + Math.abs(P(wah, 'otw:4')[2] - zL); if (o < naj) { naj = o; k0 = k; } }
+  wah.kat = k0; m.zmiana();
+  if (naj > 1 || Math.abs(P(wah, 'otw:2')[0] - xW) > 1) throw new Error('wahacz przedniej osi nie leży poziomo przed łącznikiem');
+  const narozne = [0, 4].map(i => {
+    const y0 = P(wah, 'otw:' + i)[1], zew = Math.sign(y0 - Y(8)), cel = [xW + 2 * fr * M, y0 + zew * M, zL];
+    return ustawiona('naroznik', wah, 'otw:' + i, undefined, e => { e.zaczep = 'poprzek'; m.zmiana(); m.kolki(e); return kolki(e).length === 1 && blisko(P(e, 'bok'), cel) && Math.abs(m.wSwiecie(e, m.zaczep(e, 'bok')).n[1]) > 0.99; }, { strona: true, luz: false });
+  });
+  // przednia oś w kostkach narożnych: środek w osi auta (y = 4), koła tak jak z tyłu
   const przod = (() => {
-    const o = na('os', lacz, 'bok', { dlugosc: 16 });
+    const o = na('os', narozne[0], 'bok', { dlugosc: 16 });
     for (let v = -8; v <= 8; v++) { m.ustawParametr(o, 'wysun', v); if (Math.abs(m.uklad().get(o.id).m[13] - Y(8)) < 0.5) return o; }
     throw new Error('przednia oś nie staje środkiem');
   })();
   for (const h of [-6, 22]) w('kolo', przod, h, kolo(dP));          // z przodu szerzej: koła mają miejsce na skręt
   const zG = zP + M;                                                    // zębatki tuż nad belką poprzeczną
   naOsi('zebatka', sw, naWys(sw, zG), { zeby: zSw });
-  const kol = pionowa('otw:5', 6, zP + 2.5 * M);   // kierownica nad pojemnikiem
+  const kol = pionowa('otw:4', 6, zP + 2.5 * M);   // kierownica nad pojemnikiem
   naOsi('zebatka', kol, naWys(kol, zG), { zeby: zK });
   naOsi('kierownica', kol, naWys(kol, zP + 5 * M), { rozmiar: kier });
   new Mechanika(m).przelicz();

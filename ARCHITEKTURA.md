@@ -222,13 +222,19 @@ Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (k
 - **Ruch w Buduj** (dawny tryb „Pokręć”): chwycony wirnik rusza się za kursorem (kąt wokół osi widzianej na ekranie), grupa świeci na pomarańczowo,
   panel mówi, co kręci się szybciej, wolniej i w którą stronę, ile milimetrów na obrót jedzie listwa i co „rusza się
   razem” przez dźwignie; Start / Stop (spacja) — tylko w maszynie z silnikiem — kręci silnikami i zawraca na końcu ruchu.
-- **Jedź** (`jazda.js`): maszyna na torze z przeszkodami (Płasko, Garby, Schody, Dziura). Prosta fizyka w widoku z boku:
-  cała maszyna to jedna bryła sztywna (położenie, pochylenie), mechanizm kręci się ze stałą prędkością, a punkty obrysów
-  części (obwody kół, rogi belek) wciśnięte w prostokąty toru dostają siłę sprężystą i tarcie. Tor nie ma końca: układa się
-  w miarę jazdy w obie strony (`odcinek`), a kamera trzyma maszynę w środku. Jazda staje, gdy maszyna wpadnie w dziurę
-  albo utknie (4 s bez ruchu).
-  Bez sił w mechanizmie i bez wywracania na bok. Maszyna z silnikiem jedzie tym, co silnik kręci; bez silnika jest
-  zabawką: stoi i główny przycisk „Popchnij” ją popycha (koła się toczą, maszyna powoli zwalnia — `jakoZabawka`).
+- **Jedź** (`jazda.js`): maszyna na torze z przeszkodami (Płasko, Garby, Schody, Na boki, Dziura). Prosta fizyka:
+  cała maszyna to jedna bryła sztywna (położenie x–z, pochylenie i przechył na bok), mechanizm kręci się ze stałą
+  prędkością, a punkty obrysów części wciśnięte w pudła toru dostają siłę sprężystą i tarcie. Pudło toru to
+  `[x0, x1, z0, z1]` na całą szerokość albo `[x0, x1, z0, z1, y0, y1]` na część (przeszkody po lewej/prawej). Maszyna
+  staje tuż nad torem; po wypadnięciu z toru jedzie od nowa, a utknięcie (12 s, `UTKNIECIE`) nie zatrzymuje jazdy.
+  **Zawieszenie**: wirnik z częścią `sprezyna` w przepisie (wahacz) to osobna swoboda — kąt ze sprężyną i tłumieniem
+  liczonymi niejawnie, moment z sił styku punktów, które na nim wiszą; z zawieszeniem krok fizyki jest `KROK_ZAW` razy
+  drobniejszy. **Zapadka** (`zapadka` w przepisie kółka): w jedną stronę prawie bez tarcia, w drugą pełne tarcie.
+  Wahliwą oś składa pomocnik `renderer/maszyny/os-wahliwa.js` (ciągnik, kombajn). Maszyna z silnikiem jedzie tym, co
+  silnik kręci; bez silnika jest zabawką: główny przycisk „Popchnij” ją popycha (`jakoZabawka`).
+  **Tor z klocków** (`viewer.pokazTor`): pudła rysowane jako płyty i klocki LEGO z wypustkami (InstancedMesh), tor
+  dzielony co 640 jednostek (płyta 32 × 32), kawałki trzymane w `torKafle` i dokładane z animacją wyrastania
+  (`animujTor`); przy drodze ozdoby z klocków (tylko dla oka). Kolory z prostego skrótu położenia (stałe dla miejsca).
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%
   wypełnienia, PLA), łączniki Kupię / Drukuj, części z pudła, STL osobno, lista do kupienia, 3MF (jedna płyta — jeden plik).
 

@@ -1,13 +1,14 @@
-// Jazda po torze: prosta fizyka w widoku z boku (płaszczyzna X–Z modelu). Cała maszyna jest jedną bryłą sztywną
+// Jazda po torze: prosta fizyka, liczona głównie w widoku z boku (płaszczyzna X–Z modelu), z przechyłem na bok (roll). Cała maszyna jest jedną bryłą sztywną
 // (położenie, pochylenie), a mechanizm kręci się ze stałą prędkością jak w „Pokręć”. Z podłożem stykają się punkty
 // na obrysach części (obwody kół i zębatek, rogi belek); każdy punkt w przeszkodzie dostaje sprężystą siłę wypychającą
 // i tarcie — dlatego koło toczy pojazd, noga go przestawia, a szprycha wciąga na stopień.
-// To zabawa, nie obliczenia: bez sił w mechanizmie, bez wywracania na bok. Bez okna — działa też w node (sprawdziany).
+// To zabawa, nie obliczenia: bez sił w mechanizmie, z przechyłem na bok (przeszkody po jednej stronie toru), zawieszenie z wahaczy ze sprężyną. Bez okna — działa też w node (sprawdziany).
 import { punkt, kierunek } from './macierze.js';
 import * as K from './katalog.js';
 // obrót punktu p wokół osi o (jednostkowej) przechodzącej przez punkt q o kąt f (rad)
 function obrotWokol(p, q, o, f) { const d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], c = Math.cos(f), s = Math.sin(f), t = d[0] * o[0] + d[1] * o[1] + d[2] * o[2], k = [o[1] * d[2] - o[2] * d[1], o[2] * d[0] - o[0] * d[2], o[0] * d[1] - o[1] * d[0]]; return [0, 1, 2].map(i => q[i] + d[i] * c + k[i] * s + o[i] * t * (1 - c)); }
 const UTKNIECIE = 12;   // s bez postępu, po których jazda staje
+const KROK_ZAW = 2;
 
 const G = 24525;          // przyspieszenie ziemskie w jednostkach LDraw na s² (9,81 m/s²)
 const K_N = G * 1.5, C_N = 2 * Math.sqrt(K_N) * 0.6, C_T = 250, MI = 0.9;   // sprężyna i tłumienie styku, tarcie
@@ -145,7 +146,8 @@ export class Jazda {
     if (this.naped && v) this.mech.krec(this.naped, v * dt);
     for (const d of this.dodatkowe) this.mech.krec(d.w, d.v * dt);
     const P1 = this.punkty(); if (P1.length !== P0.length) { this.P = P1; return; }
-    const { cx, cy, cz, I, Ir } = this.masa(P1), n = Math.max(1, Math.ceil(dt / this.dt)), h = dt / n, st = this.s, pudla = this.pudla;
+    const { cx, cy, cz, I, Ir } = this.masa(P1), n = Math.max(1, Math.ceil(dt / (this.zaw.length ? this.dt / KROK_ZAW : this.dt))), h = dt / n,   // z zawieszeniem drobniejszy krok (lekki wahacz na sztywnym styku)
+      st = this.s, pudla = this.pudla;
     // kierunek swobodny zapadki każdego punktu w układzie modelu (x, z); null — zwykłe tarcie
     let zap = null;
     if (this.zapadki.size) {
@@ -199,7 +201,8 @@ export class Jazda {
           zw.tau = (zw.tau || 0) + ((d[1] * fzm - d[2] * fym) * o[0] + (d[2] * fxm - d[0] * fzm) * o[1] + (d[0] * fym - d[1] * fxm) * o[2]); }
       }
       // wahacze: sprężyna i tłumienie, kąt w granicach ±0,4 rad
-      for (const z of this.zaw) { z.om += ((z.tau || 0) - z.k * z.th - z.c * z.om) / z.I * h; z.tau = 0; z.th += z.om * h; if (Math.abs(z.th) > 0.4) { z.th = Math.sign(z.th) * 0.4; z.om = 0; } }
+      for (const z of this.zaw) { z.om = (z.om + h * ((z.tau || 0) - z.k * z.th) / z.I) / (1 + h * z.c / z.I + h * h * z.k / z.I); z.tau = 0; z.th += z.om * h;   // sprężyna i tłumienie liczone niejawnie — stabilne przy każdej sztywności
+        if (Math.abs(z.th) > 0.4) { z.th = Math.sign(z.th) * 0.4; z.om = 0; } }
       st.vx += fx * h; st.vz += fz * h; st.w += mom / I * h; st.wr += momR / Ir * h;
       st.w *= 1 - 0.4 * h; st.wr *= 1 - 0.4 * h;   // odrobina tłumienia, żeby maszyna nie kołysała się w nieskończoność
       st.x += st.vx * h; st.z += st.vz * h; st.kat += st.w * h; st.roll += st.wr * h;

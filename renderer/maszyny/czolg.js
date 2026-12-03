@@ -1,22 +1,28 @@
 // Czołg z klocków Technic na baterię (zob. maszyny.js: pomocnicy budowy). Plik oddaje nazwa, rodzaj, zasilanie, ikona
 // i buduj (zob. spis.js).
 //
-// Podwozie: pojemnik na baterie leży nisko w środku, przez jego otwór przechodzi oś poprzeczna, a na niej na
-// sztywno stoją dwie ściany z belek 15 (y = ±3,5 modułu). Wszystko poniżej w modułach wzdłuż x, licząc od środka
+// Podwozie: pojemnik na baterie leży nisko w środku; do jego otworu −3 po obu stronach przypięte są kołkami słupki
+// wieżyczki, a do słupków od zewnątrz dwie ściany z belek 15 (y = ±3,5 modułu). Wszystko poniżej w modułach wzdłuż x, licząc od środka
 // pojemnika (otwory pojemnika: −3, −1, 1, 3). Czołg jedzie w stronę −x: napęd jest z przodu, jak w wielu prawdziwych
 // czołgach, a pojemnik z tyłu. Każda gąsienica ma swój silnik:
 //   −8  — przednia oś gąsienicy: zębatka napędowa (od silnika), zębatka łańcucha i koło napędowe
 //   −6  — silnik lewej gąsienicy, przypięty czołem do lewej ściany od środka (ciało w poprzek podwozia)
 //  −10  — silnik prawej gąsienicy, przypięty czołem do prawej ściany od środka (za lewym)
-//   −3  — oś przez pojemnik: koła środkowe po obu stronach (toczą się same) i dwa słupki pod wieżyczkę
+//   −3  — słupki wieżyczki (kołek pojemnik–słupek–ściana); od zewnątrz koło jezdne na wahaczu
+//   −1  — oś obrotu wahacza koła jezdnego (kołek w ścianie od zewnątrz)
 //  1…3  — przekładki: belki 3 na kołkach w boku pojemnika, spięte ze ścianami (drugie mocowanie ścian)
 //    3  — tylna oś gąsienicy: zębatka łańcucha i koło
 // Napęd każdej strony: silnik → mała zębatka za ścianą → duża zębatka na przedniej osi (koło napędowe) → łańcuch →
 // tylna oś z kołem.
+// Zawieszenie: koło jezdne każdej strony siedzi na krótkiej osi w końcu wahacza ze sprężyną (wahacz 3 na jednym kołku
+// w ścianie, dwa moduły za kołem, w warstwie zębatek napędu). Sprężyna trzyma wahacz poziomo, koło na wysokości kół
+// napędowych; na przeszkodzie koło ugina się do góry niezależnie od drugiej strony. Koła napędowe (przednie i tylne)
+// stoją na sztywnych osiach, jak koło napędowe i napinające w prawdziwym czołgu. Łańcuch idzie na zębatkach 24: jego
+// dolny bieg jest na tyle nisko pod osią koła jezdnego, że oś wychylonego wahacza go nie dotyka.
 // Fizyka jazdy nie zna gąsienic jako podłoża: po ziemi jadą koła (przednie i tylne napędzane, środkowe toczy się samo),
 // a łańcuch między zębatkami jest tym, co w prawdziwym czołgu byłoby gąsienicą. Mechanika wiąże wszystkie koła na
 // ziemi w jedną grupę, więc w próbie jazdy oba silniki kręcą razem.
-// Wieżyczka: dwa słupki z belek cienkich na środkowej osi, u góry oś w ich krzyżowych otworach, na niej łącznik
+// Wieżyczka: dwa słupki z belek cienkich (x = −3), u góry oś w ich krzyżowych otworach, na niej łącznik
 // prostopadły, w nim obrotnica, a na obrotnicy belka-lufa skierowana do przodu (−x). Obrotnicę kręci się ręką.
 // Obrót w miejscu: w prawdziwym modelu wystarczy jeden silnik przestawić na „Wstecz”. Program tego nie pokaże —
 // mechanika wiąże koła na ziemi w jedną grupę, a jazda po torze jest tylko w widoku z boku.
@@ -32,7 +38,7 @@ export const ikona = [
 
 const M = 20;
 
-export const buduj = ({ m, na, naOsi, sciana, strona, spnij, silnikNa, wybor }) => {
+export const buduj = ({ m, na, naOsi, sciana, strona, spnij, silnikNa, celuj, wybor }) => {
   // ---- pomocnicy ----
   const P = (e, zid) => m.wSwiecie(e, m.zaczep(e, zid)).p;
   // otwór części e, którego środek leży w punkcie q świata (moduły)
@@ -57,29 +63,39 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnij, silnikNa, wybor }) 
   ], ['kolo', { srednica: 32, szer: 2, opona: 'terenowa', felga: 'dziurki' }]);
   // przekładnia silnik → tylna oś (rozstaw dwa moduły): 8 na 24 (wolno i mocno) albo 16 na 16
   const [zS, zN] = wybor([[8, 24], [8, 24], [16, 16]], [8, 24]);
-  const zL = wybor([16, 24], 24);                       // zębatki łańcucha
+  const zL = 24;                                       // zębatki łańcucha: przy 16 dolny bieg łańcucha trafiałby w oś koła jezdnego
   const lufa = wybor([5, 7, 9], 7);
-  const Yw = 3.5, zw = 0.5;                             // ściany: y = ±3,5; otwory pojemnika i ścian na wysokości 0,5
+  let Yw = 3.5; const zw = 0.5;                         // ściany: y ≈ ±3,5 (dokładnie: tuż za słupkami); otwory pojemnika i ścian na wysokości 0,5
 
   // ---- podwozie ----
   const B = na('bateria-aaa', null, null);
-  const T0 = os(B, 'otw:0', [-3, -8, zw], [-3, 8, zw]);
-  const sciany = {};
-  for (const st of [1, -1]) {
-    // ściana nasadzona otworem 8 na oś przez pojemnik (x = −3): otwory od −11 do 3
-    const W = sciana('belka', T0, kW(T0, [-3, st * Yw, zw]), 'otw:8', { dl: 15 });
-    if (Math.abs(P(W, 'otw:14')[0] - 3 * M) > 1) { W.kat = 180; m.zmiana(); }
-    if (Math.abs(P(W, 'otw:14')[0] - 3 * M) > 1 || Math.abs(P(W, 'otw:0')[2] - zw * M) > 1) throw new Error('ściana czołgu nie leży wzdłuż pojemnika');
-    sciany[st] = W;
-  }
-  // przekładki: belka 3 na dwóch kołkach na boku pojemnika (otwory 1 i 3), spięta kołkiem ze ścianą — drugie
-  // mocowanie ścian (pierwsze to oś przez pojemnik)
+  // część typ przypięta kołkiem do otworu zid rodzica r (od strony st), na sztywno, swoim otworem wlasny, obrócona tak,
+  // żeby ok() — cztery ćwierćobroty
+  const przypnij = (typ, r, zid, st, par, wlasny, ok) => {
+    const e = m.dodaj(typ, strona(typ, r, zid, par, st), par);
+    e.zaczep = wlasny; m.zmiana(); m.ustawLuz(e, false); m.kolki(e);
+    for (let i = 0; i < 4 && !ok(e); i++) { m.obroc(e); m.ustawLuz(e, false); }
+    if (!ok(e)) throw new Error(typ + ' nie staje przy ' + r.typ + ' ' + zid);
+    return e;
+  };
+  const bliskoXZ = (e, zid, x, z) => Math.abs(P(e, zid)[0] - x * M) < 1 && Math.abs(P(e, zid)[2] - z * M) < 1;
+  // Słupki pod wieżyczkę: belki cienkie z krzyżowymi końcami, przypięte kołkiem do otworu −3 pojemnika, pionowo w
+  // szczelinie między pojemnikiem a ścianą. Przekładki: belki 2 w tej samej szczelinie, przypięte do otworów 1 i −1
+  // pojemnika. Do tylnej od zewnątrz przypięta jest ściana (otwory ścian od −11 do 3, kołki w otworach 1 i 2), z przednią
+  // ściana jest spięta w otworze −2.
   const kolki = e => m.elementy.filter(x => x.nalezy === e.id).map(x => x.zaczepRodzica);
+  const sciany = {}, slupki = [];
   for (const st of [1, -1]) {
-    const p = m.dodaj('belka', strona('belka', B, 'otw:2', { dl: 3 }, st), { dl: 3 });
-    for (let i = 0; i < 4 && !kolki(p).includes('otw:3'); i++) m.obroc(p);
-    if (!kolki(p).includes('otw:3')) throw new Error('przekładka nie trzyma się pojemnika');
-    spnij(p, otwor(p, [1, st * 2.5, zw]), sciany[st], otwor(sciany[st], [1, st * Yw, zw]));
+    slupki.push(przypnij('belka-cienka', B, 'otw:0', st, { dl: 7, konce: 'krzyzowe' }, 'otw:1', e => bliskoXZ(e, 'otw:1', -3, zw) && P(e, 'krzyz:1')[2] > 5 * M));
+    const p = przypnij('belka', B, 'otw:2', st, { dl: 2 }, 'otw:0', e => bliskoXZ(e, 'otw:1', 2, zw));
+    sciany[st] = przypnij('belka', p, 'otw:1', st, { dl: 15 }, 'otw:13', e => bliskoXZ(e, 'otw:14', 3, zw) && bliskoXZ(e, 'otw:0', -11, zw));
+    if (kolki(sciany[st]).length !== 2) throw new Error('ściana nie trzyma się przekładki dwoma kołkami');
+  }
+  Yw = Math.abs(P(sciany[1], 'otw:0')[1]) / M;
+  if (Math.abs(Math.abs(P(sciany[-1], 'otw:0')[1]) / M - Yw) > 0.01) throw new Error('ściany czołgu nie stoją symetrycznie');
+  for (const st of [1, -1]) {
+    const p = przypnij('belka', B, 'otw:1', st, { dl: 2 }, 'otw:0', e => bliskoXZ(e, 'otw:1', -2, zw));
+    spnij(p, 'otw:1', sciany[st], otwor(sciany[st], [-2, st * Yw, zw]));
   }
 
   // ---- gąsienice ----
@@ -94,16 +110,17 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnij, silnikNa, wybor }) 
     w('zebatka', nap, [-8, st * 4.5, zw], { zeby: zN });
     const ln = w('zebatka', nap, [-8, st * 5.5, zw], { zeby: zL }), lt = w('zebatka', tyl, [3, st * 5.5, zw], { zeby: zL });
     if (!m.dodajPas('lancuch', ln, lt)) throw new Error('łańcuch gąsienicy nie pasuje');
-    for (const [o, x] of [[nap, -8], [T0, -3], [tyl, 3]]) w(kolo[0], o, [x, st * 7, zw], kolo[1]);
+    for (const [o, x] of [[nap, -8], [tyl, 3]]) w(kolo[0], o, [x, st * 7, zw], kolo[1]);
+    // koło jezdne na wahaczu: wahacz luźno na kołku w otworze −1 ściany, od zewnątrz, końcem nad osią przez pojemnik
+    const wh = m.dodaj('wahacz', strona('wahacz', W, otwor(W, [-1, st * Yw, zw]), { dl: 3 }, st), { dl: 3 });
+    m.ustawLuz(wh, true);
+    celuj(wh, 'otw:2', [-3 * M, zw * M]);
+    if (Math.hypot(...P(wh, 'otw:2').map((v, i) => v - [-3, st * (Yw + 1), zw][i] * M)) > 1) throw new Error('wahacz koła jezdnego nie staje poziomo');
+    const ok = os(wh, 'otw:2', [-3, st * Yw + st * 0.5, zw], [-3, st * 8, zw]);
+    w(kolo[0], ok, [-3, st * 7, zw], kolo[1]);
   }
 
   // ---- wieżyczka ----
-  // słupki: belki cienkie z krzyżowymi końcami na osi środkowej, na sztywno, pionowo w szczelinie między pojemnikiem a ścianą
-  const slupki = [1, -1].map(st => {
-    const s = sciana('belka-cienka', T0, kW(T0, [-3, st * 2.5, zw]), 'otw:1', { dl: 7, konce: 'krzyzowe' });
-    let naj = -Infinity, k0 = 0; for (const k of [0, 90, 180, 270]) { s.kat = k; m.zmiana(); const z = P(s, 'krzyz:1')[2]; if (z > naj) { naj = z; k0 = k; } }
-    s.kat = k0; m.zmiana(); return s;
-  });
   const top = P(slupki[0], 'krzyz:1'), xT = top[0] / M, zT = top[2] / M;
   if (Math.abs(xT + 3) > 0.01 || zT < 5) throw new Error('słupki wieżyczki nie stoją pionowo');
   const oT = os(slupki[0], 'krzyz:1', [xT, 3, zT], [xT, -3, zT]);

@@ -4,12 +4,18 @@
 // Podwozie: dwie ściany z belek 15, dziesięć modułów od siebie (A w y = 0, B w y = 10), spięte belkami poprzecznymi. Osie
 // kół wiszą moduł pod ścianami w nogach belek T (przód w otworze 0, tył w 14), więc podwozie stoi wysoko nad ziemią.
 // Na wysokości osi kół biegnie wał wzdłuż środka auta (y = 5), w dwóch belkach poprzecznych (otwory 3 i 11), które wiszą na łącznikach kątowych przypiętych do ścian. Otwory ścian od przodu:
-//   0 / 14 — przednia / tylna oś (belki T od środka obu ścian), zębatka stożkowa 12 moduł obok wału
+//   0 / 14 — przednia / tylna oś (belki T od środka obu ścian), zębatka stożkowa 12 moduł obok wału, na końcach wahacze
 //   2 / 12 — łączniki kątowe niosące belki poprzeczne (3 / 11)
 //   3…11   — pojemnik na baterie od środka ściany A, nisko między osiami
 // Silnik leży wzdłuż auta obok wału (y = 7), przypięty czołem do tylnej belki poprzecznej; jego oś wychodzi do tyłu.
 // Napęd: silnik → zębatka za tylną belką poprzeczną → zębatka na wale → wał (dwa kawałki spięte łącznikiem) →
-// zębatki stożkowe na obu końcach wału → zębatki stożkowe na przedniej i tylnej osi → cztery wielkie koła.
+// zębatki stożkowe na obu końcach wału → zębatki stożkowe na przedniej i tylnej osi → łańcuchy na czterech wahaczach
+// → cztery wielkie koła.
+// Zawieszenie (4.12.2026): każde koło osobno na wahaczu ze sprężyną. Wahacze siedzą luźno na końcach przedniej
+// i tylnej osi (za ścianami) i sięgają dwa moduły na zewnątrz auta; koło jest na krótkiej osi w końcu wahacza, a napęd
+// idzie po wahaczu łańcuchem — zębatka na osi kół leży na osi obrotu wahacza, więc łańcuch zostaje napięty przy każdym
+// wychyleniu. Para zębatek zamiast łańcucha nie pasowała: przy wychyleniu zęby wchodziły w siebie (mechanika nie
+// obraca zębatki obiegającej drugą), a w jeździe auto podskakiwało.
 import { Mechanika } from '../mechanika.js';
 
 export const nazwa = 'Monster truck';
@@ -23,10 +29,10 @@ export const ikona = [
 
 const M = 20;
 
-export const buduj = ({ m, na, naOsi, sciana, kNaOsi, wybor }) => {
+export const buduj = ({ m, na, naOsi, sciana, kNaOsi, celuj, wybor }) => {
   // ---- odmiany ----
   const d = wybor([92, 92, 88], 92);                                   // większe koła ocierałyby się przód o tył
-  const opona = wybor(['terenowa', 'kolce', 'balonowa', 'traktorowa'], 'terenowa');
+  const opona = wybor(['terenowa', 'kolce', 'balonowa', 'terenowa'], 'terenowa');   // traktorowa: wysokie klocki bieżnika trzęsą zawieszeniem w jeździe (przechył do 40°)
   const felga = wybor(['szprychy', 'gwiazda', 'dziurki', 'tarcza'], 'szprychy');
   const [zS, zW] = wybor([[16, 16], [8, 24], [16, 16]], [16, 16]);    // zębatka silnika i wału (2 moduły): zwykle albo wolno i mocno
   const silnik = wybor(['sredni', 'sredni', 'l'], 'sredni');
@@ -82,14 +88,35 @@ export const buduj = ({ m, na, naOsi, sciana, kNaOsi, wybor }) => {
 
   // osie kół: w nogach belek T od środka obu ścian, moduł pod ścianą
   const kolo = { srednica: d, szer: 2, opona, felga };
-  const osKol = i => {
+  // Zawieszenie: za ścianą na każdym końcu osi wahacz (luźno na osi, sprężyna trzyma go poziomo), skierowany na
+  // zewnątrz auta. Koło siedzi na krótkiej osi w końcu wahacza, dwa moduły od osi obrotu; napęd idzie po wahaczu
+  // łańcuchem na dwóch zębatkach 8 (jak w wahaczu motocykla). Zębatka na osi kół leży dokładnie na osi obrotu
+  // wahacza, więc wahacz może się wychylać, a łańcuch zostaje napięty.
+  const dirX = Math.sign(xA(14) - xA(0)) || 1;
+  const wahacze = (o, i, sx) => {
+    for (const [hW, hZ, hK] of [[-2, -4, -9], [22, 24, 29]]) {   // wahacz, zębatki, koło (Y w połówkach modułu)
+      const z1 = wQ('zebatka', o, [xA(i), Y(hZ), zO], { zeby: 8 });
+      const wh = wQ('wahacz', o, [xA(i), Y(hW), zO], { dl: 3 });
+      wh.zaczep = 'otw:0'; m.zmiana();
+      celuj(wh, 'otw:2', [xA(i) + sx * 2 * M, zO]);
+      if (!blisko(P(wh, 'otw:2'), [xA(i) + sx * 2 * M, Y(hW), zO])) throw new Error('wahacz nie staje poziomo');
+      // krótka oś w końcu wahacza: od wahacza przez zębatkę do koła
+      const k = na('os', wh, 'otw:2', { dlugosc: 5 });
+      let ok = false; for (let s = -10; s <= 10 && !ok; s++) { m.ustawParametr(k, 'wysun', s); ok = Math.abs(m.uklad().get(k.id).m[13] - Y(hW + (hZ - hW) * 2)) < 0.5; }
+      if (!ok) throw new Error('krótka oś w wahaczu nie staje');
+      const z2 = wQ('zebatka', k, [xA(i) + sx * 2 * M, Y(hZ), zO], { zeby: 8 });
+      if (!m.dodajPas('lancuch', z1, z2)) throw new Error('łańcuch na wahaczu nie pasuje');
+      wQ('kolo', k, [xA(i) + sx * 2 * M, Y(hK), zO], kolo);
+    }
+  };
+  const osKol = (i, sx) => {
     for (const [s, h] of sciany) ustawiona('belka-t', s, 'otw:' + i, undefined, e => kolki(e).length === 2 && blisko(P(e, 'noga:1'), [xA(i), Y(h), zO]), { strona: true });
     const bt = m.elementy.filter(e => e.typ === 'belka-t' && blisko(P(e, 'noga:1'), [xA(i), Y(2), zO]))[0];
-    const o = osSrodkiem(bt, 'noga:1', 16, 1, Y(10));
-    for (const h of [-4, 24]) wQ('kolo', o, [xA(i), Y(h), zO], kolo);
+    const o = osSrodkiem(bt, 'noga:1', 15, 1, Y(10));
+    wahacze(o, i, sx);
     return o;
   };
-  const przod = osKol(0), tyl = osKol(14);
+  const przod = osKol(0, -dirX), tyl = osKol(14, dirX);
 
   // pojemnik na baterie: od środka ściany A, środkiem w otworze 7, nisko (spód przy spodzie ścian)
   const batOk = e => { const b = m.pudlo(e); return kolki(e).length === 2 && b.max[2] > 60 && Math.abs((b.min[0] + b.max[0]) / 2 - xA(7)) < 1 && Math.sign((b.min[1] + b.max[1]) / 2) === zn; };
