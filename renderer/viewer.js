@@ -10,9 +10,9 @@ const PAD_ROT = 0.6, WHEEL = 0.0018, PINCH = 0.0072;
 const AKCENT = '#ff6b1a';
 // kolory makiety „Hala”
 const COL = {
-  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', korpus: '#7d7d85', nadbudowa: '#a3a3ab', dodatek: '#c9c9cf', lego: '#5f6875', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
+  dark: { tlo: '#111113', siatka: '#1b1b1e', siatka2: '#26262a', tor: '#2e2e34', korpus: '#7d7d85', nadbudowa: '#a3a3ab', dodatek: '#c9c9cf', lego: '#5f6875', opona: '#3a3a3f', felga: '#c9c9cf', otwor: '#0d0d0e',
     'lacznik-ciemny': '#2a2a2e', 'lacznik-jasny': '#9a9aa2', krawedz: '#0d0d0e', ostrz: '#ff4d3d', plyta: '#18181b' },
-  light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', korpus: '#a9a9b1', nadbudowa: '#c6c6cc', dodatek: '#e4e4e8', lego: '#8d97a6', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
+  light: { tlo: '#f3f3f1', siatka: '#e7e7e4', siatka2: '#d9d9d5', tor: '#dcdcd8', korpus: '#a9a9b1', nadbudowa: '#c6c6cc', dodatek: '#e4e4e8', lego: '#8d97a6', opona: '#4a4a50', felga: '#e2e2e6', otwor: '#2a2a2e',
     'lacznik-ciemny': '#38383d', 'lacznik-jasny': '#a2a2aa', krawedz: '#2a2a2e', ostrz: '#e5483a', plyta: '#fbfbfa' },
 };
 
@@ -181,6 +181,13 @@ export class Viewer {
       g.matrixAutoUpdate = false; g.matrix.fromArray(u1.m); g.userData.el = el.id;
       this.content.add(g); this.siatki.push(g);
     }
+    // jazda po torze: maszyna stoi tam, gdzie postawiła ją fizyka (położenie i pochylenie), kamera jedzie za nią
+    if (opcje.poza) {
+      const p = opcje.poza, x = p.x * LDU; if (this._jazdaX !== undefined && !opcje.bezKamery) this.cam.position.x += x - this._jazdaX;
+      this._jazdaX = x; this.content.position.set(x, 0, p.z * LDU); this.content.rotation.set(0, p.kat, 0);
+      this.content.updateMatrixWorld(true); this.ustawMiejsca(model, []); this._box = null; this.redraw(); return;
+    }
+    if (this._jazdaX !== undefined) { this._jazdaX = undefined; this.content.position.set(0, 0, 0); this.content.rotation.set(0, 0, 0); }
     if (opcje.stoj) { this.content.updateMatrixWorld(true); this.ustawMiejsca(model, miejsca); this.redraw(); return; }
     // model stoi na stole: najniższy punkt na wysokości blatu
     this.content.position.z = 0; this.content.updateMatrixWorld(true);
@@ -205,6 +212,19 @@ export class Viewer {
       }
     });
     this.redraw();
+  }
+  // tor do jazdy: prostokąty [x0, x1, z0, z1] (jednostki LDraw) wyciągnięte w poprzek; null — chowa tor i wraca stół
+  pokazTor(pudla) {
+    if (this.tor) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.tor = null; }
+    this.stol.visible = !pudla && this.tryb !== 'druk';
+    if (!pudla) { this.redraw(); return; }
+    this.tor = new THREE.Group(); const SZ = 260;
+    for (const [x0, x1, z0, z1] of pudla) {
+      const a = Math.max(x0, -6000) * LDU, b = Math.min(x1, 6000) * LDU, g = new THREE.BoxGeometry(b - a, SZ, (z1 - z0) * LDU), m = new THREE.Mesh(g, this.material('tor', 'zwykly'));
+      m.position.set((a + b) / 2, 0, (z0 + z1) / 2 * LDU); this.tor.add(m);
+      this.tor.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), this.material('krawedz', 'zwykly')).translateX((a + b) / 2).translateZ((z0 + z1) / 2 * LDU));
+    }
+    this.scene.add(this.tor); this.redraw();
   }
   // punkt modelu (jednostki LDraw) na ekranie, w pikselach
   naEkran(p) { const v = new THREE.Vector3(...p).applyMatrix4(this.content.matrixWorld).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }

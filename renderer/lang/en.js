@@ -141,4 +141,8 @@ window.KLOCKI_EN = {
   'Silniki': 'Motors', 'Silnik': 'Motor', 'Średni': 'Medium', 'Duży': 'Large',
   'Ta część jest spięta z inną, ale ich otwory się nie spotykają.': 'This part is linked with another, but their holes do not meet.',
   'Wieża przełożeń 1:625': 'Gear tower 1:625', 'Czworonóg': 'Four-legged walker', 'Pełzak': 'Crawler',
+  // jazda po torze
+  'Jedź': 'Drive', 'Od nowa': 'Start over', 'Tor': 'Track', 'Płasko': 'Flat', 'Garby': 'Bumps', 'Schody': 'Stairs', 'Dziura': 'Gap',
+  'Najpierw coś zbuduj.': 'Build something first.', 'Ta maszyna nie ma nic ruchomego — postoi na torze.': 'This machine has nothing that moves — it will just stand on the track.',
+  'Maszyna jedzie po torze sama. Koła, nogi i szprychy odpychają się od podłoża i przeszkód.': 'The machine drives along the track by itself. Wheels, legs and spokes push against the ground and the obstacles.',
 };

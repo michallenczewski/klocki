@@ -163,7 +163,7 @@ wyjeżdża poza skok prowadnicy. Fizyki nie ma: żadnych sił, tarcia ani kolizj
 ## Okno
 
 Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele, jeden akcent `#FF6B1A`, Geist i Geist Mono
-(`renderer/vendor/geist/`). Pastylka na dole: **Buduj / Pokręć / Do druku** (klawisze 1, 2, 3) i główne działanie trybu
+(`renderer/vendor/geist/`). Pastylka na dole: **Buduj / Pokręć / Jedź / Do druku** (klawisze 1, 2, 4, 3) i główne działanie trybu
 (Losuj / Kręć–Stop / Zapisz 3MF).
 
 - **Buduj**: półka po lewej to kategorie (drukowane, za kreską LEGO z pudła, na końcu „Zamów u Claude'a”); kategoria
@@ -177,6 +177,11 @@ Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele
 - **Pokręć**: chwycony wirnik rusza się za kursorem (kąt wokół osi widzianej na ekranie), grupa świeci na pomarańczowo,
   panel mówi, co kręci się szybciej, wolniej i w którą stronę, ile milimetrów na obrót jedzie listwa i co „rusza się
   razem” przez dźwignie; Kręć / Stop (spacja) rusza samo i zawraca na końcu ruchu.
+- **Jedź** (`jazda.js`): maszyna na torze z przeszkodami (Płasko, Garby, Schody, Dziura). Prosta fizyka w widoku z boku:
+  cała maszyna to jedna bryła sztywna (położenie, pochylenie), mechanizm kręci się ze stałą prędkością, a punkty obrysów
+  części (obwody kół, rogi belek) wciśnięte w prostokąty toru dostają siłę sprężystą i tarcie. Kamera jedzie za maszyną.
+  Bez sił w mechanizmie i bez wywracania na bok. Koła mają własny napęd, gdy główny rusza czymś innym.
+  W „Pokręć” i „Jedź” obok głównego przycisku jest mały „Losuj”.
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%
   wypełnienia, PLA), łączniki Kupię / Drukuj, części z pudła, STL osobno, lista do kupienia, 3MF (jedna płyta — jeden plik).
 

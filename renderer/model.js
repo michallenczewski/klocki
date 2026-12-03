@@ -97,7 +97,7 @@ export class Model {
   }
   bryla(el) { const c = this.czesc(el); return c.lacznik ? [] : this.licz(el, () => K.bryla(this.kat, c, this.parametry(el)), []); }
   // ile modułów osi zajmuje część nasadzona na oś (koło: swoją szerokość); 0 = tej części nie nasadza się na oś
-  naOsi(typ, par) { const c = this.kat.czesci[typ]; if (!c || c.naOsi === undefined || Object.hasOwn(LACZNIKI, typ)) return 0; try { return Math.min(8, Math.max(1, Math.round(K.wartosc(this.kat, c, par || K.domyslne(c), c.naOsi)) || 1)); } catch (e) { return 1; } }
+  naOsi(typ, par) { const c = this.kat.czesci[typ]; if (!c || c.naOsi === undefined || Object.hasOwn(LACZNIKI, typ)) return 0; try { const v = K.wartosc(this.kat, c, par || K.domyslne(c), c.naOsi); return v > 0 && v < 0.75 ? 0.5 : Math.min(8, Math.max(1, Math.round(v) || 1)); } catch (e) { return 1; } }   // 0,5: część grubości pół modułu (półtulejka)
   // pudełko elementu w świecie (elementy stoją pod kątami prostymi, więc pudełko jest dokładne dla prostopadłościanów)
   pudlo(el, prymitywy = this.bryla(el)) {
     const b = K.pudelko(prymitywy), m = this.uklad().get(el.id).m, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -255,7 +255,7 @@ export class Model {
       if (k) zajete.push([+k[1] - wd, +k[1] + wd]);
     }
     const out = [];
-    for (let k = -L + w; k <= L - w; k++) {
+    for (let k = Math.ceil(-L + w); k <= Math.floor(L - w); k++) {
       if (zajete.some(([a, b]) => k - w < b && k + w > a)) continue;
       out.push(k);
     }

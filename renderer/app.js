@@ -9,6 +9,7 @@ import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
 import { Mechanika } from './mechanika.js';
 import { losuj } from './losuj.js';
+import { Jazda, TORY } from './jazda.js';
 import { DOPASOWANIE, PROBKA } from './bryly.js';
 import { doDruku, mf3 } from './druk.js';
 
@@ -174,6 +175,7 @@ const mech = new Mechanika(model);
 const zablokowane = () => new Set(mech.konflikty.flatMap(k => k.ids));
 function pokaz() {
   if (!viewer || tryb === 'druk') return;
+  if (tryb === 'jedz') { jazdaRysuj(true); return; }
   if (tryb === 'krec') { const w = chwycony || najechany || (sam && ostatni && mech.wirniki.get(ostatni.id)) || null; viewer.pokaz(model, null, [], { wybrane: new Set(w ? mech.zespol(w).flatMap(x => x.czlonkowie) : []), zle: zablokowane(), stoj: krecStoi }); krecStoi = true; return; }
   viewer.pokaz(model, zaz, miejscaReki(), { zle: new Set([...zablokowane(), ...model.uwagi().keys()]) });
 }
@@ -213,6 +215,47 @@ function krecO(w, delta) {
   }
   pokaz(); return true;
 }
+// który wirnik napędza całość: ostatnio ruszany, silnik, korba albo oś poruszająca najwięcej części
+function wyborNapedu() {
+  const wszystkie = [...mech.wirniki.values()], moze = x => !mech.zablokowana(x) && !mech.zaSlimakiem(x);
+  const ile = x => mech.zespol(x).length + mech.grupa(x).length + (model.el(x.el.rodzic) && model.czesc(model.el(x.el.rodzic)).silnik ? 1000 : 0);   // silnik napędza pierwszy
+  return (ostatni && mech.wirniki.get(ostatni.id)) || wszystkie.filter(moze).sort((a, b) => (b.czlonkowie.some(id => model.el(id).typ === 'korba') - a.czlonkowie.some(id => model.el(id).typ === 'korba')) || ile(b) - ile(a) || (a.luzny - b.luzny))[0] || wszystkie[0] || null;
+}
+// Koła kręcą się zawsze: gdy główny napęd rusza czymś innym (silnik na wierzchu, ręce), osie z kołami dostają własny.
+function napedKol(glowny) {
+  const w = [...mech.wirniki.values()].find(x => x.rodzaj === 'obrot' && x.czlonkowie.some(id => model.parami(model.el(id).typ)));
+  return w && (!glowny || (w.grupa !== glowny.grupa && w.zespol !== glowny.zespol)) && !mech.zablokowana(w) && !mech.zaSlimakiem(w) ? { w, v: predkoscNapedu(w) } : null;
+}
+// prędkość napędu: najszybsza część w grupie robi najwyżej jeden obrót na sekundę
+const predkoscNapedu = w => 300 / Math.max(1, ...mech.przelozenia(w).map(x => Math.abs(x.q || 0)));
+
+/* ---------- tryb „Jedź”: maszyna na torze z przeszkodami ---------- */
+let jazda = null, jRaf = 0, jT = 0, jTor = store.get('tor') || 'schody';
+function jazdaRysuj(bezKamery) { if (jazda) viewer.pokaz(model, null, [], { poza: jazda.poza(), bezKamery }); }
+function jazdaStart() {
+  cancelAnimationFrame(jRaf); jRaf = 0; mech.przelicz();
+  const w = wyborNapedu(), kola = napedKol(w); jazda = new Jazda(model, mech, jTor, w, w ? predkoscNapedu(w) : 0, kola ? [kola] : []);
+  viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true);
+  jazdaRuch(true);
+}
+function jazdaRuch(v) {
+  cancelAnimationFrame(jRaf); jRaf = 0;
+  if (v && jazda) { jT = performance.now(); const krok = t => { jazda.krok((t - jT) / 1000); jT = t; jazdaRysuj(); jRaf = requestAnimationFrame(krok); }; jRaf = requestAnimationFrame(krok); }
+  glowny();
+}
+function trybJedz(v) {
+  $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v;
+  $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Pokręć');
+  if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); return; }
+  const seg = $('#jTor'); seg.textContent = ''; seg.setAttribute('aria-label', _t('Tor'));
+  for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.textContent = _t(t.nazwa); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
+  segInit(seg);
+  $('#mOstrz').textContent = ''; $('#mIle').textContent = '';
+  $('#mOpis').textContent = !model.elementy.length ? _t('Najpierw coś zbuduj.') : !mech.wirniki.size ? _t('Ta maszyna nie ma nic ruchomego — postoi na torze.') : _t('Maszyna jedzie po torze sama. Koła, nogi i szprychy odpychają się od podłoża i przeszkód.');
+  jazdaStart();
+}
+$('#jOdNowa').onclick = () => { if (tryb === 'jedz') jazdaStart(); };
+
 function krecSam(v) {
   cancelAnimationFrame(sam); sam = 0; if (!v) { glowny(); return; }
   const wszystkie = [...mech.wirniki.values()], moze = x => !mech.zablokowana(x) && !mech.zaSlimakiem(x);
@@ -222,9 +265,10 @@ function krecSam(v) {
   if (!w) { zagraj($('#glowny'), 'nie'); toast(_t('Nic się tu jeszcze nie rusza')); return; }
   ostatni = w; krecO.mowil = false; samT = performance.now(); mechPanel();
   // najszybsza część w grupie robi najwyżej jeden obrót na sekundę; na końcu ruchu mechanizm zawraca
-  const naj = Math.max(1, ...mech.przelozenia(w).map(x => Math.abs(x.q || 0))); let v0 = 300 / naj, odbicia = 0;
+  const naj = Math.max(1, ...mech.przelozenia(w).map(x => Math.abs(x.q || 0))), kola = napedKol(w); let v0 = 300 / naj, odbicia = 0;
   const krok = t => {
     const dt = Math.min(0.05, (t - samT) / 1000); samT = t;
+    if (kola) mech.krec(kola.w, kola.v * dt);
     if (!krecO(w, v0 * dt)) { if (mech.zablokowana(w) || mech.zaSlimakiem(w) || ++odbicia > 3) { sam = 0; glowny(); return; } v0 = -v0; } else odbicia = 0;
     sam = requestAnimationFrame(krok);
   };
@@ -248,12 +292,16 @@ const druk = drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, poZm
 const IKONY = { losuj: 'M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.6 5.6h.01M10.4 10.4h.01M8 8h.01', zapisz: 'M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10', krec: 'M5 3.5v9l7.5-4.5z', stop: 'M4.5 4.5h7v7h-7z' };
 // główne działanie trybu (pomarańczowy przycisk w pastylce)
 function glowny() {
-  const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'krec' ? (sam ? { t: 'Stop', i: IKONY.stop } : { t: 'Kręć', i: IKONY.krec }) : { t: 'Losuj', i: IKONY.losuj };
-  b.hidden = $('#psep').hidden = !d; if (!d) return;
+  const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'jedz' ? (jRaf ? { t: 'Stop', i: IKONY.stop } : { t: 'Jedź', i: IKONY.krec }) : tryb === 'krec' ? (sam ? { t: 'Stop', i: IKONY.stop } : { t: 'Kręć', i: IKONY.krec }) : { t: 'Losuj', i: IKONY.losuj };
+  b.hidden = $('#psep').hidden = !d;
+  // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
+  const lb = $('#losBtn'); lb.hidden = !(tryb === 'krec' || tryb === 'jedz'); lb.setAttribute('aria-label', _t('Losuj'));
+  if (!d) return;
   b.querySelector('span').textContent = _t(d.t);
   const s = b.querySelector('svg'); s.textContent = ''; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d.i); s.append(p);
 }
-$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'krec') krecSam(!sam); else losujModel(); };
+$('#losBtn').onclick = () => losujModel();
+$('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') jazdaRuch(!jRaf); else if (tryb === 'krec') krecSam(!sam); else losujModel(); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
 // Otwarty plik jest od losowego pojazdu odpinany (po pytaniu o niezapisane zmiany), żeby „Zapisz” go nie nadpisało.
 const losujModel = ziarno => kolej(async () => {
@@ -263,6 +311,7 @@ const losujModel = ziarno => kolej(async () => {
   if (plik) { plik = null; zapisany = false; api.fileCurrent(null); }
   nazwaWlasna = null; tytul(); sesja();   // wylosowany pojazd nie nosi nazwy poprzedniego modelu
   if (viewer) { viewer.moved = false; pokaz(); }
+  if (tryb === 'krec' && mech.wirniki.size) krecSam(true);   // nowa maszyna od razu w ruchu
   return true;
 });
 let tryb0 = 'buduj';
@@ -273,6 +322,7 @@ function ustawTryb(m) {
   const byl = tryb0; tryb0 = m;
   if (byl === 'druk') druk.wyjdz();
   if (byl === 'krec') trybKrec(false);
+  if (byl === 'jedz') trybJedz(false);
   if (m !== 'buduj') { otworzSzuflade(null); reka = null; ustawReke(null); }
   $('#polka').hidden = m !== 'buduj'; if (m !== 'buduj') { $('#panel').hidden = true; $('#pusto').hidden = true; }
   if (m === 'druk') druk.wejdz();
@@ -285,6 +335,7 @@ function odswiez() {
   if (zaz != null && !model.el(zaz)) zaz = null;
   if (sam) krecSam(false);   // model się zmienił: ruch staje, żeby nie kręcić czymś, czego już nie ma
   spinam = null; mech.przelicz(); krecStoi = false; chwycony = najechany = null;
+  if (tryb === 'jedz' && viewer) { trybJedz(true); odswiezReszte(); return; }   // inny model na torze: jazda od nowa
   if (reka && model.elementy.length && !miejscaReki().length) { reka = null; ustawReke(null); return odswiezReszte(); }
   pokaz(); odswiezReszte();
 }
@@ -292,6 +343,7 @@ function odswiezReszte() {
   tytul(); licznik();
   if (tryb === 'druk') { druk.odswiez(); return; }
   if (tryb === 'krec') { mechPanel(); return; }
+  if (tryb === 'jedz') return;
   panel();
   $('#pusto').hidden = model.elementy.length > 0;
 }
@@ -748,7 +800,7 @@ function keysFill() {
   const groups = [
     [_t('Plik'), [[_t('Nowy model'), keyText('mod+N')], [_t('Otwórz…'), keyText('mod+O')], [_t('Zapisz'), keyText('mod+S')], [_t('Zapisz jako…'), keyText('mod+shift+S')]]],
     [_t('Model'), [[_t('Cofnij'), keyText('mod+Z')], [_t('Ponów'), isMac ? keyText('mod+shift+Z') : keyText('mod+Y')], [_t('Obróć o 90°'), 'R'], [_t('Lustro'), 'M'], [_t('Powiel'), 'D'], [_t('Przenieś'), 'G'], [_t('Przesuń o otwór'), '← ↑ ↓ →'], [_t('Przypnij innym otworem'), ', .'], [_t('Niech się obraca / na sztywno'), 'O'], [_t('Zepnij z inną częścią'), 'P'], [_t('Usuń zaznaczony element'), keyText('Backspace')], [_t('Odłóż część, odznacz'), 'Esc']]],
-    [_t('Widok'), [[[_t('Buduj'), _t('Pokręć'), _t('Do druku')].join(', '), '1, 2, 3'], [_t('Kręć') + ' / ' + _t('Stop'), _t('spacja')], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
+    [_t('Widok'), [[[_t('Buduj'), _t('Pokręć'), _t('Do druku'), _t('Jedź')].join(', '), '1, 2, 3, 4'], [_t('Kręć') + ' / ' + _t('Stop'), _t('spacja')], [_t('Zapisz 3MF'), keyText('mod+E')], [_t('Pokaż wszystko'), 'Z'], [_t('Skróty klawiszowe'), '?']]],
     [_t('Mysz'), [[_t('Wybór, przypięcie części'), _t('kliknięcie')], [_t('Obrót'), _t('przeciąganie lewym lub środkowym przyciskiem')], [_t('Przesuwanie'), _t('prawy przycisk') + ', ' + drag + _t('przeciąganie')], [_t('Przybliżanie'), _t('kółko')]]],
     [_t('Gładzik'), [[_t('Obrót'), _t('dwa palce')], [_t('Przesuwanie'), drag + _t('dwa palce')], [_t('Przybliżanie'), _t('szczypanie')]]],
   ];
@@ -791,8 +843,9 @@ addEventListener('keydown', e => {
   if (e.key === '?') { toggleKeys(!keys); e.preventDefault(); return; }
   if (keys || menuOpen() || !viewer) return;
   if (k === 'z') viewer.fit();
-  else if (k === '1') ustawTryb('buduj'); else if (k === '2') ustawTryb('krec'); else if (k === '3') ustawTryb('druk');
+  else if (k === '1') ustawTryb('buduj'); else if (k === '2') ustawTryb('krec'); else if (k === '3') ustawTryb('druk'); else if (k === '4') ustawTryb('jedz');
   else if (tryb === 'krec') { if (e.key === ' ') { e.preventDefault(); krecSam(!sam); } return; }
+  else if (tryb === 'jedz') { if (e.key === ' ') { e.preventDefault(); jazdaRuch(!jRaf); } return; }
   else if (tryb === 'druk') return;
   else if ((e.key === 'Backspace' || e.key === 'Delete') && zaz != null) { e.preventDefault(); usun(); }
   else if (zaz != null && e.key.startsWith('Arrow')) { e.preventDefault(); przesunO(...{ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]); }
@@ -824,7 +877,7 @@ if (naStart) otworzSciezke(naStart);
 window.klockiTest = {
   state: () => ({ elementy: model.elementy.length, czesci: czesciowe().length, zaz, reka, plik, zapisany, cofnij: cofnij.length, ponow: ponow.length,
     theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
-  model, kat, viewer, bryly, druk, mech, tryb: ustawTryb, krecSam, krec: (id, d) => { const w = mech.wirnik(id); return w ? krecO(w, d) : false; },
+  model, kat, viewer, bryly, druk, mech, tryb: ustawTryb, jazda: () => jazda && { ...jazda.s, tor: jazda.tor, jedzie: !!jRaf }, tor: id => { jTor = id; if (tryb === 'jedz') trybJedz(true); }, jazdaRuch, krecSam, krec: (id, d) => { const w = mech.wirnik(id); return w ? krecO(w, d) : false; },
   mechStan: () => ({ wirniki: mech.wirniki.size, zazebienia: mech.zazebienia.length, konflikty: mech.konflikty.map(k => k.rodzaj), sam: !!sam, lista: [...document.querySelectorAll('#mLista .mw')].map(d => d.textContent) }),
   wez: typ => wezDoReki(typ, przyciskTypu(typ)), szuflada: id => { otworzSzuflade(id); return [...document.querySelectorAll('#szuflada .sz')].map(b => b.dataset.typ); },
   miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id + (x.strona ? '|' + x.strona : '')),

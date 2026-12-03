@@ -111,9 +111,18 @@ export class Mechanika {
       if (Math.abs(wys - ma) < TOL) this.zazebienia.push({ A, B: { id: L.id, w: L.w, z: 0 }, rodzaj: 'listwa', C: dod(A.c, zz, -ma) });
       else if (wys > 0 && wys < ma - TOL) this.konflikty.push({ rodzaj: 'wchodza', ids: [A.id, L.id] });
     }
+    // siłownik: oś w wejściu części ze „śrubą” przesuwa suwak w jej prowadnicy
+    for (const e of m.elementy) {
+      const c = m.czesc(e); if (!c || !c.sruba) continue;
+      const dz = m.dzieci(e.id), grupa = id => String(id || '').split(':')[0];
+      const os = dz.find(d => d.typ === 'os' && grupa(d.zaczepRodzica) === c.sruba.naped), su = dz.find(d => grupa(d.zaczepRodzica) === c.sruba.tor);
+      const wo = os && this.wirniki.get(os.id), ws = su && this.wirniki.get(su.id);
+      if (wo && ws && wo.rodzaj === 'obrot' && ws.rodzaj === 'przesuw') this.zazebienia.push({ A: { id: os.id, w: wo, z: 1, c: wo.p }, B: { id: su.id, w: ws, z: 0 }, rodzaj: 'sruba', C: wo.p, q: c.sruba.skok / 360 });
+    }
     // współczynnik zazębienia: ruch B na jednostkę ruchu A (stopnie albo jednostki długości)
     for (const zz of this.zazebienia) {
       const { A, B, C } = zz, vA = krz(A.w.os, odj(C, A.c));
+      if (zz.rodzaj === 'sruba') continue;
       if (zz.rodzaj === 'listwa') zz.q = RAD * skal(vA, B.w.os);
       else if (zz.rodzaj === 'slimak') zz.q = zz.f * zz.znak;
       else zz.q = zz.f * (skal(vA, krz(B.w.os, odj(C, B.c))) >= 0 ? 1 : -1);

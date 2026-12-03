@@ -31,6 +31,8 @@
   <div class="phead"><span id="mNazwa" data-t="Pokręć"></span><span id="mIle" class="mono"></span></div>
   <div id="mOstrz"></div>
   <p class="mopis" id="mOpis"></p>
+  <div class="seg" id="jTor" role="group" hidden></div>
+  <button class="act" id="jOdNowa" hidden><span data-t="Od nowa"></span></button>
   <div id="mLista"></div>
 </aside>
 <nav id="plyty" class="karta" aria-label="Płyty" hidden></nav>
@@ -45,9 +47,10 @@
   <div class="pacts"><button class="act" id="stlBtn"><span data-t="Zapisz STL osobno"></span><kbd class="mono" id="stlIle"></kbd></button><button class="act" id="listaBtn"><span data-t="Lista do kupienia"></span><kbd class="mono" data-t="kopiuj"></kbd></button></div>
 </aside>
 <div id="pastylka" class="karta">
-  <div class="seg" id="tryby" role="group"><button data-m="buduj" data-t="Buduj"></button><button data-m="krec" data-t="Pokręć"></button><button data-m="druk" data-t="Do druku"></button></div>
+  <div class="seg" id="tryby" role="group"><button data-m="buduj" data-t="Buduj"></button><button data-m="krec" data-t="Pokręć"></button><button data-m="jedz" data-t="Jedź"></button><button data-m="druk" data-t="Do druku"></button></div>
   <span class="psep" id="psep" hidden></span>
   <button id="glowny" class="glowny" hidden><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span></span></button>
+  <button id="losBtn" class="pk" data-tip="Losuj" hidden><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.6 5.6h.01M10.4 10.4h.01M8 8h.01"/></svg></button>
 </div>
 <div id="licznik" class="mono"></div>
 <div id="keysModal" hidden>

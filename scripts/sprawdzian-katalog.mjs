@@ -9,6 +9,7 @@ import { punkt } from '../renderer/macierze.js';
 import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
 import { Mechanika } from '../renderer/mechanika.js';
 import { losuj } from '../renderer/losuj.js';
+import { Jazda, TORY } from '../renderer/jazda.js';
 import { wykonaj } from '../renderer/budowa.js';
 import { nowaCzesc, zbudujModel, wyjmijJson, systemCzesci, systemModelu } from '../renderer/claude.js';
 import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
@@ -597,6 +598,24 @@ for (const g of kat.modele) {
   ok(stopy.length === 4 && zak.every(z => z[1] - z[0] > 30), 'czworonóg: każda stopa robi krok (' + zak.map(z => Math.round((z[1] - z[0]) * 0.4) + ' mm').join(', ') + ')');
   const mp = wczytaj('pelzak'), mechp = new Mechanika(mp); mechp.przelicz();
   ok(mechp.zazebienia.length === 2 && !mechp.konflikty.length && mp.elementy.filter(e => e.typ === 'belka-katowa').every(l => mp.elementy.filter(k => k.nalezy === l.id).length === 2 && !mp.luzny(l)), 'pełzak: łapy trzymają się zębatek dwoma kołkami, przód i tył spięte zębatką pośrednią'); }
+
+/* --- jazda po torze: prosta fizyka w widoku z boku --- */
+{ const start = (id, tor) => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); const mech = new Mechanika(mm); mech.przelicz();
+    const ws = [...mech.wirniki.values()], w = ws.find(x => x.czlonkowie.some(i => mm.el(i).typ === 'korba')) || ws.find(x => x.czlonkowie.some(i => mm.parami(mm.el(i).typ))) || ws[0];
+    return new Jazda(mm, mech, tor, w, 300); };
+  const jedz = (j, s) => { let maxKat = 0, minZ = 1e9; for (let i = 0; i < s * 60; i++) { j.krok(1 / 60); maxKat = Math.max(maxKat, Math.abs(j.s.kat)); minZ = Math.min(minZ, j.s.z); } return { maxKat, minZ }; };
+  ok(Object.keys(TORY).length === 4 && Object.values(TORY).every(t => t.pudla().every(p => p.length === 4 && p[0] < p[1] && p[2] < p[3])), 'tory: cztery, z poprawnymi prostokątami');
+  const a = start('lazik', 'plasko'), z0 = a.s.z, ra = jedz(a, 4);
+  ok(Math.abs(a.s.x) > 1000 && Math.abs(a.s.z - z0) < 8 && ra.maxKat < 0.05, 'łazik na płaskim jedzie prosto i się nie zapada: ' + Math.round(a.s.x * 0.4) + ' mm w 4 s');
+  ok(Math.abs(Math.abs(a.s.vx) - 300 * Math.PI / 180 * 64 * 2.5 / 2) < 40, 'prędkość jazdy wynika z obrotów i średnicy kół: ' + Math.round(Math.abs(a.s.vx)));
+  const b = start('lazik', 'schody'); jedz(b, 6);
+  ok(Math.abs(b.s.x) > 1200 && b.s.z > z0 + 150, 'łazik wjeżdża po schodach: wysokość ' + Math.round((b.s.z - z0) * 0.4) + ' mm');
+  const c = start('lazik', 'szczelina'); let spadl = false; for (let i = 0; i < 400 && !spadl; i++) { c.krok(1 / 60); if (c.s.z < z0 - 60) spadl = true; }
+  ok(spadl, 'łazik wpada w dziurę szerszą niż jego koła');
+  const d = start('koparka', 'plasko'); jedz(d, 0.5); const ms = new Model(kat); ms.dodaj('kadlub'); const mechs = new Mechanika(ms); mechs.przelicz(); const stoi = new Jazda(ms, mechs, 'plasko', null, 0), zs = stoi.s.z; jedz(stoi, 2);
+  ok(Number.isFinite(d.s.x) && Math.abs(stoi.s.x) < 5 && Math.abs(stoi.s.z - zs) < 8, 'część bez napędu stoi na torze i nie odlatuje: x ' + Math.round(stoi.s.x) + ', z ' + Math.round(stoi.s.z - zs));
+  const e = start('pelzak', 'plasko'); jedz(e, 4); ok(Math.abs(e.s.x) > 200, 'pełzak pełznie na łapach: ' + Math.round(Math.abs(e.s.x) * 0.4) + ' mm w 4 s');
+  const f = start('czworonog', 'plasko'); jedz(f, 6); ok(Math.abs(f.s.x) > 60 && [f.s.x, f.s.z, f.s.kat].every(Number.isFinite), 'czworonóg przestawia się na nogach: ' + Math.round(Math.abs(f.s.x) * 0.4) + ' mm w 6 s'); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;
