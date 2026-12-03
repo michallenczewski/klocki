@@ -2,6 +2,7 @@
 // miejsca), a część, która weszłaby w inną, odkłada. Bez okna — działa też w node (sprawdziany).
 import { Model } from './model.js';
 import { Mechanika } from './mechanika.js';
+import { budowa, MODELE } from './maszyny.js';
 
 // mały generator liczb losowych z ziarnem (mulberry32), żeby ten sam numer dawał ten sam pojazd
 export function los(ziarno) {
@@ -108,8 +109,34 @@ function mechanizm(m, r, h) {
   return false;
 }
 
-// oddaje model (dane jak w pliku .klocki)
+// Maszyny z klocków Technic do losowania: [id w maszyny.js, jak często]. Każda losuje swoje wymiary generatorem r.
+const MASZYNY = [['wieza', 3], ['czworonog', 2], ['szescionog', 2], ['strandbeest', 2], ['szprychy', 2], ['pelzak', 3], ['silnik', 2], ['machacz', 3], ['koparka', 2], ['przekladnia', 1]];
+// maszyna jest dobra, gdy nic w niej nie ostrzega, nic się nie blokuje i przez cały ruch napędu nic w nic nie wchodzi
+function sprawna(m) {
+  const mech = new Mechanika(m); mech.przelicz();
+  if (mech.konflikty.length || m.uwagi().size || [...m.uklad().values()].some(u => u.ostrzezenia.length)) return false;
+  const ws = [...mech.wirniki.values()], w = ws.find(x => x.czlonkowie.some(id => m.el(id).typ === 'korba')) || ws.find(x => m.el(x.el.rodzic) && m.czesc(m.el(x.el.rodzic)).silnik) || ws.sort((a, b) => mech.zespol(b).length - mech.zespol(a).length)[0];
+  if (!w) return true;
+  const stan = m.elementy.map(e => [e, e.kat, e.suw]); let dobrze = true;
+  for (let i = 0; i < 24 && dobrze; i++) if (!mech.krec(w, 15) || m.uwagi().size) dobrze = false;
+  for (const [e, k, s] of stan) { e.kat = k; if (s === undefined) delete e.suw; else e.suw = s; } m.zmiana();
+  return dobrze;
+}
+function maszyna(kat, r) {
+  const suma = MASZYNY.reduce((a, x) => a + x[1], 0); let t = r() * suma, id = MASZYNY[0][0];
+  for (const [i, waga] of MASZYNY) { if (t < waga) { id = i; break; } t -= waga; }
+  if (!MODELE[id]) return null;
+  try { const b = budowa(kat, r); MODELE[id][1](b); return sprawna(b.m) ? b.m.doPliku() : null; } catch (e) { return null; }
+}
+
+// Oddaje model (dane jak w pliku .klocki): najczęściej maszynę z klocków Technic o losowych wymiarach, czasem pojazd
+// z drukowanych części z mechanizmem na wierzchu.
 export function losuj(kat, ziarno = Date.now()) {
+  const r0 = los(ziarno);
+  if (r0.szansa(0.7)) for (let i = 0; i < 3; i++) { const d = maszyna(kat, r0); if (d) return d; }
+  return pojazd(kat, ziarno);
+}
+function pojazd(kat, ziarno) {
   const r = los(ziarno), m = new Model(kat), C = kat.czesci;
   const h = m.dodaj('kadlub', null, { ksztalt: r.z(['skrzynia', 'skrzynia', 'klin']), dl: r.int(7, 14), sz: r.z([4, 5, 6, 6, 7]), wys: r.z([2, 2, 3]) });
   // koła: dwie albo trzy pary, od końców kadłuba do środka; para, która wchodzi w coś, jest odkładana

@@ -160,6 +160,16 @@ po 3°). Gdy się nie da — mechanizm doszedł do końca ruchu i `krec()` oddaj
 Pierwsze domknięcie po spięciu próbuje kilku wychyleń; spięcie, które nie sięga, jest konfliktem `spiecie`. Suwak nie
 wyjeżdża poza skok prowadnicy. Fizyki nie ma: żadnych sił, tarcia ani kolizji w ruchu.
 
+## Maszyny i losowanie
+
+`renderer/maszyny.js` buduje gotowe maszyny tymi samymi krokami co okno (`budowa(kat, r)` z pomocniczymi `na`, `naOsi`,
+`spnij`, `sciana`, `strona`, `ustaw`; słownik `MODELE`). `scripts/gotowe-modele.mjs` zapisuje je do `katalog/modele/`
+i sprawdza. „Losuj” (`losuj.js`) w 7 przypadkach na 10 wybiera maszynę z klocków Technic i przekazuje jej generator
+losowy — maszyna dobiera nim wymiary (`wybor`); inaczej składa pojazd z części drukowanych z mechanizmem na wierzchu.
+Każdy wynik musi być `sprawna`: bez ostrzeżeń i blokad, a przez cały obrót napędu nic w nic nie wchodzi.
+Zasada konstrukcji pilnowana przez `uwagi()`: oś nie może przechodzić przez bryłę części (tylko przez jej otwór), więc
+oś kończy się równo z korbą, jeśli tuż za nią chodzi dźwignia.
+
 ## Okno
 
 Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele, jeden akcent `#FF6B1A`, Geist i Geist Mono

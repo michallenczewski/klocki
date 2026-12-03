@@ -226,9 +226,9 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
     if (cz.length < 4) malo++; if (cz.filter(e => e.typ === 'kolo').length < 2) bezKol++;
   }
   ok(zleL === 0, 'Losuj: 60 pojazdów bez kolizji i ostrzeżeń (z błędem: ' + zleL + ')');
-  ok(malo === 0 && bezKol === 0, 'Losuj: każdy pojazd ma koła i co najmniej cztery części (za małych: ' + malo + ', bez kół: ' + bezKol + ')');
-  ok(zMech >= 25 && konf === 0, 'Losuj: co najmniej 25 z 60 pojazdów ma mechanizm (silnik, ręce, przekładnia), żaden się nie blokuje: ' + zMech + ', konflikty: ' + konf);
-  ok(typy.size >= 8, 'Losuj używa wielu rodzajów części: ' + [...typy].join(', '));
+  ok(malo === 0 && bezKol >= 20 && bezKol <= 55, 'Losuj: każda maszyna ma co najmniej cztery części; są maszyny z samych klocków Technic i pojazdy na kołach (za małych: ' + malo + ', bez kół: ' + bezKol + ')');
+  ok(zMech >= 45 && konf === 0, 'Losuj: co najmniej 45 z 60 maszyn ma mechanizm (zębatki albo dźwignie), żadna się nie blokuje: ' + zMech + ', konflikty: ' + konf);
+  ok(typy.size >= 20, 'Losuj używa wielu rodzajów części (' + typy.size + '): ' + [...typy].join(', '));
   ok(JSON.stringify(losuj(kat, 7)) === JSON.stringify(losuj(kat, 7)) && JSON.stringify(losuj(kat, 7)) !== JSON.stringify(losuj(kat, 8)), 'ten sam numer daje ten sam pojazd, inny numer — inny');
   ok(kat.modele.length >= 8, 'są gotowe modele, także z mechanizmami: ' + kat.modele.length);
   for (const g of kat.modele) {
