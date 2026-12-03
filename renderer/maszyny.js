@@ -90,22 +90,37 @@ export const RODZAJ = { lazik: 'jezdzi', 'latajacy-czolg': 'jezdzi', 'helikopter
 // ikony maszyn do galerii: proste kreski w polu 28 × 28, jak ikony części na półce
 const k = (cx, cy, r) => ['circle', { cx, cy, r }], p = d => ['path', { d }], pr = (x, y, width, height, rx = 1) => ['rect', { x, y, width, height, rx }];
 export const IKONY = {
-  lazik: [pr(6, 10, 16, 6, 2), k(9, 20, 3.5), k(19, 20, 3.5), p('M19 10V4')],
-  'latajacy-czolg': [p('M5 16l4-5h12l2 5z'), k(9, 20.5, 3), k(19, 20.5, 3), p('M3 8h22')],
-  'helikopter-potwor': [pr(8, 11, 12, 6, 2), k(8, 20, 4), k(20, 20, 4), p('M14 11V6M6 6h16')],
-  'rakieta-wyscigowa': [p('M3 17h18l4-3-4-3H7z'), k(9, 21, 2.5), k(19, 21, 2.5), p('M7 11V5l4 6')],
-  'lodz-pajak': [p('M4 11h20l-3 6H7z'), p('M8 17l-3 6M14 17v6M20 17l3 6')],
-  koparka: [k(8, 21, 3), k(17, 21, 3), pr(6, 12, 8, 6), p('M14 14l7-7 3 5-2 3')],
-  wozek: [pr(5, 9, 18, 7), k(9, 20.5, 3.5), k(19, 20.5, 3.5), pr(11, 11, 6, 3, 0.5)],
-  pelzak: [pr(5, 7, 18, 5), k(9, 17, 4), k(19, 17, 4), p('M6 20l-3 4M22 20l3 4')],
-  szprychy: [p('M8 14h12'), p('M8 7v14M1.5 14h13'), p('M20 7v14M13.5 14h13')],
-  czworonog: [p('M4 9h20'), p('M7 9l-3 13M11 9l2 13M17 9l-2 13M21 9l3 13')],
-  szescionog: [p('M3 9h22'), p('M5 9l-2 13M9 9l2 13M13 9l-2 13M15 9l2 13M19 9l-2 13M23 9l2 13')],
-  strandbeest: [p('M4 10l8-5 8 5-8 5z'), p('M12 15l-5 8M12 15l6 8'), p('M20 10l4 6-6 7')],
-  silnik: [k(14, 20, 4), pr(4, 4, 6, 10), pr(18, 4, 6, 10), p('M7 14l4.5 3.5M21 14l-4.5 3.5')],
-  przekladnia: [k(8, 18, 3.5), k(18.5, 13, 7), k(18.5, 13, 1.5)],
-  wieza: [p('M8 3v22M20 3v22'), k(14, 9, 4), k(14, 19, 5)],
-  machacz: [pr(8, 13, 12, 10), p('M8 15L3 6M20 15l5-9'), k(14, 9, 2.5)],
+  // samochód terenowy: nadwozie z kabiną, dwa duże koła, antena
+  lazik: [p('M3 16h22v-3l-3-1h-4l-2-4H9l-1 4H5l-2 1z'), k(8.5, 19.5, 4), k(20, 19.5, 4), p('M21 12V4'), k(21, 3.5, 1)],
+  // czołg ze skrzydłem: kadłub, wieżyczka z lufą, koła, skrzydło na górze
+  'latajacy-czolg': [p('M3 18h22l-3-5H7z'), pr(10, 9, 6, 4), p('M16 11h8'), k(8, 21, 3), k(20, 21, 3), p('M3 5h22M13 5v4')],
+  // helikopter na wielkich kołach: kabina, wirnik
+  'helikopter-potwor': [p('M6 16a8 6 0 0 1 16 0z'), k(8, 20.5, 4.5), k(20, 20.5, 4.5), p('M14 10V5M3 5h22')],
+  // rakieta na kołach: ostry dziób, statecznik
+  'rakieta-wyscigowa': [p('M3 18h15l7-4-7-4H7l-4 4z'), p('M7 10L4 4h6l2 6'), k(9, 22, 2.5), k(17, 22, 2.5)],
+  // łódź na pajęczych nogach
+  'lodz-pajak': [p('M3 10h22l-4 6H7z'), p('M11 10V6h6v4'), p('M8 16l-4 8M12 16l-1 8M16 16l1 8M20 16l4 8')],
+  // koparka: podwozie, kabina, ramię z łyżką
+  koparka: [pr(3, 19, 14, 5, 2.5), pr(5, 11, 7, 8), p('M12 13l8-7 4 6'), p('M24 12l1 5-5-1z')],
+  // wózek: rama z otworami na dwóch kołach
+  wozek: [pr(4, 8, 20, 8, 2), k(9, 12, 1), k(14, 12, 1), k(19, 12, 1), k(8, 21, 3.5), k(20, 21, 3.5)],
+  // pełzak: dwie zębatki z wygiętymi łapami
+  pelzak: [pr(4, 5, 20, 5, 2), k(9, 16, 4.5), k(19, 16, 4.5), p('M6 19l-4 3 3 3M22 19l4 3-3 3')],
+  // pojazd na szprychach: dwa krzyże zamiast kół
+  szprychy: [p('M8 14h12'), p('M8 6v16M1 14h14'), k(8, 14, 2), p('M20 6v16M13 14h14'), k(20, 14, 2)],
+  // czworonóg: grzbiet i cztery nogi z kolanami
+  czworonog: [pr(3, 6, 22, 5, 2.5), p('M6 11l-2 6 2 7M11 11l2 6-2 7M17 11l-2 6 2 7M22 11l2 6-2 7')],
+  szescionog: [pr(2, 6, 24, 5, 2.5), p('M5 11l-2 6 2 7M9 11l2 6-2 7M13 11l-2 6 2 7M15 11l2 6-2 7M19 11l-2 6 2 7M23 11l2 6-2 7')],
+  // nogi Jansena: dwie nogi z trójkątów na jednej korbie
+  strandbeest: [p('M14 4l-9 6 6 5zM14 4l9 6-6 5z'), p('M11 15l-6 9 8-3zM17 15l6 9-8-3z'), k(14, 10, 1.5)],
+  // silnik: dwa cylindry z tłokami i wał korbowy
+  silnik: [pr(3, 3, 7, 11), pr(18, 3, 7, 11), p('M3 8h7M18 8h7'), p('M6.5 8l6 11M21.5 8l-6 11'), k(14, 21.5, 3.5)],
+  // przekładnia: mała zębatka kręci dużą
+  przekladnia: [k(18, 13, 7), k(18, 13, 1.5), p('M18 3.5v2.5M18 20v2.5M8.5 13H11M25 13h2.5M11.3 6.3l1.8 1.8M22.9 17.9l1.8 1.8M24.7 6.3l-1.8 1.8'), k(7, 21, 3.5)],
+  // wieża przełożeń: zębatki jedna nad drugą między dwiema belkami
+  wieza: [p('M8 2v24M20 2v24'), k(14, 6.5, 3), k(14, 14, 4.5), k(14, 22, 3)],
+  // robot machający rękami
+  machacz: [pr(8, 12, 12, 11, 2), pr(10, 4, 8, 6, 2), k(12.5, 7, 0.7), k(15.5, 7, 0.7), p('M8 15L3 7M20 15l5-8')],
 };
 export const MODELE = {
   lazik: ['Łazik', ({ na }) => {
