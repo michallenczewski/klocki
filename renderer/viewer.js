@@ -239,13 +239,6 @@ export class Viewer {
     }
     this.scene.add(this.tor); this.redraw();
   }
-  // Sylwetka do miniatury: widok prawie z boku, wszystkie części w jednym kolorze, bez krawędzi i otworów.
-  sylwetka(kolor) {
-    if (!this._syl) this._syl = new THREE.MeshBasicMaterial();
-    this._syl.color.set(kolor);
-    for (const g of this.siatki) g.traverse(o => { if (o.isLineSegments) o.visible = false; else if (o.isMesh) o.material = this._syl; });
-    this.look(new THREE.Vector3(0.28, 1, -0.16).normalize()); this._box = null; this.fit(false);
-  }
   // odsuwa kamerę od tego, na co patrzy (k > 1 — dalej)
   oddal(k) { const c = this.bounds().getCenter(new THREE.Vector3()), d = this.cam.position.clone().sub(c); this.cam.position.copy(c).addScaledVector(d, k); this.cam.updateMatrixWorld(); this.redraw(); }
   // punkt modelu (jednostki LDraw) na ekranie, w pikselach

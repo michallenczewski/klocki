@@ -148,7 +148,7 @@ window.KLOCKI_EN = {
   'obr/min': 'rpm', 'Pokaz zwolniony': 'Slow motion', 'Kierunek': 'Direction', 'Naprzód': 'Forward', 'Stop': 'Stop', 'Wstecz': 'Reverse', 'Moc': 'Power',
   'Start': 'Start', 'Ruch': 'Motion',
   'Nic się tu jeszcze nie rusza. Włóż oś w otwór, a na nią koło, zębatkę albo korbę.': 'Nothing moves here yet. Put an axle in a hole and a wheel, gear or crank on it.',
-  'Jeżdżą': 'They drive', 'Chodzą': 'They walk', 'Pracują w miejscu': 'They work in place', 'Wybierz maszynę i ją przerób': 'Pick a machine and rebuild it', 'albo weź pierwszą część z półki po lewej i zbuduj coś od zera': 'or take the first part from the shelf on the left and build something from scratch',
+  'Jeżdżą': 'They drive', 'Chodzą': 'They walk', 'Pracują w miejscu': 'They work in place', 'Wybierz maszynę i ją przerób': 'Pick a machine and rebuild it',
   'Zamień na…': 'Swap for…',
   'Klocki LEGO': 'LEGO bricks', 'Mam': 'Have it',
   'Silnik Powered Up': 'Powered Up motor', 'Serwo': 'Servo', 'Skrzynka baterii': 'Battery box', 'Hub': 'Hub', 'Akumulator z pilotem': 'Rechargeable battery with remote', 'M': 'M', 'L': 'L', 'XL': 'XL',

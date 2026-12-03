@@ -87,6 +87,26 @@ export function budowa(kat, r) {
 // do której grupy w galerii należy maszyna
 export const RODZAJ = { lazik: 'jezdzi', 'latajacy-czolg': 'jezdzi', 'helikopter-potwor': 'jezdzi', 'rakieta-wyscigowa': 'jezdzi', 'lodz-pajak': 'jezdzi', koparka: 'jezdzi', szprychy: 'jezdzi', pelzak: 'jezdzi',
   wozek: 'jezdzi', czworonog: 'chodzi', szescionog: 'chodzi', strandbeest: 'chodzi', silnik: 'pracuje', przekladnia: 'pracuje', wieza: 'pracuje', machacz: 'pracuje' };
+// ikony maszyn do galerii: proste kreski w polu 28 × 28, jak ikony części na półce
+const k = (cx, cy, r) => ['circle', { cx, cy, r }], p = d => ['path', { d }], pr = (x, y, width, height, rx = 1) => ['rect', { x, y, width, height, rx }];
+export const IKONY = {
+  lazik: [pr(6, 10, 16, 6, 2), k(9, 20, 3.5), k(19, 20, 3.5), p('M19 10V4')],
+  'latajacy-czolg': [p('M5 16l4-5h12l2 5z'), k(9, 20.5, 3), k(19, 20.5, 3), p('M3 8h22')],
+  'helikopter-potwor': [pr(8, 11, 12, 6, 2), k(8, 20, 4), k(20, 20, 4), p('M14 11V6M6 6h16')],
+  'rakieta-wyscigowa': [p('M3 17h18l4-3-4-3H7z'), k(9, 21, 2.5), k(19, 21, 2.5), p('M7 11V5l4 6')],
+  'lodz-pajak': [p('M4 11h20l-3 6H7z'), p('M8 17l-3 6M14 17v6M20 17l3 6')],
+  koparka: [k(8, 21, 3), k(17, 21, 3), pr(6, 12, 8, 6), p('M14 14l7-7 3 5-2 3')],
+  wozek: [pr(5, 9, 18, 7), k(9, 20.5, 3.5), k(19, 20.5, 3.5), pr(11, 11, 6, 3, 0.5)],
+  pelzak: [pr(5, 7, 18, 5), k(9, 17, 4), k(19, 17, 4), p('M6 20l-3 4M22 20l3 4')],
+  szprychy: [p('M8 14h12'), p('M8 7v14M1.5 14h13'), p('M20 7v14M13.5 14h13')],
+  czworonog: [p('M4 9h20'), p('M7 9l-3 13M11 9l2 13M17 9l-2 13M21 9l3 13')],
+  szescionog: [p('M3 9h22'), p('M5 9l-2 13M9 9l2 13M13 9l-2 13M15 9l2 13M19 9l-2 13M23 9l2 13')],
+  strandbeest: [p('M4 10l8-5 8 5-8 5z'), p('M12 15l-5 8M12 15l6 8'), p('M20 10l4 6-6 7')],
+  silnik: [k(14, 20, 4), pr(4, 4, 6, 10), pr(18, 4, 6, 10), p('M7 14l4.5 3.5M21 14l-4.5 3.5')],
+  przekladnia: [k(8, 18, 3.5), k(18.5, 13, 7), k(18.5, 13, 1.5)],
+  wieza: [p('M8 3v22M20 3v22'), k(14, 9, 4), k(14, 19, 5)],
+  machacz: [pr(8, 13, 12, 10), p('M8 15L3 6M20 15l5-9'), k(14, 9, 2.5)],
+};
 export const MODELE = {
   lazik: ['Łazik', ({ na }) => {
     const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 13, sz: 5, wys: 2 });
