@@ -1,0 +1,26 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "dyferencjal", "nazwa": "Dyferencjał", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 11, "y": 4, "width": 6, "height": 20, "rx": 1.5 }], ["rect", { "x": 17, "y": 8, "width": 7, "height": 12, "rx": 1.5 }], ["path", { "d": "M4 11h7v6H4z" }], ["path", { "d": "M1 14h3M24 14h3" }]],
+  "parametry": [],
+  "zmienne": { "Rp": 35, "W": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rp - 3", "h": "W*0.5", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "W*0.375 - 0.1", 0], "r": "Rp - 3", "r2": "Rp - 7", "h": "W*0.25 + 0.2", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "0.1 - W*0.375", 0], "r": "Rp - 7", "r2": "Rp - 3", "h": "W*0.25 + 0.2", "segmenty": 64 },
+    { "ksztalt": "powtorz", "os": "y", "ile": 28, "elementy": [
+      { "ksztalt": "profil", "os": "x", "srodek": [0, 0, 0], "grubosc": 3.6, "punkty": [["-W/2", "Rp - 8"], ["W/2", "Rp - 8"], ["W/2", "Rp - 2"], ["W/2 - 4.5", "Rp + 2.5"], ["4.5 - W/2", "Rp + 2.5"], ["-W/2", "Rp - 2"]] }
+    ] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 18.5, 0], "r": 16, "h": 21, "segmenty": 48 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, -18.5, 0], "r": 9, "h": 21, "segmenty": 32 },
+    { "ksztalt": "prostopadloscian", "rola": "otwor", "srodek": [0, "M", 0], "rozmiar": [40, 11, 15] },
+    { "ksztalt": "prostopadloscian", "rola": "otwor", "srodek": [0, "M", 0], "rozmiar": [15, 11, 40] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "3*M - LUZ", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 3,
+  "zebatka": 28,
+  "zazebienie": "podwojna",
+  "druk": { "gora": [0, 1, 0] }
+}

@@ -1,0 +1,20 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "lacznik-trzy", "nazwa": "Łącznik potrójny", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 2, "y": 9, "width": 24, "height": 10, "rx": 4 }], ["circle", { "cx": 7, "cy": 14, "r": 1.5 }], ["circle", { "cx": 21, "cy": 14, "r": 1.5 }], ["path", { "d": "M11.5 9v10M16.5 9v10" }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["M", 0, 0], "rozmiar": ["2*M", "T", "T"] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["2*M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, 1], "p": ["i*2*M", 0, 0], "n": [0, 1, 0] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": ["M", 0, 0], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["otw", 0]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

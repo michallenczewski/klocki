@@ -1,0 +1,35 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "kolo-lego", "nazwa": "Koło z oponą", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 10 }], ["circle", { "cx": 14, "cy": 14, "r": 6 }], ["path", { "d": "M14 8v4M19.7 12.1l-3.8 1.3M17.5 18.9l-2.3-3.3M10.5 18.9l2.3-3.3M8.3 12.1l3.8 1.3" }]],
+  "parametry": [
+    { "id": "srednica", "nazwa": "Średnica", "typ": "mm", "min": 30, "max": 82, "wartosci": [30, 43, 49, 56, 62, 69, 82], "domyslnie": 56 }
+  ],
+  "zmienne": {
+    "szer": "srednica < 37 ? 2 : srednica < 66 ? 3 : srednica < 76 ? 5 : 2",
+    "R": "srednica*MM/2",
+    "W": "szer*M - LUZ",
+    "Rf": "R*0.6",
+    "ro": "Rf - 4",
+    "zo": "ro*0.85"
+  },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R - 3", "h": "W", "rola": "opona" },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R", "h": 4, "rola": "opona" },
+    { "ksztalt": "powtorz", "os": "y", "ile": 24, "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": [0, 0, "R - 3"], "rozmiar": ["pi*R/24", "W*0.9", 6], "rola": "opona" }
+    ] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0.5, 0], "r": "Rf", "h": "W + 1", "rola": "felga" },
+    { "ksztalt": "powtorz", "os": "y", "ile": 5, "elementy": [
+      { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "W + 3", "rola": "otwor",
+        "punkty": [[-2.5, 12], [2.5, 12], ["zo*0.7265 - 4", "zo"], [0, "ro"], ["4 - zo*0.7265", "zo"]] }
+    ] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 1, 0], "r": "M*0.55", "h": "W + 2", "rola": "felga" }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W + 2", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": "szer",
+  "parami": true,
+  "druk": { "gora": [0, 1, 0] }
+}

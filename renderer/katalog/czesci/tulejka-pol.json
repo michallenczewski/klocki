@@ -1,0 +1,15 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "tulejka-pol", "nazwa": "Półtulejka", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 10, "y": 6, "width": 8, "height": 16, "rx": 2 }], ["path", { "d": "M3 14h7M18 14h7" }]],
+  "parametry": [],
+  "zmienne": { "G": "M/2 - 1" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 9, "h": "G", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "G", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 0.5,
+  "druk": { "gora": [0, 1, 0] }
+}

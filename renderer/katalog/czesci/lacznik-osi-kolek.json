@@ -1,0 +1,18 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "lacznik-osi-kolek", "nazwa": "Łącznik osi z kołkami", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 2, "y": 9, "width": 24, "height": 10, "rx": 4 }], ["path", { "d": "M14 11.5v5M11.5 14h5" }], ["path", { "d": "M5 9v10M9 9v10M19 9v10M23 9v10" }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, 0], "rozmiar": ["2*M", "T", "T"] },
+    { "ksztalt": "walec", "os": "z", "srodek": ["-M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "z", "srodek": ["M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, 1], "p": ["(2*i - 1)*M", 0, 0], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "druk": { "gora": [0, 0, 1] }
+}

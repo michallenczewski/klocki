@@ -1,0 +1,20 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "naroznik", "nazwa": "Kostka narożna", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M5 4h8v10h10v9H5z" }], ["circle", { "cx": 9, "cy": 18.5, "r": 1.5 }], ["path", { "d": "M5 9h8" }], ["path", { "d": "M18.5 14v9" }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["M/2", 0, 0], "rozmiar": ["M + T", "T", "T"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["T", "T", "M + T"] }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": ["M", 0, 0], "n": [0, 0, 1] },
+    { "grupa": "poprzek", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": [0, 0, "M"], "n": [1, 0, 0] }
+  ],
+  "mocowanie": [["otw"]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

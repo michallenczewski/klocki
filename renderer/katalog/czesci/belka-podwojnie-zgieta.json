@@ -1,0 +1,24 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "belka-podwojnie-zgieta", "nazwa": "Belka podwójnie zgięta", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M4.5 18H15l4.5-4.5V6a2.5 2.5 0 0 1 5 0v9.5L17 23H4.5a2.5 2.5 0 0 1 0-5z" }], ["circle", { "cx": 5, "cy": 20.5, "r": 1.2 }], ["circle", { "cx": 13, "cy": 20.5, "r": 1.2 }], ["circle", { "cx": 22, "cy": 6.5, "r": 1.2 }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ", "c": 6.364 },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["3*M", 0, 0], "rozmiar": ["6*M", "T", "T"] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["6*M", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "T", "punkty": [["6*M - c", "c"], ["6*M + c", "-c"], ["8*M + c", "2*M - c"], ["8*M - c", "2*M + c"]] },
+    { "ksztalt": "walec", "os": "y", "srodek": ["8*M", 0, "2*M"], "r": "T/2", "h": "T", "segmenty": 32 },
+    { "ksztalt": "prostopadloscian", "srodek": ["8*M", 0, "3*M"], "rozmiar": ["T", "T", "2*M"] },
+    { "ksztalt": "walec", "os": "y", "srodek": ["8*M", 0, "4*M"], "r": "T/2", "h": "T", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, 6], "p": ["i*M", 0, 0], "n": [0, 1, 0] },
+    { "grupa": "ramie", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, 2], "p": ["8*M", 0, "(i + 2)*M"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw", 0]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

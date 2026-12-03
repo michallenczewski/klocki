@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "belka-trojkat", "nazwa": "Belka trójkątna", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M4 8.5a2.5 2.5 0 0 1 4.6-1.4l15 11.5a2.5 2.5 0 0 1-1.6 4.4H6.5A2.5 2.5 0 0 1 4 20.5z" }], ["circle", { "cx": 7, "cy": 9.5, "r": 1.2 }], ["circle", { "cx": 7, "cy": 20, "r": 1.2 }], ["circle", { "cx": 21, "cy": 20, "r": 1.2 }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ", "G": "M/2 - 1", "D": "M/2 - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["2*M", 0, 0], "rozmiar": ["4*M", "G", "T"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M"], "rozmiar": ["T", "G", "2*M"] },
+    { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "G", "punkty": [[0, 0], ["4*M", 0], ["4*M + 4.025", 8.05], [4.025, "2*M + 8.05"], [0, "2*M"]] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "T/2", "h": "G", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["4*M", 0, 0], "r": "T/2", "h": "G", "segmenty": 32 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, "2*M"], "r": "T/2", "h": "G", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "D", "i": [0, 4], "p": ["i*M", 0, 0], "n": [0, 1, 0] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "D", "i": [1, 2], "p": [0, 0, "i*M"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw", 0]],
+  "naOsi": 1,
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 1, 0] }
+}

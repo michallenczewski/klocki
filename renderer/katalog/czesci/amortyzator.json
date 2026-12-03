@@ -1,0 +1,151 @@
+{
+ "format": "klocki-czesc",
+ "wersja": 1,
+ "id": "amortyzator",
+ "nazwa": "Amortyzator",
+ "pochodzenie": "lego",
+ "rola": "lego",
+ "ikona": [
+  [
+   "circle",
+   {
+    "cx": 4.5,
+    "cy": 14,
+    "r": 2
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M6.5 14h17"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M9 9v10M12.5 9v10M16 9v10M19.5 9v10"
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": 24.5,
+    "cy": 14,
+    "r": 1.8
+   }
+  ]
+ ],
+ "parametry": [
+  {
+   "id": "skok",
+   "nazwa": "Skok",
+   "typ": "moduly",
+   "min": 1,
+   "max": 2,
+   "domyslnie": 2
+  }
+ ],
+ "zmienne": {
+  "T": "M - LUZ",
+  "S": "skok*M",
+  "B": "5*M"
+ },
+ "bryla": [
+  {
+   "ksztalt": "walec",
+   "os": "y",
+   "srodek": [
+    0,
+    0,
+    0
+   ],
+   "r": "T/2",
+   "h": "T",
+   "segmenty": 32
+  },
+  {
+   "ksztalt": "walec",
+   "os": "x",
+   "srodek": [
+    "B/2",
+    0,
+    0
+   ],
+   "r": 6.5,
+   "h": "B",
+   "segmenty": 24
+  },
+  {
+   "ksztalt": "szereg",
+   "ile": 10,
+   "krok": [
+    8,
+    0,
+    0
+   ],
+   "elementy": [
+    {
+     "ksztalt": "walec",
+     "os": "x",
+     "srodek": [
+      26,
+      0,
+      0
+     ],
+     "r": 9,
+     "h": 4,
+     "segmenty": 24
+    }
+   ]
+  }
+ ],
+ "zaczepy": [
+  {
+   "grupa": "ucho",
+   "typ": "okragly",
+   "rola": "gniazdo",
+   "przelotowy": true,
+   "dlugosc": "T",
+   "p": [
+    0,
+    0,
+    0
+   ],
+   "n": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "grupa": "tor",
+   "typ": "prowadnica",
+   "rola": "gniazdo",
+   "dlugosc": "S",
+   "p": [
+    "B",
+    0,
+    0
+   ],
+   "n": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "mocowanie": [
+  [
+   "ucho"
+  ]
+ ],
+ "mozeSam": true,
+ "kolkiWszedzie": true,
+ "druk": {
+  "gora": [
+   0,
+   1,
+   0
+  ]
+ }
+}

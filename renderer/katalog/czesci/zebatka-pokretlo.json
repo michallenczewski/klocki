@@ -1,0 +1,22 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "zebatka-pokretlo", "nazwa": "Zębatka z garbami", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["circle", { "cx": 14, "cy": 7.5, "r": 4 }], ["circle", { "cx": 14, "cy": 20.5, "r": 4 }], ["circle", { "cx": 7.5, "cy": 14, "r": 4 }], ["circle", { "cx": 20.5, "cy": 14, "r": 4 }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 9.5, "h": "T", "segmenty": 32 },
+    { "ksztalt": "powtorz", "os": "y", "ile": 4, "elementy": [
+      { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 12.5], "r": 7.5, "h": "T - 4", "segmenty": 24 },
+      { "ksztalt": "walec", "os": "y", "srodek": [0, "T/2 - 1.1", 12.5], "r": 7.5, "r2": 5.5, "h": 2.2, "segmenty": 24 },
+      { "ksztalt": "walec", "os": "y", "srodek": [0, "1.1 - T/2", 12.5], "r": 5.5, "r2": 7.5, "h": 2.2, "segmenty": 24 }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "zebatka": 16,
+  "zazebienie": "podwojna",
+  "druk": { "gora": [0, 1, 0] }
+}

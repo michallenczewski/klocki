@@ -1,0 +1,16 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "tloczysko", "nazwa": "Tłoczysko", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M3 14h17" }], ["circle", { "cx": 22.5, "cy": 14, "r": 2.5 }], ["path", { "d": "M3 10.5v7" }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ", "D": "3*M" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "x", "srodek": [-4, 0, 0], "r": 5, "h": "2*D - 8", "segmenty": 24 },
+    { "ksztalt": "walec", "os": "y", "srodek": ["D", 0, 0], "r": "T/2", "h": "T", "segmenty": 32 }
+  ],
+  "zaczepy": [
+    { "grupa": "suw", "typ": "suwak", "rola": "podstawa", "p": [0, 0, 0], "n": [1, 0, 0] },
+    { "grupa": "oko", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "p": ["D", 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["suw"]],
+  "druk": { "gora": [0, 1, 0] }
+}
