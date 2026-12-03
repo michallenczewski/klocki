@@ -63,6 +63,13 @@ const SCENARIUSZ = `(async () => {
   T.wczytaj(lazik); await czekaj(200); document.querySelector('#nowyBtn').click(); await czekaj(200); { const przed = !document.querySelector('#pusto').hidden; document.querySelector('#galeria .gduzy.los').click(); await czekaj(800); w.losujZGalerii = { przed, po: !document.querySelector('#pusto').hidden, n: T.model.elementy.length }; }
   { const p = document.querySelector('#pastylka').getBoundingClientRect(), ost = [...document.querySelectorAll('#pastylka > *')].filter(e => getComputedStyle(e).display !== 'none').pop().getBoundingClientRect(); w.pasekKoniec = Math.round(p.right - ost.right); }
   // pusty model wczytany bez pytania o zapis (nowy() otworzyłby okienko systemowe)
+  // zgłoszone 3.12.2026: „Zacznij od zera” w galerii nic nie robiło (pusty model od razu wracał do galerii)
+  { T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 4, elementy: [] })); T.tryb('buduj'); await czekaj(300);
+    const zero = document.querySelector('#galeria .gduzy.zero'); zero.click(); await czekaj(500);
+    const v = { galeria: !document.querySelector('#pusto').hidden, polka: !document.querySelector('#polka').hidden && document.querySelector('#polka').getBoundingClientRect().width > 0 };
+    T.wez('belka'); T.przypnij(0); await czekaj(100); v.czesc = T.model.elementy.length;
+    T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 4, elementy: [] })); await czekaj(200); zero.click(); await czekaj(300);
+    document.querySelector('#nowyBtn').click(); await czekaj(300); v.maszynyWraca = !document.querySelector('#pusto').hidden; w.odZera = v; }
   // kostka w pasku (Buduj i Jedź) i „Zamów część” na półce (prośba Michała 3.12.2026)
   { T.wczytaj(lazik); T.tryb('buduj'); await czekaj(200); const lb = document.querySelector('#losBtn'), widac = () => !lb.hidden && lb.getBoundingClientRect().width > 0;
     const v = { buduj: widac(), zamow: !!document.querySelector('#polka #claudeCzesc') }; T.tryb('druk'); v.druk = widac(); T.tryb('jedz'); await czekaj(300); v.jedz = widac();
@@ -125,6 +132,7 @@ try {
   ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini && wynik.czekanie.szuflada), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(wynik.pasekKoniec <= 8, 'na końcu dolnego paska nie ma pustego miejsca: ' + wynik.pasekKoniec + ' px');
   ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));
+  ok(wynik.odZera && !wynik.odZera.galeria && wynik.odZera.polka && wynik.odZera.czesc === 1 && wynik.odZera.maszynyWraca, '„Zacznij od zera” chowa galerię i pokazuje półkę, a „Maszyny” wraca do galerii: ' + JSON.stringify(wynik.odZera));
   ok(wynik.losPasek && wynik.losPasek.buduj && wynik.losPasek.jedz && !wynik.losPasek.druk && wynik.losPasek.nowa && wynik.losPasek.jedzie && wynik.losPasek.zamow, 'kostka w pasku losuje w Buduj i w Jedź, „Zamów część” jest na półce: ' + JSON.stringify(wynik.losPasek));
   ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 3 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');

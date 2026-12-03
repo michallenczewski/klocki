@@ -524,7 +524,7 @@ function odswiezReszte() {
   panel();
   // nic nie zaznaczone, a maszyna się rusza albo ktoś nią kręci: panel ruchu (co z czym i jak szybko)
   const ruch = zaz == null && (!!sam || !!chwycony); $('#mechPanel').hidden = !ruch; if (ruch) { $('#mNazwa').textContent = _t('Ruch'); $('#jTor').hidden = $('#jOdNowa').hidden = true; $('#mLista').hidden = false; mechPanel(); }
-  const pusto = (model.elementy.length === 0 && !reka) || galeriaOtwarta; if (pusto) galeria(); $('#pusto').hidden = !pusto; if (pusto) dopasujGalerie();
+  const pusto = (model.elementy.length === 0 && !reka && !odZera) || galeriaOtwarta; if (pusto) galeria(); $('#pusto').hidden = !pusto; if (pusto) dopasujGalerie();
   document.body.classList.toggle('galeria', pusto && tryb === 'buduj');   // ekran startowy: tylko galeria, bez półki i paska
   $('#pusto').classList.toggle('nad', pusto && model.elementy.length > 0); $('#polka').hidden = galeriaOtwarta; if (galeriaOtwarta) $('#panel').hidden = $('#mechPanel').hidden = true; $('#nowyBtn').classList.toggle('on', galeriaOtwarta && model.elementy.length > 0);
 }
@@ -783,7 +783,7 @@ function wczytaj(text, p) {
   const m2 = new Model(kat); let w;
   try { w = m2.zPliku(d); m2.uklad(); m2.uwagi(); new Mechanika(m2).przelicz(); }   // próba na kopii: uszkodzony plik nie rusza otwartego modelu
   catch (e) { toast(_t(/nowszej/.test(e.message) ? 'Ten model jest z nowszej wersji programu' : 'To nie jest model Klocków')); return false; }
-  model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = []; galeriaOtwarta = false;
+  model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = []; galeriaOtwarta = false; odZera = false;
   plik = p; zapisany = true; nazwaWlasna = null;
   if (viewer) viewer.moved = false;
   // model wczytany bez części, których ten komputer nie zna, nie zostaje podpięty do pliku — zapis nie zgubi ich po cichu
@@ -816,9 +816,10 @@ async function zapisz(jako) {
 // i ją przerabia; budowanie od zera to wzięcie części z półki.
 // Wybór maszyny można też otworzyć nad bieżącym modelem (guzik z kafelkami); drugie kliknięcie albo Esc go zamyka,
 // a model zostaje. Dopiero wybranie maszyny pyta o zapis i podmienia model.
-let galeriaOtwarta = false;
+let galeriaOtwarta = false, odZera = false;
 function galeriaPokaz(v) {
   if (v && tryb !== 'buduj') ustawTryb('buduj');
+  if (v && !model.elementy.length) { odZera = false; odswiez(); return; }   // puste pole: „Maszyny” wraca do galerii
   galeriaOtwarta = !!v && model.elementy.length > 0; if (galeriaOtwarta) { otworzSzuflade(null); reka = null; ustawReke(null); zaz = null; if (sam) krecSam(false); }
   odswiez();
 }
@@ -834,7 +835,7 @@ function galeria() {
   const gora = document.createElement('div'); gora.className = 'ggora';
   const h = document.createElement('h2'); h.textContent = _t('Co budujemy?');
   const duzy = (napis, ik, f, klasa) => { const b = document.createElement('button'), s = document.createElement('span'), k = ikona(ik); b.className = 'gduzy ' + klasa; s.textContent = napis; b.append(k, s); b.onclick = f; return b; };
-  gora.append(h, duzy(_t('Losuj maszynę'), KOSTKA, () => losujModel(), 'los'), duzy(_t('Zacznij od zera'), [['path', { d: 'M14 7v14M7 14h14' }]], () => nowy(), 'zero'),
+  gora.append(h, duzy(_t('Losuj maszynę'), KOSTKA, () => losujModel(), 'los'), duzy(_t('Zacznij od zera'), [['path', { d: 'M14 7v14M7 14h14' }]], () => nowy(true), 'zero'),
     duzy(_t('Skonstruuj pojazd'), [['path', { d: 'M3 17h22v-3l-3-1h-4l-2-4H9l-1 4H5l-2 1z' }], ['circle', { cx: 8.5, cy: 20, r: 3 }], ['circle', { cx: 20, cy: 20, r: 3 }], ['path', { d: 'M23 3l.7 2 2 .7-2 .7L23 8.4l-.7-2-2-.7 2-.7z' }]], () => otworzClaude('model'), 'claude'));
   g.append(gora);
   const przycisk = (napis, f, klasa, id) => {
@@ -866,9 +867,10 @@ const otworzGotowy = id => kolej(async () => {
   nazwaWlasna = g.nazwa; tytul(); return true;
 });
 const zapiszPlik = jako => kolej(() => zapisz(jako));
-const nowy = () => kolej(async () => {
+// odZera: puste pole z półką zamiast galerii („Zacznij od zera”; zgłoszenie 3.12.2026 — pusty model wracał do galerii)
+const nowy = (zera = false) => kolej(async () => {
   if (!(await pytaj())) return;
-  galeriaOtwarta = false; model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; nazwaWlasna = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
+  galeriaOtwarta = false; odZera = !!zera; model.zPliku({ format: FORMAT, wersja: WERSJA, elementy: [] }); plik = null; nazwaWlasna = null; zapisany = true; zaz = null; cofnij = []; ponow = []; ustawReke(null);
   if (viewer) { viewer.moved = false; viewer.fitted = false; }
   odswiez(); sesja();
 });
