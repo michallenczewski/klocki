@@ -813,5 +813,16 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   let stoi = 0; for (let z = 1; z <= 12; z++) { const ml = new Model(kat); ml.zPliku(losuj(kat, z)); if (!jedzie(ml)) stoi++; }
   ok(stoi === 0, 'każda z 12 wylosowanych maszyn przejeżdża próbę płaskiego toru bez przewrotki (nie jedzie: ' + stoi + ')'); }
 
+/* --- zgłoszone 3.12.2026: zazębione zębatki stożkowe nie dotykały się (4 mm szpary), a po poprawce zęby nie mogą wchodzić w zęby --- */
+{ const { Manifold, Mesh } = W3, lib = JSON.parse(readFileSync(join(R, 'katalog/losowe.json'), 'utf8')), maszyny = (Array.isArray(lib) ? lib : lib.maszyny || []).map(x => x.model || x);
+  const siatka = (m, e) => { const c = m.czesc(e), par = m.parametry(e), r = zbuduj(W3, K.bryla(kat, c, par), K.zaczepy(kat, c, par), K.goraDruku(c)); return new Manifold(new Mesh({ numProp: 3, vertProperties: r.calosc.v, triVerts: r.calosc.t })); };
+  const pary = new Map();
+  for (const d of maszyny) { const m = new Model(kat); m.zPliku(JSON.parse(JSON.stringify(d))); const me = new Mechanika(m); me.przelicz();
+    for (const z of me.zazebienia) { if (z.rodzaj !== 'stozkowe') continue; const A = m.el(z.A.id), B = m.el(z.B.id), k = m.parametry(A).zeby + '/' + m.parametry(B).zeby; if (pary.has(k)) continue;
+      const sa = siatka(m, A), sb = siatka(m, B), w = me.wirnik(A.id); let wsp = 0, szp = 0;
+      for (let i = 0; i < 6; i++) { const u = m.uklad(), a = sa.transform(u.get(A.id).m), b = sb.transform(u.get(B.id).m); wsp = Math.max(wsp, Manifold.intersection(a, b).volume() * 0.064); szp = Math.max(szp, a.minGap(b, 20) * 0.4); me.krec(w, 360 / m.parametry(A).zeby / 6 + 1); }
+      pary.set(k, { wsp: +wsp.toFixed(1), szp: +szp.toFixed(2) }); } }
+  ok(pary.size >= 2 && [...pary.values()].every(p => p.wsp <= 8 && p.szp <= 0.3), 'zazębione zębatki stożkowe dotykają się i nie wchodzą w siebie przez cały obrót: ' + JSON.stringify([...pary])); }
+
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

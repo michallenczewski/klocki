@@ -4,12 +4,13 @@
   "parametry": [
     { "id": "zeby", "nazwa": "Zęby", "typ": "liczba", "min": 12, "max": 20, "wartosci": [12, 20], "domyslnie": 12 }
   ],
-  "zmienne": { "Rp": "zeby*1.25", "W": "M - LUZ", "Y": "W*0.1" },
+  "zmienne": { "Rp": "zeby*1.25", "W": "M - LUZ", "P": 5 },
   "bryla": [
-    { "ksztalt": "walec", "os": "y", "srodek": [0, "-W*0.2", 0], "r": "Rp - 1", "r2": "Rp - 7", "h": "W*0.6", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "(1 - W/2)/2", 0], "r": "Rp", "r2": "Rp + 1", "h": "1 + W/2", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "P", 0], "r": "Rp + 1.5", "r2": "Rp - 6.5", "h": 8, "segmenty": 64 },
     { "ksztalt": "walec", "os": "y", "srodek": [0, "W*0.25", 0], "r": 8, "h": "W*0.5", "segmenty": 32 },
     { "ksztalt": "powtorz", "os": "y", "ile": "zeby", "elementy": [
-      { "ksztalt": "profil", "os": "x", "srodek": [0, 0, 0], "grubosc": 3.2, "punkty": [["-W/2", "Rp - 3"], ["-W/2", "Rp + 2"], ["-W/2 + 2.5", "Rp + 2"], ["Y", "Rp - 4"], ["Y", "Rp - 8.5"]] }
+      { "ksztalt": "profil", "os": "x", "srodek": [0, 0, 0], "grubosc": 2.8, "punkty": [["P - 4", "Rp + 1"], ["P - 4", "Rp + 6.5"], ["P + 3", "Rp - 0.5"], ["P + 3", "Rp - 6"]] }
     ] }
   ],
   "zaczepy": [

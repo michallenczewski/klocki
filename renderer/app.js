@@ -337,7 +337,10 @@ function jazdaRuch(v) {
     if (jazda.nowyTor) viewer.pokazTor(jazda.pudla);   // tor dokłada się w miarę jazdy
     jazdaRysuj();
     if (jazda.zabawka && jazda.spoczynek()) { jRaf = 0; glowny(); return; }   // zabawka stoi: nie rysujemy, czekamy na „Popchnij”
-    if (stan) { jRaf = 0; glowny(); toast(_t(stan === 'spadla' ? 'Maszyna wpadła w dziurę.' : 'Maszyna utknęła. Główny przycisk zaczyna od nowa.')); return; }
+    // jazda się nie zatrzymuje (Michał, 3.12.2026): maszyna mocuje się z przeszkodą, może się przewrócić;
+    // od nowa zaczyna dopiero, gdy wypadnie z toru
+    if (stan === 'utknela') jazda.stan = null;
+    else if (stan) { toast(_t('Maszyna wypadła z toru — jedzie od nowa.')); jazdaStart(); return; }
     jRaf = requestAnimationFrame(krok);
   }; jRaf = requestAnimationFrame(krok); }
   glowny();

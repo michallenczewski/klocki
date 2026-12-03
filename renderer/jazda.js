@@ -141,7 +141,7 @@ export class Jazda {
     const p = this.poziom(st.x); if (Number.isFinite(p)) this.dno = p;
     if (st.z < this.dno - 500) this.stan = 'spadla';   // wpadła w dziurę: jazda staje
     // przez 12 sekund prawie bez postępu: maszyna utknęła (zawisła na krawędzi, oparła się o stopień) albo nie umie jechać.
-    // Długo, bo mocowanie się z przeszkodą jest ciekawe do oglądania (Michał, 3.12.2026)
+    // Okno tego nie zatrzymuje (mocowanie się z przeszkodą jest ciekawe — Michał, 3.12.2026); stan służy sprawdzianom
     if (this.czas - this.znakT >= UTKNIECIE && !this.zabawka) {   // zabawka może stać: czeka na popchnięcie
       if (Math.abs(st.x - this.znakX) < 25 && this.czas > UTKNIECIE + 1) this.stan = 'utknela'; this.znakT = this.czas; this.znakX = st.x; }
     return this.stan;

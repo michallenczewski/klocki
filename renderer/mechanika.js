@@ -157,8 +157,18 @@ export class Mechanika {
               for (const g of B.w.kola) g.t = obroc(g.t, a, delta);
             }
           }
+          else if (zz.rodzaj === 'stozkowe' && A.t && B.t && A.z && B.z) {
+            // ząb A skierowany do punktu styku ↔ luka B (zgłoszenie 3.12.2026: zęby stożkowych wchodziły w siebie)
+            const X = odj(dod(zz.A.c, zz.B.c), zz.C), dA = jedn(odj(B.c, X)), dB = jedn(odj(A.c, X));
+            const kat = (t, os, d) => Math.atan2(skal(t, krz(os, d)), skal(t, d));
+            const chce = (Math.PI + kat(A.t, A.w.os, dA) * A.z) / B.z; delta = zawin(chce - kat(B.t, B.w.os, dB), 2 * Math.PI / B.z);
+            if (!byl.has(B.w.id) && Math.abs(delta) > 1e-6) {
+              B.w.el.kat = ((((B.w.el.kat || 0) + delta / RAD) % 360) + 360) % 360; zmiana = true;
+              for (const g of B.w.kola) g.t = obroc(g.t, B.w.os, delta);
+            }
+          }
           if (!byl.has(B.w.id)) { byl.add(B.w.id); B.w.k = kB; B.w.grupa = start.id; kolejka.push(B.w); }
-          else if (Math.abs(B.w.k - kB) > 1e-6 * Math.max(1, Math.abs(kB)) || Math.abs(delta) > 0.25 * 2 * Math.PI / (B.z || 1)) {
+          else if (Math.abs(B.w.k - kB) > 1e-6 * Math.max(1, Math.abs(kB)) || (zz.rodzaj === 'czolowe' && Math.abs(delta) > 0.25 * 2 * Math.PI / (B.z || 1))) {
             if (!this.konflikty.some(x => x.ids.includes(A.id) && x.ids.includes(B.id))) this.konflikty.push({ rodzaj: 'blokada', ids: [A.id, B.id], grupa: start.id });
           }
         }

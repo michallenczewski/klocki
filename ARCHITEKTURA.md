@@ -154,6 +154,9 @@ okno ma CSP bez tych zgód.
 na osi, część na jednym kołku bez tarcia (obrót) albo suwak w prowadnicy (przesuw). `przelicz()` po każdej zmianie modelu
 buduje wirniki, zazębienia i pętle. Łańcuch i gumka są zazębieniem rodzaju `pas` (ta sama strona obrotu,
 przełożenie ra/rb); lina zmienia przy kręceniu `nawin` i zatrzymuje bęben na końcach (`wGranicach`).
+Zęby ustawia przejście po zazębieniach: przy czołowych i stożkowych ząb jednej zębatki trafia w punkt styku, a druga
+dostaje tam lukę. Zębatka stożkowa ma zęby na stożku 45° z kołem podziałowym 2 mm przed środkiem, więc przy rozstawie
+`STOZEK` pasują pary 12/12, 20/20 i 12/20.
 
 **Zazębienia** wiążą dwa wirniki stałym przełożeniem (znak wynika z geometrii punktu styku):
 - czołowe: osie równoległe, rozstaw = (z₁ + z₂)/2 mm (moduł 1); program ustawia też kąty tak, żeby ząb trafiał w lukę,
