@@ -585,6 +585,7 @@ for (const g of kat.modele) {
   const m9 = new Model(kat), h9 = m9.dodaj('kadlub'), b9 = m9.dodaj('belka', m9.miejsca('belka').find(x => x.z.id === 'bok:2' && x.strona === 1), { dl: 5 }), x0 = punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0];
   ok(m9.wlasneOtwory(b9).length === 5 && m9.zmienOtwor(b9, 1) && b9.zaczep === 'otw:1' && Math.abs(Math.abs(punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0] - x0) - 20) < 1e-6, 'przypięcie następnym otworem przesuwa belkę o moduł'); }
 
+const kr0 = (mm, mech) => [...mech.wirniki.values()].find(w => mm.el(w.el.rodzic) && mm.czesc(mm.el(w.el.rodzic)).silnik);
 /* --- maszyny z klocków Technic --- */
 { const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
   const mw = wczytaj('wieza'), mech = new Mechanika(mw); mech.przelicz();
@@ -594,7 +595,8 @@ for (const g of kat.modele) {
   const k0 = mw.el(wsk.rodzic).kat; mech.krec(w1, 625); ok(Math.abs(Math.abs(zawin360(mw.el(wsk.rodzic).kat - k0)) - 1) < 1e-6, 'wieża: 625° silnika to 1° wskazówki');
   const mc = wczytaj('czworonog'), mechc = new Mechanika(mc); mechc.przelicz();
   ok(mechc.petle.length === 4 && mechc.zazebienia.length === 4 && !mechc.konflikty.length, 'czworonóg: cztery nogi (pętle) i rząd pięciu zębatek');
-  const stopy = mc.elementy.filter(e => e.typ === 'belka' && mc.parametry(e).dl === 9), kr = [...mechc.wirniki.values()].find(w => w.czlonkowie.some(id => mc.el(id).typ === 'korba')), zak = stopy.map(() => [1e9, -1e9]);
+  ok(mc.elementy.some(e => e.typ === 'silnik') && !mc.elementy.some(e => e.typ === 'korba') && !!kr0(mc, mechc) && mc.elementy.filter(e => e.nalezy === mc.elementy.find(x => x.typ === 'silnik').id).length === 2, 'czworonóg: napędza go silnik przypięty czołem do ściany dwoma kołkami, bez korby');
+  const stopy = mc.elementy.filter(e => e.typ === 'belka' && mc.parametry(e).dl === 9), kr = [...mechc.wirniki.values()].find(w => mc.el(w.el.rodzic) && mc.czesc(mc.el(w.el.rodzic)).silnik), zak = stopy.map(() => [1e9, -1e9]);
   for (let i = 0; i < 72; i++) { mechc.krec(kr, 5); stopy.forEach((n, j) => { const x = mc.wSwiecie(n, mc.zaczep(n, 'otw:8'), 1).p[0]; zak[j][0] = Math.min(zak[j][0], x); zak[j][1] = Math.max(zak[j][1], x); }); }
   ok(stopy.every(n => mc.wSwiecie(n, mc.zaczep(n, 'otw:8'), 1).p[2] < mc.wSwiecie(n, mc.zaczep(n, 'otw:0'), 1).p[2] - 60), 'czworonóg: wszystkie stopy są pod ramą');
   ok(stopy.length === 4 && zak.every(z => z[1] - z[0] > 30), 'czworonóg: każda stopa robi krok (' + zak.map(z => Math.round((z[1] - z[0]) * 0.4) + ' mm').join(', ') + ')');
