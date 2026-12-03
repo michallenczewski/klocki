@@ -218,6 +218,7 @@ export class Model {
       const me = this.uklad().get(e.id).m;
       pudla.set(e.id, pr.map(b => {
         const box = this.pudlo(e, [b.ksztalt === 'kula' && !scisle ? { ...b, r: b.r * 0.75 } : b]); if (!box) return null;
+        if (b.ksztalt === 'kula') box.kula = true;
         if (b.ksztalt === 'prostopadloscian') { const mb = razy(me, b.macierz), u = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => kierunek(mb, v)); box.obb = { c: punkt(mb, [0, 0, 0]), u, h: b.rozmiar.map(v => v / 2) }; }
         if (b.ksztalt === 'walec') {   // walec wzdłuż osi świata liczymy dokładnie (koło w przekroju), inny — jak zmniejszone pudełko
           const os = kierunek(me, kierunek(b.macierz, OSIE[b.os])), a = os.findIndex(v => Math.abs(v) > 0.99);
@@ -235,6 +236,8 @@ export class Model {
     }
     for (let i = 0; i < cz.length; i++) for (let j = i + 1; j < cz.length; j++) {
       const a = cz[i], b = cz[j];
+      // część przypięta do drugiej styka się z nią ścianą — pudełka są na to za grube; tę parę sprawdzają bryły
+      // (renderer/dokladnie.js przy dodawaniu, przegląd kolizji dla gotowych maszyn i biblioteki)
       if (a.rodzic === b.id || b.rodzic === a.id) continue;
       if (this.czesc(a).zebatka !== undefined && this.czesc(b).zebatka !== undefined) {
         // zębatki czołowe w jednej płaszczyźnie bliżej niż rozstaw zazębienia wchodzą w siebie (dalej to mechanika liczy zazębienie)
@@ -248,7 +251,10 @@ export class Model {
         }
         continue;
       }
-      const wchodzi = pudla.get(a.id).some(p => pudla.get(b.id).some(q => nachodza(p, q)));
+      // para rodzic–dziecko styka się ścianą: tu wymagamy wyraźnego wejścia (jak w zwykłym trybie), nie dotyku
+      const rd = a.rodzic === b.id || b.rodzic === a.id, P0 = PROG; if (rd) PROG = Math.max(PROG, 1.5);
+      // (kule pomijamy: pudełko kuli sięga daleko poza nią, a kopuła stoi na tym, do czego jest przypięta)
+      const wchodzi = pudla.get(a.id).some(p => pudla.get(b.id).some(q => !(rd && (p.kula || q.kula)) && nachodza(p, q))); PROG = P0;
       if (wchodzi) { dodaj(a.id, 'Ta część wchodzi w inną.'); dodaj(b.id, 'Ta część wchodzi w inną.'); }
     }
     // Oś, która przechodzi przez bryłę części, a nie przez jej otwór: w prawdziwym modelu tak się nie da.
@@ -371,6 +377,19 @@ export class Model {
   }
   // Z miejsc zostają tylko te, w których część naprawdę się zmieści: próbnie ją tam stawiamy i sprawdzamy, czy nic
   // nowego w nic nie wchodzi i czy nic nie ostrzega. Programu nie da się użyć do postawienia części w kolizji.
+  // Czy część wchodzi w to, do czego jest przypięta, poza swoim „uchem” (bryłą wokół zaczepu mocowania) — przybliżenie
+  // pudełkami do wyboru ustawienia przy budowaniu maszyn (np. łyżka nie może leżeć łopatą w ramieniu).
+  wchodziWRodzica(e) {
+    const r = e.rodzic != null && this.el(e.rodzic); if (!r || r.typ === 'os') return false;
+    const u = this.uklad();
+    // pudełka brył w układzie części, obrócone razem z nią (belka ustawiona skośnie nie robi wielkiego pudełka)
+    const pudla = el => { const me = u.get(el.id).m, osie = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => kierunek(me, v));
+      return this.bryla(el).filter(b => b.rola !== 'otwor').map(b => { const p = K.pudelko([b]); if (!p) return null; const c = p.min.map((v, i) => (v + p.max[i]) / 2); return { lok: p, obb: { c: punkt(me, c), u: osie, h: p.max.map((v, i) => (v - p.min[i]) / 2) } }; }).filter(Boolean); };
+    const z0 = this.zaczep(e, e.zaczep), ucho = z0 && z0.p;
+    const moje = pudla(e).filter(p => !(ucho && [0, 1, 2].every(i => ucho[i] >= p.lok.min[i] - 0.5 && ucho[i] <= p.lok.max[i] + 0.5))), jego = pudla(r);
+    return moje.some(p => jego.some(q => obbNachodza(p.obb, q.obb)));
+  }
+
   // Sprawdza ściśle (bez zmniejszania kul i walców, z małym progiem): przybliżenie z pudełek przepuszczało części, które
   // na prawdziwych bryłach w siebie wchodziły (zgłoszenie 3.12.2026: zderzak przy kole).
   bezKolizji(miejsca, postaw) {
@@ -719,8 +738,19 @@ export class Model {
       const kot = stara && stara.slad === slad(e) && this.el(e.id) === e ? stara.kot : this.kotwice(e);
       return { e, kot, w, hs: new Map(this.dzieci(e.id).filter(d => d.typ === 'os').map(d => [d.id, this.polOtworu(d)])) };
     });
+    // Część na kołkach przypięta własnym otworem: przypięta końcem zostaje przypięta końcem, przypięta w środku kurczy
+    // się i rośnie wokół tego samego miejsca (zgłoszenie 3.12.2026: skrócona szprycha wystawała poza koło).
+    const srodek = e => { const q = this.pudlo(e); return q ? q.min.map((x, i) => (x + q.max[i]) / 2) : null; };
+    const otwor = zmienione.map(e => { if (e.rodzic == null || !this.naKolkach(e)) return null; const l = this.wlasneOtwory(e), i = l.indexOf(e.zaczep); return i < 0 ? null : { e, kon: i === 0 ? 0 : i === l.length - 1 ? 1 : null, c: srodek(e) }; }).filter(Boolean);
     for (const e of zmienione) e.parametry[id] = K.popraw(p, v);
     this.zmiana();
+    for (const { e, kon, c } of otwor) {
+      const l = this.wlasneOtwory(e); if (!l.length) continue;
+      let naj = kon === 0 ? l[0] : kon === 1 ? l[l.length - 1] : null;
+      if (naj == null) { let d0 = Infinity; for (const zid of l) { e.zaczep = zid; this.zmiana(); const s = srodek(e), d = s && c ? Math.hypot(...s.map((x, i) => x - c[i])) : Infinity; if (d < d0) { d0 = d; naj = zid; } } }
+      if (naj && e.zaczep !== naj) e.zaczep = naj;
+      this.zmiana();
+    }
     for (const { e, kot, w, hs } of przed) {
       if (kot) this.zakotwicz(e, kot, hs);
       // część na osi, która zmieniła szerokość, rośnie na zewnątrz (jej bok od strony środka osi zostaje w miejscu)

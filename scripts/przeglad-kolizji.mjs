@@ -36,7 +36,9 @@ function kolizje(m, mech) {
   const spiete = new Set(m.spiecia.flatMap(s => [s.a + '|' + s.b, s.b + '|' + s.a]));
   for (let i = 0; i < sw.length; i++) for (let j = i + 1; j < sw.length; j++) {
     const A = sw[i], B = sw[j], a = A.e, b = B.e;
-    if (a.rodzic === b.id || b.rodzic === a.id || zazebione.has(a.id + '|' + b.id)) continue;
+    // rodzic z dzieckiem też: przypięte części stykają się ścianami (zero wspólnej objętości), a wchodzić w siebie nie mogą
+    // (zgłoszenie 3.12.2026: belka nożyc podnośnika przechodziła przez krzywkę, do której była przypięta)
+    if (zazebione.has(a.id + '|' + b.id)) continue;
     if (a.typ === 'os' && b.typ === 'os') continue;
     if ((m.czesc(a).silnik && m.osSilnika(a) === b) || (m.czesc(b).silnik && m.osSilnika(b) === a)) continue;   // oś w wyjściu silnika
     if ([0, 1, 2].some(k => A.b.min[k] > B.b.max[k] - 0.5 || B.b.min[k] > A.b.max[k] - 0.5)) continue;

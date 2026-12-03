@@ -12,7 +12,9 @@ export const PROG = 12;   // mm³: mniej to styk ścianek, więcej to kolizja
 
 // pary, które wolno nakładać: rodzic z dzieckiem, kołek z częścią, którą trzyma, zazębione zębatki, oś z częścią na niej
 function wolno(m, a, b, zaz) {
-  if (a.rodzic === b.id || b.rodzic === a.id || a.nalezy === b.id || b.nalezy === a.id) return true;
+  // rodzic z dzieckiem też sprawdzamy: przypięte części stykają się ścianą (zero wspólnej objętości), wchodzić nie mogą
+  if (a.nalezy === b.id || b.nalezy === a.id) return true;
+  if ((a.rodzic === b.id && b.typ === 'os') || (b.rodzic === a.id && a.typ === 'os')) return true;   // część na osi
   if (zaz.has(a.id + '|' + b.id)) return true;
   const ca = m.czesc(a), cb = m.czesc(b);
   // zębatki zazębione (zaz) mogą się stykać zębami; niezazębione sprawdzamy bryłami jak resztę

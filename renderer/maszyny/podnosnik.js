@@ -15,13 +15,14 @@ const KR = 1, LACZ = 4, WAH = 3, ROZSTAW = 5, KAT = [34, 73];
 export const buduj = ({ m, na, naOsi, sciana, celuj, przeciecie, xz, spnijStyk, naped, r }) => {
   const s = r ? r.z([4, 4, 5]) : 4;                      // pół belki nożyc w modułach (belki 9 albo 11)
   const pietra = r ? r.z(s === 4 ? [1, 2, 3] : [1, 2]) : 2;
+  const RHO = r ? r.z([6, 8]) : 6;                      // dźwignie prawego dołu i lewej góry (belki 7 albo 9)
   const reka = r ? r.z(['korba', 'pokretlo', 'przekladnia']) : 'korba';
   const dlKorby = r ? r.int(2, 4) : 2, pokretlo = { srednica: r ? r.int(3, 5) : 4, uchwyt: r ? r.z(['raczka', 'karby']) : 'raczka' };
 
   // Dwie ramy 5 × 11: ściana A w płaszczyźnie 0, ściana B w 8 (połówki modułu wzdłuż osi). Górny rząd otworów: oś napędowa
-  // (1), oś korby (3), oś wahacza (8). Między ramami: zębatki (2), korba i wahacz (4), łącznik (6). Za ramą B: prowadnica
-  // dolnego suwaka (10), belki nożyc „w lewo” (12), belki „w prawo” (14), łącznik dolnej belki z osią wahacza (16).
-  // Na górze platforma (prowadnica) w płaszczyźnie 10.
+  // (1), oś korby (3), oś wahacza (8). Między ramami: zębatki (2), korba i wahacz (4), łącznik (6). Za ramą B: dźwignia
+  // prawego dołu (10), belki nożyc „w lewo” (12), belki „w prawo” (14), łącznik dolnej belki z osią wahacza (16).
+  // Na górze platforma (rama 5 × 11) w płaszczyźnie 16 i górna dźwignia w 14.
   const pNap = 1, pKor = 3, pWah = pKor + ROZSTAW;
   const A = na('rama', null, null, { rozmiar: 'r5x11' });
   const os = (i, dl, c) => { const o = na('os', A, 'bok:' + i + ':1', { dlugosc: dl }); m.ustawParametr(o, 'wysun', -c); return o; };
@@ -80,43 +81,23 @@ export const buduj = ({ m, na, naOsi, sciana, celuj, przeciecie, xz, spnijStyk, 
   if (m.elementy.filter(e => e.nalezy === L1.id).length !== 2) throw new Error('dolna belka nożyc nie trzyma się na dwóch kołkach');
   m.ustawLuz(L1, false);
 
-  // Dolny suwak: prowadnica na ramie B (otworami w górnym rzędzie, torem nad nimi), w niej tłok; prawy dół nożyc chodzi
-  // po linii pół modułu nad osią wahacza. Prowadnica jest tak długa, żeby tłok zmieścił się w całym ruchu.
-  const xA = xz(osWah, 'poz:0')[0];
-  const prawyDol = th => { const t = th * Math.PI / 180, mx = s * Math.cos(t), mz = s * Math.sin(t) - 0.5; return mx + Math.sqrt(s * s - mz * mz); };   // w modułach od osi wahacza
-  const zakres = [KAT[0] - 2, KAT[1] + 2].map(prawyDol), lo = Math.min(...zakres), hi = Math.max(...zakres);
-  // prowadnica zaczyna się otwór za osią wahacza (dwa kołki w ostatnich otworach ramy B), środek ma srP modułów od osi
-  const dlP = [7, 9, 11, 13].find(d => d / 2 - 0.3 >= Math.max(hi - (d + 1) / 2, (d + 1) / 2 - lo)), srP = (dlP + 1) / 2;
-  if (!dlP) throw new Error('dolny suwak nie mieści się w prowadnicy');
-  // prowadnica o długości dlP, której środek wypada srodekX, przypięta na dwóch kołkach do otworów ramy, z torem nad (+1) albo pod (−1)
-  const prowadnica = (e, otwory, h, srodekX, tor) => {
-    for (const zid of otwory) {
-      const p = przypnij('prowadnica', e, zid, h, { dl: dlP });
-      for (let j = 0; j < dlP; j++) for (let o = 0; o < 4; o++) {
-        p.zaczep = 'otw:' + j; p.obrot = o; m.zmiana(); m.kolki(p);
-        if (m.elementy.filter(x => x.nalezy === p.id).length !== 2) continue;
-        const a = xz(p, 'otw:0'), b = xz(p, 'otw:' + (dlP - 1)), t = xz(p, 'tor');
-        if (Math.abs(a[1] - b[1]) > 0.5 || Math.sign(t[1] - a[1]) !== tor || Math.abs((a[0] + b[0]) / 2 - srodekX) > 0.5) continue;
-        m.ustawLuz(p, false);
-        return p;
-      }
-      m.usun(p.id);
-    }
-    return null;
-  };
-  const Pd = prowadnica(B, Array.from({ length: 11 - pWah - 1 }, (_, i) => 'bok:' + (pWah + 1 + i) + ':1'), 10, xA + srP * 20, 1);
-  if (!Pd) throw new Error('dolna prowadnica nie pasuje do ramy');
-  if (Math.min(xz(Pd, 'otw:0')[0], xz(Pd, 'otw:' + (dlP - 1))[0]) < xA + 15) throw new Error('dolna prowadnica wchodzi na oś wahacza');
-  const tlok = na('tlok', Pd, 'tor');
-  // tłok tak, żeby jego sworzeń stał tam, gdzie prawy dół pierwszego piętra
-  const ustawSuw = (tl, x) => { tl.suw = 0; m.zmiana(); const x0 = xz(tl, 'sworzen')[0]; tl.suw = 10; m.zmiana(); const x1 = xz(tl, 'sworzen')[0]; tl.suw = (x - x0) * 10 / (x1 - x0); m.zmiana(); };
+  // Prawy dół nożyc wisi na dźwigni (belka RHO + 1) przypiętej jednym kołkiem do dolnego rogu ramy B — bez suwaka.
+  // Góra to ta sama sztuczka obrócona: platforma jest ramą 5 × 11 wiszącą na prawej górze nożyc, a jej otwór dwa
+  // w lewo i rząd wyżej trzyma taka sama dźwignia z lewą górą. Prawa góra i ten otwór są odbiciem osi wahacza i rogu
+  // ramy B przez środek krzyża, więc ich odstęp się nie zmienia: platforma jedzie w górę i w dół, cały czas poziomo.
+  // Policzone dla belek 9 i 11 i dźwigni 7 i 9: wszystko się składa w całym ruchu (kąt dźwigni z belką 51°–125°),
+  // a górna dźwignia mija belkę nożyc w swojej płaszczyźnie o co najmniej 2,2 modułu.
+  const F = 'bok:' + (pWah + 2) + ':0';
+  const R1 = przypnij('belka', L1, srodek, 12, { dl: dlB }, srodek); m.ustawLuz(R1, true);
+  const dzw = przypnij('belka', B, F, 10, { dl: RHO + 1 }); m.ustawLuz(dzw, true);
   {
-    const M1 = xz(L1, srodek), zb = xz(tlok, 'sworzen')[1], dz = M1[1] - zb;
-    ustawSuw(tlok, M1[0] + Math.sqrt(s * s * 400 - dz * dz));
+    const M1 = xz(L1, srodek), BR = przeciecie(M1, s * 20, xz(B, F), RHO * 20);
+    if (!BR) throw new Error('dźwignia nie sięga do nożyc');
+    const cel = BR[0][0] > BR[1][0] ? BR[0] : BR[1];
+    celuj(R1, 'otw:0', cel); celuj(dzw, 'otw:' + RHO, cel);
+    spnijStyk(dzw, 'otw:' + RHO, R1, 'otw:0');
   }
-  let R = przypnij('belka', tlok, 'sworzen', 12, { dl: dlB }); m.ustawLuz(R, true);
-  celuj(R, srodek, xz(L1, srodek)); spnijStyk(L1, srodek, R, srodek);
-  let L = L1;
+  let R = R1, L = L1;
   for (let p = 2; p <= pietra; p++) {
     const L2 = przypnij('belka', R, gora, 14, { dl: dlB }); m.ustawLuz(L2, true);
     const R2 = przypnij('belka', L, gora, 12, { dl: dlB }); m.ustawLuz(R2, true);
@@ -124,35 +105,14 @@ export const buduj = ({ m, na, naOsi, sciana, celuj, przeciecie, xz, spnijStyk, 
     celuj(L2, srodek, M[1]); celuj(R2, srodek, M[1]); spnijStyk(L2, srodek, R2, srodek);
     L = L2; R = R2;
   }
-
-  // Góra: krótka belka na dwóch kołkach przedłuża prawą górę nożyc do płaszczyzny 12; na niej (jednym kołkiem) wisi
-  // platforma — prowadnica z torem pod otworami, w której tłok trzyma lewą górę. Lewa góra jest zawsze pół modułu niżej
-  // niż prawa (tak jak prawy dół jest pół modułu wyżej niż lewy), więc platforma stoi poziomo w całym ruchu.
-  const E = przypnij('belka', L, 'otw:' + (2 * s - 1), 12, { dl: 2 });
-  const naGorze = () => m.elementy.filter(e => e.nalezy === E.id).length === 2 && Math.hypot(...xz(E, 'otw:1').map((v, j) => v - xz(L, gora)[j])) < 1;
-  for (let i = 0; i < 4 && !naGorze(); i++) m.obroc(E);
-  if (!naGorze()) throw new Error('przedłużka nożyc nie trzyma się na dwóch kołkach');
-  m.ustawLuz(E, false);
-  const gE = 'otw:1';
-  // platforma: środek tam, gdzie leży środek ruchu lewej góry (ten sam rachunek co na dole)
-  const TR = xz(E, gE), TL = xz(R, gora);
-  // środek platformy q modułów w lewo od prawej góry: tłok (w lewej górze) chodzi wtedy od q − hi do q − lo od środka
-  let dlG = 0, q = 0;
-  for (const d of [7, 9, 11, 13]) { for (let x = (d - 1) / 2; x >= 0 && !dlG; x--) if (x - lo <= d / 2 - 0.3 && hi - x <= d / 2 - 0.3) { dlG = d; q = x; } if (dlG) break; }
-  if (!dlG) throw new Error('platforma nie mieści ruchu nożyc');
-  let Pg = null;
-  for (let j = 0; j < dlG && !Pg; j++) for (const zn of [1, -1]) {
-    const p = przypnij('prowadnica', E, gE, 10, { dl: dlG }, 'otw:' + j); m.ustawLuz(p, true);
-    celuj(p, j ? 'otw:0' : 'otw:1', [TR[0] + zn * (j ? -j : 1) * 20, TR[1]]);
-    const a = xz(p, 'otw:0'), b = xz(p, 'otw:' + (dlG - 1)), t = xz(p, 'tor'), sr = (a[0] + b[0]) / 2;
-    if (Math.abs(a[1] - b[1]) < 0.5 && t[1] < a[1] && Math.abs(sr - (TR[0] - q * 20)) < 1) { Pg = p; break; }
-    m.usun(p.id);
-  }
-  if (!Pg) throw new Error('platforma nie pasuje');
-  const tlokG = na('tlok', Pg, 'tor');
-  ustawSuw(tlokG, TL[0]);
-  if (Math.abs(xz(tlokG, 'sworzen')[1] - TL[1]) > 1) throw new Error('lewa góra nożyc nie trafia w tor platformy');
-  spnijStyk(tlokG, 'sworzen', R, gora);
+  // platforma: rama zawieszona otworem dolnego rzędu na prawej górze (płaszczyzna 16), stojąca prosto
+  const TR = xz(L, gora), iP = 8;
+  const plat = przypnij('rama', L, gora, 16, { rozmiar: 'r5x11' }, 'bok:' + iP + ':0'); m.ustawLuz(plat, true);
+  const Q = 'bok:' + (iP - 2) + ':1';
+  if (celuj(plat, Q, [TR[0] - 40, TR[1] + 80]) > 0.5) throw new Error('platforma nie staje prosto');
+  const dzwG = przypnij('belka', plat, Q, 14, { dl: RHO + 1 }); m.ustawLuz(dzwG, true);
+  if (celuj(dzwG, 'otw:' + RHO, xz(R, gora)) > 0.5) throw new Error('górna dźwignia nie sięga do lewej góry nożyc');
+  spnijStyk(dzwG, 'otw:' + RHO, R, gora);
 
   // Napęd: silnik przypięty czołem do ramy A (dwa kołki obok osi napędowej), wyjściem na oś napędową. Ręcznie: korba albo
   // pokrętło na tej osi, albo korba na osobnej osi, która zębatką 8 kręci zębatką 40 na osi napędowej (wolno i lekko).

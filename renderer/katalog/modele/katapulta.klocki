@@ -184,14 +184,14 @@
    "rodzic": 10,
    "zaczep": "otw",
    "zaczepRodzica": "otw:8",
-   "obrot": 1,
+   "obrot": 2,
    "lustro": false,
    "kat": 0,
    "strona": 1,
    "luz": false
   },
   {
-   "id": 22,
+   "id": 23,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 10,
@@ -204,7 +204,7 @@
    "strona": 1
   },
   {
-   "id": 23,
+   "id": 24,
    "typ": "silnik",
    "parametry": {
     "rozmiar": "sredni",
@@ -220,7 +220,7 @@
    "strona": -1
   },
   {
-   "id": 32,
+   "id": 33,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -229,11 +229,11 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 23,
+   "nalezy": 24,
    "strona": -1
   },
   {
-   "id": 33,
+   "id": 34,
    "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 1,
@@ -242,7 +242,7 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 23,
+   "nalezy": 24,
    "strona": -1
   }
  ],
@@ -259,16 +259,16 @@
  ],
  "naped": {
   "silnik": [
-   23,
-   32,
-   33
+   24,
+   33,
+   34
   ],
   "reka": [
-   34
+   35
   ],
   "schowek": [
    {
-    "id": 34,
+    "id": 35,
     "typ": "korba",
     "parametry": {
      "rodzaj": "raczka",

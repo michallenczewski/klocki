@@ -245,9 +245,16 @@ export const MODELE = {
     // ramię uniesione i wysunięte od obrotnicy, łyżka zwieszona
     const koniec = e => m.wSwiecie(e, m.zaczep(e, 'otw:9'), 1).p, ustaw = (e, katy, ocena) => { let naj = -Infinity, k0 = 0; for (const k of katy) { e.kat = k; m.zmiana(); const o = ocena(); if (o > naj) { naj = o; k0 = k; } } e.kat = k0; m.zmiana(); };
     ustaw(ram, [30, 150, 210, 330], () => { const p = koniec(ram); return p[2] > 100 ? Math.hypot(p[0], p[1]) : -1; });
-    const mj = m.miejsca('lyzka').filter(x => x.el === ram && x.z.id === 'otw:9')[0]; if (!mj) throw new Error('brak miejsca na łyżkę');
-    const ly = m.dodaj('lyzka', mj, { szer: wybor([2, 3, 4], 3), dl: wybor([2, 3, 4], 3) });
-    ustaw(ly, [0, 90, 180, 270], () => -(m.pudlo(ly).min[2] + m.pudlo(ly).max[2]));
+    // łyżka po tej stronie ramienia, po której nie wchodzi w nie (sprawdzane ściśle, w każdym ustawieniu łyżki)
+    const parL = { szer: wybor([2, 3, 4], 3), dl: wybor([2, 3, 4], 3) }, czysta = e => !m.wchodziWRodzica(e);
+    let ly = null;
+    for (const mj of m.miejsca('lyzka', null, parL).filter(x => x.el === ram && x.z.id === 'otw:9')) {
+      const e = m.dodaj('lyzka', mj, parL); ustaw(e, [0, 90, 180, 270], () => -(m.pudlo(e).min[2] + m.pudlo(e).max[2]));
+      if (czysta(e)) { ly = e; break; }
+      m.usun(e.id);
+    }
+    if (!ly) throw new Error('łyżka wchodzi w ramię po obu stronach');
+    m.ustawLuz(ly, false);   // łyżka na sztywno: kręcąc się swobodnie, zahaczałaby łopatą o ramię
   }],
   // --- maszyny z samych klocków Technic ---
   wozek: ['Wózek z silnikiem', ({ m, na, naOsi, wybor, kNaOsi, naped }) => {

@@ -76,6 +76,14 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   await zle('zębatka z liczbą zębów, której nie da się postawić w otworach', 'zebatka', c => { const p = c.parametry.find(x => x.id === 'zeby'); p.wartosci = [12, 20]; p.min = 12; p.max = 20; p.domyslnie = 12; }, /podzielną przez 8|nie zazębi/);
   await zle('zaczep poza rastrem', 'antena', c => { c.zaczepy[0].p = [3, 0, 0]; }, /rastrem|przypiąć/); }
 
+/* --- zgłoszenie 3.12.2026: po skróceniu szprychy (belka przypięta w środku do zębatki) klocek wystawał poza pojazd --- */
+{ const ms = new Model(kat); ms.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/szprychy.klocki'), 'utf8')));
+  const b = ms.elementy.find(e => e.typ === 'belka' && e.rodzic != null && ms.el(e.rodzic).typ === 'zebatka'), z = ms.el(b.rodzic), sr = e => { const p = ms.pudlo(e); return p.min.map((v, i) => (v + p.max[i]) / 2); };
+  const d0 = Math.hypot(...sr(b).map((v, i) => v - sr(z)[i])); ms.ustawParametr(b, 'dl', 2); const d1 = Math.hypot(...sr(b).map((v, i) => v - sr(z)[i]));
+  ok(d1 <= d0 + 10 && ms.elementy.filter(e => e.nalezy === b.id).length >= 1, 'szprycha skrócona do 2 zostaje na zębatce, wokół tego samego miejsca: odległość środków ' + Math.round(d0) + ' → ' + Math.round(d1));
+  const mc = new Model(kat), A = mc.dodaj('belka', null, { dl: 15 }), n = mc.dodaj('belka', mc.miejsca('belka', null, { dl: 9 }).find(x => x.el === A && x.z.id === 'otw:7' && x.strona === 1), { dl: 9 });
+  const k0 = n.zaczep; mc.ustawParametr(n, 'dl', 5); ok(n.zaczep === k0 && k0 === 'otw:0', 'belka przypięta końcem zostaje przypięta końcem po skróceniu: ' + k0 + ' → ' + n.zaczep); }
+
 /* --- składanie --- */
 const m = new Model(kat);
 const k1 = m.dodaj('kadlub');

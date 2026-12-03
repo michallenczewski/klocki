@@ -247,7 +247,7 @@
    "strona": 1
   },
   {
-   "id": 19,
+   "id": 21,
    "typ": "lyzka",
    "parametry": {
     "szer": 3,
@@ -258,12 +258,13 @@
    "zaczepRodzica": "otw:9",
    "obrot": 0,
    "lustro": false,
-   "kat": 90,
-   "strona": 1
+   "kat": 0,
+   "strona": -1,
+   "luz": false
   },
   {
-   "id": 20,
-   "typ": "kolek-bez-tarcia",
+   "id": 23,
+   "typ": "kolek-tarcie",
    "parametry": {},
    "rodzic": 16,
    "zaczep": "srodek",
@@ -271,8 +272,8 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0,
-   "nalezy": 19,
-   "strona": 1
+   "nalezy": 21,
+   "strona": -1
   }
  ],
  "polaczenia": []

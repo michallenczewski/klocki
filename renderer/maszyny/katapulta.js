@@ -67,7 +67,10 @@ export const buduj = ({ m, na, naOsi, sciana, celuj, przeciecie, xz, spnijStyk, 
     if (!mj) throw new Error('brak miejsca na łyżkę');
     const ly = m.dodaj('lyzka', mj, lyzka); m.ustawLuz(ly, false);
     const sr = () => { const p = m.pudlo(ly); return (p.min[2] + p.max[2]) / 2 - xz(ramie, 'otw:' + (dlRam - 1))[1]; };
-    let naj = Infinity, o0 = 0; for (let i = 0; i < 4; i++) { const v = sr(); if (v < naj) { naj = v; o0 = ly.obrot || 0; } m.obroc(ly); }
+    // ustawienie, w którym łyżka nie wchodzi w ramię (sprawdzane ściśle), i z tych — najniżej położona
+    const czysta = () => !m.wchodziWRodzica(ly);
+    let naj = Infinity, o0 = -1; for (let i = 0; i < 4; i++) { const v = sr(); if (v < naj && czysta()) { naj = v; o0 = ly.obrot || 0; } m.obroc(ly); }
+    if (o0 < 0) throw new Error('łyżka w każdym ustawieniu wchodzi w ramię');
     while ((ly.obrot || 0) !== o0) m.obroc(ly);
   }
 
