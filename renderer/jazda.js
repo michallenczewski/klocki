@@ -45,7 +45,9 @@ function probki(b) {
 export class Jazda {
   // naped: wirnik, którym kręci silnik; predkosc: stopnie (albo jednostki) na sekundę;
   // dodatkowe: inne napędy [{ w, v }] — np. koła, gdy główny napęd kręci czymś innym
-  constructor(model, mech, tor, naped, predkosc, dodatkowe = []) {
+  // krokFizyki: długość małego kroku fizyki (domyślnie 1/600 s; próba jazdy przy losowaniu liczy zgrubniej)
+  constructor(model, mech, tor, naped, predkosc, dodatkowe = [], krokFizyki = DT) {
+    this.dt = krokFizyki;
     this.model = model; this.mech = mech; this.tor = TORY[tor] ? tor : 'plasko'; this.srodek = null; this.pudla = []; this.ulozTor(0);
     this.naped = naped; this.predkosc = predkosc; this.dodatkowe = dodatkowe;
     this.lokalne = new Map();
@@ -92,7 +94,7 @@ export class Jazda {
     if (this.naped && this.predkosc) this.mech.krec(this.naped, this.predkosc * dt);
     for (const d of this.dodatkowe) this.mech.krec(d.w, d.v * dt);
     const P1 = this.punkty(); if (P1.length !== P0.length) { this.P = P1; return; }
-    const { cx, cz, I } = this.masa(P1), n = Math.max(1, Math.ceil(dt / DT)), h = dt / n, st = this.s, pudla = this.pudla;
+    const { cx, cz, I } = this.masa(P1), n = Math.max(1, Math.ceil(dt / this.dt)), h = dt / n, st = this.s, pudla = this.pudla;
     for (let k = 0; k < n; k++) {
       const a = (k + 1) / n, c = Math.cos(st.kat), s = Math.sin(st.kat);
       let fx = 0, fz = -G, mom = 0;

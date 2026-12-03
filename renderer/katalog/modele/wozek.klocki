@@ -1,0 +1,168 @@
+{
+ "format": "klocki",
+ "wersja": 2,
+ "elementy": [
+  {
+   "id": 1,
+   "typ": "rama",
+   "parametry": {
+    "rozmiar": "r5x11"
+   },
+   "rodzic": null,
+   "zaczep": null,
+   "zaczepRodzica": null,
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 2,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 10,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:1:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 3,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 10,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:9:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 4,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 2,
+    "wysun": -1
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:5:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 352.5
+  },
+  {
+   "id": 5,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 4,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 6,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 40
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 7,
+   "typ": "kolo-lego",
+   "parametry": {
+    "srednica": 56
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:6",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 8,
+   "typ": "kolo-lego",
+   "parametry": {
+    "srednica": 56
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-4",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 9,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 40
+   },
+   "rodzic": 3,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 10,
+   "typ": "kolo-lego",
+   "parametry": {
+    "srednica": 56
+   },
+   "rodzic": 3,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:6",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 11,
+   "typ": "kolo-lego",
+   "parametry": {
+    "srednica": 56
+   },
+   "rodzic": 3,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-4",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 12,
+   "typ": "silnik",
+   "parametry": {
+    "rozmiar": "sredni",
+    "bieg": "przod",
+    "moc": 30
+   },
+   "rodzic": 2,
+   "zaczep": "wyjscie",
+   "zaczepRodzica": "poz:-8",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  }
+ ],
+ "polaczenia": []
+}

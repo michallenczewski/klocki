@@ -154,5 +154,8 @@ window.KLOCKI_EN = {
   'Zamień na…': 'Swap for…',
   'Klocki LEGO': 'LEGO bricks', 'Mam': 'Have it',
   'Silnik Powered Up': 'Powered Up motor', 'Serwo': 'Servo', 'Skrzynka baterii': 'Battery box', 'Hub': 'Hub', 'Akumulator z pilotem': 'Rechargeable battery with remote', 'M': 'M', 'L': 'L', 'XL': 'XL',
-  'Belki i ramy': 'Beams and frames', 'Silniki i zasilanie': 'Motors and power', 'Nadwozie': 'Bodywork', 'do druku': 'to print', 'z pudła': 'from the box',
+  'Belki i ramy': 'Beams and frames', 'Nadwozie': 'Bodywork', 'do druku': 'to print', 'z pudła': 'from the box',
+  'Tak się nie da — coś by w coś weszło': 'That will not fit — something would run into something', 'Silnik zakłada się na wolny koniec osi — najpierw włóż oś albo zrób na niej miejsce': 'A motor goes on a free axle end — put in an axle or make room on it first',
+  'część na dźwigniach': 'part on levers', 'części na dźwigniach': 'parts on levers',
+  'Wózek z silnikiem': 'Motor cart',
 };

@@ -8,7 +8,7 @@ import { Model } from '../renderer/model.js';
 import { punkt } from '../renderer/macierze.js';
 import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
 import { Mechanika } from '../renderer/mechanika.js';
-import { losuj } from '../renderer/losuj.js';
+import { losuj, jedzie } from '../renderer/losuj.js';
 import { Jazda, TORY, odcinek } from '../renderer/jazda.js';
 import { wykonaj } from '../renderer/budowa.js';
 import { nowaCzesc, zbudujModel, wyjmijJson, systemCzesci, systemModelu } from '../renderer/claude.js';
@@ -227,9 +227,9 @@ function zawin360(x) { x = ((x % 360) + 360) % 360; return x > 180 ? x - 360 : x
   }
   ok(zleL === 0, 'Losuj: 60 pojazdów bez kolizji i ostrzeżeń (z błędem: ' + zleL + ')');
   ok(malo === 0 && bezKol >= 20 && bezKol <= 55, 'Losuj: każda maszyna ma co najmniej cztery części; są maszyny z samych klocków Technic i pojazdy na kołach (za małych: ' + malo + ', bez kół: ' + bezKol + ')');
-  ok(zMech >= 45 && konf === 0, 'Losuj: co najmniej 45 z 60 maszyn ma mechanizm (zębatki albo dźwignie), żadna się nie blokuje: ' + zMech + ', konflikty: ' + konf);
-  ok(typy.size >= 20, 'Losuj używa wielu rodzajów części (' + typy.size + '): ' + [...typy].join(', '));
-  ok(JSON.stringify(losuj(kat, 7)) === JSON.stringify(losuj(kat, 7)) && JSON.stringify(losuj(kat, 7)) !== JSON.stringify(losuj(kat, 8)), 'ten sam numer daje ten sam pojazd, inny numer — inny');
+  ok(zMech >= 35 && konf === 0, 'Losuj: co najmniej 35 z 60 maszyn ma mechanizm (zębatki albo dźwignie), żadna się nie blokuje: ' + zMech + ', konflikty: ' + konf);
+  ok(typy.size >= 15, 'Losuj używa wielu rodzajów części (' + typy.size + '): ' + [...typy].join(', '));
+  ok(JSON.stringify(losuj(kat, 7)) === JSON.stringify(losuj(kat, 7)) && JSON.stringify(losuj(kat, 7)) !== JSON.stringify(losuj(kat, 3)), 'ten sam numer daje ten sam pojazd, inny numer — inny');
   ok(kat.modele.length >= 8, 'są gotowe modele, także z mechanizmami: ' + kat.modele.length);
   for (const g of kat.modele) {
     const mG = new Model(kat), w = mG.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele', g.id + '.klocki'), 'utf8')));
@@ -683,6 +683,25 @@ const kr0 = (mm, mech) => [...mech.wirniki.values()].find(w => mm.el(w.el.rodzic
   const a = mm.dodaj('antena', mm.miejsca('antena').find(x => x.z.id === 'gora:4:2')); ok(mm.zamienniki(a).includes('komin') && mm.zamien(a, 'komin') && a.typ === 'komin' && a.zaczepRodzica === 'gora:4:2' && mm.elementy.filter(e => e.nalezy === a.id).length === 2, 'antena zamieniona na komin stoi w tym samym miejscu na dwóch kołkach');
   ok(!mm.zamien(a, 'kolo') && a.typ === 'komin', 'część nie zamieni się na coś, co przypina się inaczej');
   const t0 = JSON.stringify(mm.doPliku()), m2 = new Model(kat); m2.zPliku(JSON.parse(t0)); ok(JSON.stringify(m2.doPliku()) === t0, 'model po zamianie zapisuje się i odczytuje bez zmian'); }
+
+/* --- zgłoszenia Michała 3.12.2026 (wieczór): bez kolizji przy dodawaniu, silnik tylko na osi, losowanie tylko jeżdżących --- */
+{ const mm = new Model(kat), h = mm.dodaj('kadlub'), kab = mm.dodaj('kabina', mm.miejsca('kabina').find(x => x.z.id === 'gora:4:2'), { rozmiar: 4 });
+  const wszystkie = mm.miejsca('antena'), dobre = mm.bezKolizji(wszystkie, mj => mm.dodaj('antena', mj)), przed = JSON.stringify(mm.doPliku());
+  ok(dobre.length > 0 && dobre.length < wszystkie.length, 'z miejsc na antenę zostają tylko te, w których nie wchodzi w kabinę: ' + dobre.length + ' z ' + wszystkie.length);
+  ok(JSON.stringify(mm.doPliku()) === przed, 'próbne stawianie części niczego w modelu nie zmienia');
+  ok(dobre.every(mj => { const e = mm.dodaj('antena', mj), czysto = mm.uwagi().size === 0 && !mm.uklad().get(e.id).ostrzezenia.length; mm.usun(e.id); return czysto; }), 'w każdym z tych miejsc antena staje bez kolizji i ostrzeżeń');
+  // silnik: tylko na końcu osi, za kołami; oś się wydłuża; koła kręci silnik
+  const k = mm.dodaj('kolo', mm.miejsca('kolo').find(x => x.z.id === 'bok:0')), os = mm.el(k.rodzic), L0 = os.parametry.dlugosc;
+  const ms = mm.miejsca('silnik').filter(x => x.el === os);
+  ok(ms.length === 2 && ms.every(x => Math.abs(x.z.k) > Math.abs(+/-?\d+/.exec(k.zaczepRodzica)[0])), 'silnik ma dwa miejsca: na obu końcach osi, za kołami');
+  const sil = mm.dodaj('silnik', ms[0]); const mech = new Mechanika(mm); mech.przelicz();
+  ok(os.parametry.dlugosc > L0 && mm.uwagi().size === 0 && mm.uklad().get(sil.id).ostrzezenia.length === 0, 'po założeniu silnika oś jest dłuższa i nic nie koliduje: ' + L0 + ' → ' + os.parametry.dlugosc);
+  ok(!mech.wirnik(sil.id) && mech.wirniki.has(os.id) && mm.miejsca('silnik').every(x => x.el !== os), 'korpus silnika stoi, oś się kręci; drugiego silnika na tej osi już się nie założy');
+  const p0 = punkt(mm.uklad().get(sil.id).m, [0, 0, 0]); mech.krec(mech.wirniki.get(os.id), 50); ok(blisko(punkt(mm.uklad().get(sil.id).m, [0, 0, 0]), p0) && Math.abs(os.kat - 50) < 1e-9, 'kręcenie osią nie rusza korpusu silnika');
+  ok(K.domyslne(kat.czesci.silnik).moc === 30 && !['silnik-pu', 'serwo', 'hub', 'skrzynka-baterii', 'akumulator', 'dyferencjal', 'przegub', 'amortyzator'].some(t => kat.czesci[t]), 'na półce nie ma części, które nic nie robią; silnik startuje na 30% mocy');
+  // losowanie: każda maszyna przejeżdża próbę toru
+  let stoi = 0; for (let z = 1; z <= 12; z++) { const ml = new Model(kat); ml.zPliku(losuj(kat, z)); if (!jedzie(ml)) stoi++; }
+  ok(stoi === 0, 'każda z 12 wylosowanych maszyn przejeżdża próbę płaskiego toru bez przewrotki (nie jedzie: ' + stoi + ')'); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

@@ -116,6 +116,7 @@ addEventListener('pointerdown', e => { if (szuflada && !e.target.closest('#szufl
 const potrzebujeMiejsca = typ => { const c = model.czesc({ typ }); return !!c.lacznik || (c.naOsi !== undefined && !c.mozeSam); };
 function brakMiejsca(typ) {
   const c = model.czesc({ typ });
+  if (c.silnik) return 'Silnik zakłada się na wolny koniec osi — najpierw włóż oś albo zrób na niej miejsce';
   if (typ === 'os' || model.parami(typ)) return 'Nie ma wolnego otworu na oś';
   if (c.naOsi !== undefined && !c.mozeSam) return 'Ta część siedzi na osi — najpierw włóż oś w otwór';
   if (!c.lacznik && (c.zaczepy.find(z => z.grupa === (c.mocowanie[0] || [])[0]) || {}).typ === 'suwak') return 'Ta część jeździ w prowadnicy albo w cylindrze — najpierw przypnij jedno z nich';
@@ -127,15 +128,24 @@ function wezDoReki(typ, b) {
     if (potrzebujeMiejsca(typ)) { zagraj(b, 'nie'); toast(_t('Zacznij od belki, ramy, silnika albo kadłuba — do nich przypina się resztę')); return; }
     zmien(() => { zaz = model.dodaj(typ).id; }); return;
   }
-  if (!model.miejsca(typ).length) { zagraj(b, 'nie'); toast(_t(brakMiejsca(typ))); return; }
   ustawReke(typ);
+  if (!miejscaReki().length) { ustawReke(null); zagraj(b, 'nie'); toast(_t(brakMiejsca(typ))); }
 }
 // wolne miejsca dla tego, co jest w ręce
+let miejscaPam = null;   // miejsca dla tego, co jest w ręce, policzone raz na stan modelu
 function miejscaReki() {
   if (spinam) return spinam.a ? spinam.cele : spinam.moje;
   if (!reka) return [];
-  const e = rekaPrzenies != null && model.el(rekaPrzenies);
-  return e ? model.miejscaDla(e) : model.miejsca(reka, null, rekaPar);
+  const klucz = reka + '|' + JSON.stringify(rekaPar) + '|' + rekaPrzenies + '|' + model.elementy.length + '|' + cofnij.length;
+  if (miejscaPam && miejscaPam.klucz === klucz) return miejscaPam.lista;
+  const e = rekaPrzenies != null && model.el(rekaPrzenies), c = model.czesc({ typ: reka });
+  let lista = e ? model.miejscaDla(e) : model.miejsca(reka, null, rekaPar);
+  // silnik zakłada się tylko na koniec osi — tam, gdzie będzie ją napędzał
+  if (c && c.silnik && !e) lista = lista.filter(x => x.el.typ === 'os' && mech.wirniki.has(x.el.id));   // tylko oś, która się kręci
+  // zostają tylko miejsca, w których część się zmieści bez wchodzenia w inne
+  const typ = reka, par = rekaPar;
+  lista = model.bezKolizji(lista, mj => (e ? (model.przenies(e, mj) ? e : null) : model.dodaj(typ, mj, par)));
+  miejscaPam = { klucz, lista }; return lista;
 }
 function ustawReke(typ, par = null, przenies = null) {
   spinam = null; reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null;
@@ -153,10 +163,17 @@ function ustawReke(typ, par = null, przenies = null) {
 
 /* ---------- zmiany, cofanie, sesja ---------- */
 const stanModelu = () => JSON.stringify(model.doPliku());
-function zmien(f) {
-  const przed = stanModelu();
+// Każda zmiana przechodzi tędy. Zmiana, po której coś nowego w coś wchodzi (albo traci miejsce), jest cofana —
+// program nie pozwala zbudować czegoś, czego nie da się złożyć. Wyjątek: cały nowy model (bezSprawdzania).
+const klopoty = () => new Set([...model.uwagi().keys(), ...[...model.uklad()].filter(([, u]) => u.ostrzezenia.length).map(([id]) => id)]);
+function zmien(f, bezSprawdzania) {
+  const przed = stanModelu(), zle0 = bezSprawdzania ? null : klopoty();
   f();
   if (stanModelu() === przed) { odswiez(); return; }
+  if (zle0 && [...klopoty()].some(id => !zle0.has(id))) {
+    model.zPliku(JSON.parse(przed)); if (zaz != null && !model.el(zaz)) zaz = null;
+    odswiez(); toast(_t('Tak się nie da — coś by w coś weszło')); return;
+  }
   dodajCofnij(przed); zapisany = false; odswiez(); sesja();
 }
 function dodajCofnij(przed) { cofnij.push(przed); if (cofnij.length > 200) cofnij.shift(); ponow = []; }
@@ -203,10 +220,12 @@ function mechPanel() {
   if (!w) return;
   const sl = silniki().find(x => x.w.grupa === w.grupa && x.v), obr = q => liczba(Math.round(Math.abs(sl.obroty * q / (mech.przelozenia(sl.w).find(p => p.w === w) || { q: 1 }).q) * 10) / 10) + ' ' + _t('obr/min');
   if (sl && sam && zwolnienie > 1.05) { const d = document.createElement('div'); d.className = 'mw'; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = _t('Pokaz zwolniony'); s.textContent = liczba(Math.round(zwolnienie * 10) / 10) + '×'; d.append(b, s); l.append(d); }
-  for (const x of mech.przelozenia(w).sort((a, b) => (b.w === w) - (a.w === w))) {
+  const wszystkie = mech.przelozenia(w).sort((a, b) => (b.w === w) - (a.w === w)), dzwignie = wszystkie.filter(x => x.razem && x.w !== w);
+  for (const x of wszystkie.filter(x => !(x.razem && x.w !== w))) {
     const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
     d.className = 'mw' + (x.w === w ? ' ty' : ''); b.textContent = nazwyWirnika(x.w); s.textContent = sl && x.q != null ? obr(x.q) : x.w === w ? _t(chwycony ? 'ruszasz tym' : 'to się rusza') : x.q != null ? predkosc(x.q) : x.mm != null ? liczba(x.mm) + ' ' + _t('mm na obrót') : _t('rusza się razem'); d.append(b, s); l.append(d);
   }
+  if (dzwignie.length) { const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); d.className = 'mw'; b.textContent = _ile(dzwignie.length, 'część na dźwigniach', 'części na dźwigniach', 'części na dźwigniach'); sp.textContent = _t('rusza się razem'); d.append(b, sp); l.append(d); }
 }
 function krecO(w, delta) {
   if (!mech.krec(w, w.rodzaj === 'przesuw' ? delta * 0.5 : delta)) {
@@ -232,7 +251,8 @@ function silniki() {
   const out = [], grupy = new Set();
   for (const e of model.elementy) {
     const c = model.czesc(e); if (!c || !c.silnik) continue;
-    const os = model.dzieci(e.id).find(d => { const z = d.typ === 'os' && model.zaczep(e, d.zaczepRodzica); return z && z.obrotowy; }), w = os && mech.wirniki.get(os.id);
+    const r = e.rodzic != null && model.el(e.rodzic);   // silnik nasadzony na koniec osi napędza tę oś; albo oś włożona w jego wyjście
+    const os = r && r.typ === 'os' ? r : model.dzieci(e.id).find(d => { const z = d.typ === 'os' && model.zaczep(e, d.zaczepRodzica); return z && z.obrotowy; }), w = os && mech.wirniki.get(os.id);
     if (!w || grupy.has(w.grupa)) continue; grupy.add(w.grupa);
     const par = model.parametry(e); let obroty = 300; try { obroty = wartoscCzesci(kat, c, par, typeof c.silnik === 'object' ? c.silnik.obroty : 300); } catch (err) {}
     const kier = par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1, moc = Number.isFinite(par.moc) ? par.moc / 100 : 1;
@@ -351,10 +371,21 @@ $('#losBtn').onclick = () => losujModel();
 $('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') { if (jazda && jazda.stan) jazdaStart(); else jazdaRuch(!jRaf); } else krecSam(!sam); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
 // Otwarty plik jest od losowego pojazdu odpinany (po pytaniu o niezapisane zmiany), żeby „Zapisz” go nie nadpisało.
+// Losowana maszyna pochodzi z biblioteki sprawdzonych maszyn (katalog/losowe.json — każda przeszła dokładny przegląd
+// kolizji i próbę jazdy; buduje ją scripts/przeglad-kolizji.mjs --biblioteka). Bez biblioteki losuje generator.
+let losowe = null, ostatniLos = -1;
+async function losowaMaszyna(ziarno) {
+  if (!losowe) { try { const r = await fetch('katalog/losowe.json'); losowe = r.ok ? await r.json() : []; } catch (e) { losowe = []; } if (!Array.isArray(losowe)) losowe = []; }
+  if (!losowe.length) return losuj(kat, ziarno);
+  // bez powtórki pod rząd; numer (w sprawdzianach) wybiera zawsze tę samą
+  ostatniLos = ziarno != null ? Math.abs(Math.round(ziarno)) % losowe.length : (ostatniLos + 1 + Math.floor(Math.random() * Math.max(1, losowe.length - 1))) % losowe.length;
+  return losowe[ostatniLos];
+}
 const losujModel = ziarno => kolej(async () => {
   if (plik && !(await pytaj())) return false;
   ustawReke(null);
-  zmien(() => { model.zPliku(losuj(kat, ziarno)); zaz = null; });
+  const dane = await losowaMaszyna(ziarno);
+  zmien(() => { model.zPliku(JSON.parse(JSON.stringify(dane))); zaz = null; }, true);
   if (plik) { plik = null; zapisany = false; api.fileCurrent(null); }
   nazwaWlasna = null; tytul(); sesja();   // wylosowany pojazd nie nosi nazwy poprzedniego modelu
   if (viewer) { viewer.moved = false; pokaz(); }
@@ -423,12 +454,12 @@ function panel() {
     const w = document.createElement('div'); w.className = 'prm';
     if (p.typ === 'lista') {
       const r1 = document.createElement('div'), lab = document.createElement('span'); r1.className = 'r1'; lab.className = 'lab'; lab.textContent = _t(p.nazwa); r1.append(lab);
-      const s = document.createElement('div'); s.className = 'seg'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', _t(p.nazwa));
+      const wiele = p.opcje.length > 3, s = document.createElement('div'); s.className = 'seg' + (wiele ? ' wiele' : ''); s.setAttribute('role', 'group'); s.setAttribute('aria-label', _t(p.nazwa));
       for (const op of p.opcje) {
         const b = document.createElement('button'); b.textContent = _t(op.nazwa); b.classList.toggle('on', par[p.id] === op.id); b.setAttribute('aria-pressed', String(par[p.id] === op.id));
         b.onclick = () => zmien(() => model.ustawParametr(el, p.id, op.id)); s.append(b);
       }
-      w.append(r1, s); pp.append(w); segInit(s); continue;
+      w.append(r1, s); pp.append(w); if (!wiele) segInit(s); continue;
     }
     const r1 = document.createElement('div'), lab = document.createElement('span'), val = document.createElement('span');
     r1.className = 'r1'; lab.className = 'lab'; val.className = 'val'; lab.textContent = _t(p.nazwa); val.textContent = wartosc(p, par[p.id]); r1.append(lab, val);
@@ -465,7 +496,7 @@ function pasek(o) {
   const pokazW = x => { [...d.children].forEach((s, i) => s.classList.toggle('on', i <= Math.round((x - o.min) / k))); d.setAttribute('aria-valuenow', x); d.setAttribute('aria-valuetext', o.opis(x)); };
   pokazW(o.v);
   let teraz = o.v, ciagnie = false;
-  const ustaw = x => { x = r5(Math.min(o.max, Math.max(o.min, x))); if (x === teraz) return; teraz = x; pokazW(x); o.zmiana(x); };
+  const ustaw = x => { x = r5(Math.min(o.max, Math.max(o.min, x))); if (x === teraz) return; if (o.zmiana(x) === false) return; teraz = x; pokazW(x); };
   const zX = e => { const r = d.getBoundingClientRect(); return o.min + Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) * k; };
   d.addEventListener('pointerdown', e => { if (e.button) return; ciagnie = true; if (o.start) o.start(); d.setPointerCapture(e.pointerId); ustaw(zX(e)); });
   d.addEventListener('pointermove', e => { if (ciagnie) ustaw(zX(e)); });
@@ -483,7 +514,11 @@ function paski(el, p, v, val) {
   // parametr z listą dozwolonych wartości (np. długości osi LEGO): suwak chodzi po miejscach na liście
   const W = Array.isArray(p.wartosci) ? p.wartosci : null, z = x => (W ? W[x] : x);
   return pasek({ min: W ? 0 : p.min, max: W ? W.length - 1 : p.max, krok: W ? 1 : p.krok, v: W ? Math.max(0, W.indexOf(v)) : v, nazwa: _t(p.nazwa), opis: x => wartosc(p, z(x)),
-    zmiana: x => { model.ustawParametr(el, p.id, z(x)); val.textContent = wartosc(p, z(x)); pokaz(); odswiezReszte2(); },
+    zmiana: x => {
+      const stara = model.parametry(el)[p.id], zle0 = klopoty(); model.ustawParametr(el, p.id, z(x));
+      if ([...klopoty()].some(id => !zle0.has(id))) { model.ustawParametr(el, p.id, stara); toast(_t('Tak się nie da — coś by w coś weszło')); return false; }   // suwak dalej nie pójdzie
+      val.textContent = wartosc(p, z(x)); pokaz(); odswiezReszte2();
+    },
     start: () => { przed = stanModelu(); },
     koniec: () => { const p0 = przed; przed = null; if (p0 !== null && stanModelu() !== p0) { dodajCofnij(p0); zapisany = false; odswiez(); sesja(); } } });   // odswiez: mechanika od nowa (pętle, zazębienia)
 }
@@ -521,8 +556,9 @@ function usun() {
 function czynnosci(el) {
   const przypiety = el.rodzic != null;
   return [
-    ['Obróć o 90°', 'R', obroc, model.naKolkach(el) || model.naKrzyzu(el)],
-    ['Lustro', 'M', lustro, przypiety],
+    // koła i zębatki na osi wyglądają tak samo po obrocie, a koło z pary ma już swoje lustro — tych czynności nie pokazujemy
+    ['Obróć o 90°', 'R', obroc, model.naKolkach(el) || (model.naKrzyzu(el) && !model.parami(el.typ) && model.czesc(el).zebatka === undefined)],
+    ['Lustro', 'M', lustro, przypiety && el.para == null && !model.parami(el.typ)],
     ['Powiel', 'D', powiel, przypiety],
     ['Zamień na…', 'X', zamienMenu, model.zamienniki(el).length > 0],
     ['Przenieś', 'G', przenies, przypiety],

@@ -19,7 +19,7 @@ const SCENARIUSZ = `(async () => {
   const czekaj = ms => new Promise(r => setTimeout(r, ms)), T = window.klockiTest, w = {};
   if (!T) return { blad: 'brak klockiTest' };
   const daj = (typ, f) => { T.wez(typ); const m = T.miejsca(), i = m.indexOf(f); if (i < 0) throw new Error('brak miejsca ' + f + ' dla ' + typ); T.przypnij(i); return T.state().zaz; };
-  T.wez('kadlub'); daj('kolo', '1|bok:1');
+  T.wez('kadlub'); daj('kolo', '1|bok:0');
   const o1 = daj('os', '1|bok:6'); T.parametr('dlugosc', 12); const o2 = daj('os', '1|bok:8'); T.parametr('dlugosc', 12);
   const g1 = daj('zebatka', o1 + '|poz:7'); T.parametr('zeby', 8); daj('zebatka', o2 + '|poz:7'); const kr = daj('korba', o1 + '|poz:-7');
   daj('kabina', '1|gora:2:2'); T.kliknij(null);

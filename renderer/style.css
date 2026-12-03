@@ -127,6 +127,10 @@ header button{-webkit-app-region:no-drag}
 .seg>button{position:relative;z-index:1;flex:1;height:30px;border-radius:8px;color:var(--muted);white-space:nowrap}
 .seg>button:hover,.seg>button.on{color:var(--text)}
 .seg>button:focus-visible{outline-width:1.5px;outline-offset:-1.5px}
+/* wiele opcji (opony, felgi…): siatka zamiast jednego rzędu, żeby każdy napis był cały */
+.seg.wiele{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.seg.wiele>button{font-size:12px;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.seg.wiele>button.on{background:var(--pill);box-shadow:var(--pillsh)}
 .pacts{display:flex;flex-direction:column;gap:6px}
 .przes{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 4px 12px}
 .przes .lab{font-size:13px}

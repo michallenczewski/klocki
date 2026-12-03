@@ -45,6 +45,11 @@
   "rodzaj": "jezdzi"
  },
  {
+  "id": "wozek",
+  "nazwa": "Wózek z silnikiem",
+  "rodzaj": "jezdzi"
+ },
+ {
   "id": "wieza",
   "nazwa": "Wieża przełożeń 1:625",
   "rodzaj": "pracuje"

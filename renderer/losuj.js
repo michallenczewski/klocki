@@ -1,8 +1,10 @@
 // Losuj: dziwny pojazd jednym przyciskiem, zwykle z jednym mechanizmem (silnik, machające ręce, przekładnia). Składa go tymi samymi krokami co użytkownik (kadłub, koła, części na wolne
 // miejsca), a część, która weszłaby w inną, odkłada. Bez okna — działa też w node (sprawdziany).
 import { Model } from './model.js';
+import * as K from './katalog.js';
 import { Mechanika } from './mechanika.js';
 import { budowa, MODELE } from './maszyny.js';
+import { Jazda } from './jazda.js';
 
 // mały generator liczb losowych z ziarnem (mulberry32), żeby ten sam numer dawał ten sam pojazd
 export function los(ziarno) {
@@ -110,7 +112,8 @@ function mechanizm(m, r, h) {
 }
 
 // Maszyny z klocków Technic do losowania: [id w maszyny.js, jak często]. Każda losuje swoje wymiary generatorem r.
-const MASZYNY = [['wieza', 3], ['czworonog', 2], ['szescionog', 2], ['strandbeest', 2], ['szprychy', 2], ['pelzak', 3], ['silnik', 2], ['machacz', 3], ['koparka', 2], ['przekladnia', 1]];
+// Losowane są tylko maszyny, które jeżdżą albo chodzą; te, które pracują w miejscu, są w galerii.
+const MASZYNY = [['wozek', 4], ['pelzak', 3], ['szprychy', 3], ['czworonog', 2], ['szescionog', 2]];
 // maszyna jest dobra, gdy nic w niej nie ostrzega, nic się nie blokuje i przez cały ruch napędu nic w nic nie wchodzi
 function sprawna(m) {
   const mech = new Mechanika(m); mech.przelicz();
@@ -122,22 +125,59 @@ function sprawna(m) {
   for (const [e, k, s] of stan) { e.kat = k; if (s === undefined) delete e.suw; else e.suw = s; } m.zmiana();
   return dobrze;
 }
+// napędy maszyny tak, jak dobiera je okno: silniki (z ich obrotami i mocą), bez nich korba albo najważniejsza oś,
+// do tego koła, gdy nic ich nie napędza
+function napedy(m, mech) {
+  const out = [], ws = [...mech.wirniki.values()];
+  for (const e of m.elementy) {
+    const c = m.czesc(e); if (!c || !c.silnik) continue;
+    const r = e.rodzic != null && m.el(e.rodzic), os = r && r.typ === 'os' ? r : m.dzieci(e.id).find(d => d.typ === 'os'), w = os && mech.wirniki.get(os.id); if (!w || out.some(x => x.w.grupa === w.grupa)) continue;
+    const par = m.parametry(e); let obr = 300; try { obr = typeof c.silnik === 'object' ? K.wartosc(m.kat, c, par, c.silnik.obroty) : 300; } catch (err) {}
+    out.push({ w, v: obr * 6 * (Number.isFinite(par.moc) ? par.moc / 100 : 1) * (par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1) });
+  }
+  if (!out.length) { const w = ws.find(x => x.czlonkowie.some(id => m.el(id).typ === 'korba')) || ws.slice().sort((a, b) => mech.zespol(b).length - mech.zespol(a).length)[0]; if (w) out.push({ w, v: 300 }); }
+  const kola = ws.find(x => x.rodzaj === 'obrot' && x.czlonkowie.some(id => m.parami(m.el(id).typ)));
+  if (kola && !out.some(x => x.w.grupa === kola.grupa || x.w.zespol === kola.zespol)) out.push({ w: kola, v: 300 });
+  return out;
+}
+// Próba jazdy: maszyna spada na płaski tor i ma w 4 sekundy ujechać kawałek, nie kładąc się na bok ani na dach.
+export function jedzie(m) {
+  const mech = new Mechanika(m); mech.przelicz();
+  const n = napedy(m, mech); if (!n.length) return false;
+  const stan = m.elementy.map(e => [e, e.kat, e.suw]);
+  const j = new Jazda(m, mech, 'plasko', n[0].w, n[0].v, n.slice(1));
+  for (let i = 0; i < 18; i++) j.krok(1 / 30);
+  const x0 = j.s.x; let przechyl = 0;
+  for (let i = 0; i < 54 && !j.stan; i++) { j.krok(1 / 30); przechyl = Math.max(przechyl, Math.abs(j.s.kat)); }
+  const dobrze = Math.abs(j.s.x - x0) > 110 && przechyl < 0.6 && j.stan !== 'spadla';
+  for (const [e, k, s] of stan) { e.kat = k; if (s === undefined) delete e.suw; else e.suw = s; } m.zmiana();
+  return dobrze;
+}
+const PAMIEC = new Map();
 function maszyna(kat, r) {
   const suma = MASZYNY.reduce((a, x) => a + x[1], 0); let t = r() * suma, id = MASZYNY[0][0];
   for (const [i, waga] of MASZYNY) { if (t < waga) { id = i; break; } t -= waga; }
   if (!MODELE[id]) return null;
-  try { const b = budowa(kat, r); MODELE[id][1](b); return sprawna(b.m) ? b.m.doPliku() : null; } catch (e) { return null; }
+  // maszyna bez losowanych wymiarów wychodzi zawsze taka sama: jej wynik pamiętamy
+  try {
+    const b = budowa(kat, r); b.m.scisle = true; MODELE[id][1](b); const d = b.m.doPliku(), kl = JSON.stringify(d);
+    if (!PAMIEC.has(kl)) { if (PAMIEC.size > 60) PAMIEC.clear(); PAMIEC.set(kl, sprawna(b.m) && jedzie(b.m)); }
+    return PAMIEC.get(kl) ? d : null;
+  } catch (e) { return null; }
 }
 
 // Oddaje model (dane jak w pliku .klocki): najczęściej maszynę z klocków Technic o losowych wymiarach, czasem pojazd
 // z drukowanych części z mechanizmem na wierzchu.
 export function losuj(kat, ziarno = Date.now()) {
   const r0 = los(ziarno);
-  if (r0.szansa(0.7)) for (let i = 0; i < 3; i++) { const d = maszyna(kat, r0); if (d) return d; }
+  if (r0.szansa(0.6)) for (let i = 0; i < 3; i++) { const d = maszyna(kat, r0); if (d) return d; }
+  // pojazd z części drukowanych: kolejne próby, aż wyjdzie taki, który jeździ
+  for (let i = 0; i < 6; i++) { const d = pojazd(kat, ziarno + i * 7919), m = new Model(kat); m.scisle = true; m.zPliku(d); if (sprawna(m) && jedzie(m)) return d; }
+  for (let i = 0; i < 6; i++) { const d = maszyna(kat, r0); if (d) return d; }
   return pojazd(kat, ziarno);
 }
 function pojazd(kat, ziarno) {
-  const r = los(ziarno), m = new Model(kat), C = kat.czesci;
+  const r = los(ziarno), m = new Model(kat), C = kat.czesci; m.scisle = true;
   const h = m.dodaj('kadlub', null, { ksztalt: r.z(['skrzynia', 'skrzynia', 'klin']), dl: r.int(7, 14), sz: r.z([4, 5, 6, 6, 7]), wys: r.z([2, 2, 3]) });
   // koła: dwie albo trzy pary, od końców kadłuba do środka; para, która wchodzi w coś, jest odkładana
   const pk = { ...parametry(C.kolo, r), szer: r.z([1, 2, 2, 3]) }; pk.srednica = Math.max(40, pk.srednica);
@@ -152,6 +192,8 @@ function pojazd(kat, ziarno) {
     const k = m.dodaj('kolo', mj, pk);
     if (czysto(m, k) && czysto(m, m.el(k.para))) par++; else m.usun(m.el(k.rodzic).id);
   }
+  // silnik na końcu jednej z osi kół (połowa pojazdów): koła kręci wtedy silnik, a nie „ręka”
+  if (r.szansa(0.5)) { const mj = m.miejsca('silnik'); if (mj.length) { const s = m.dodaj('silnik', r.z(mj), { rozmiar: 'sredni', moc: 30 }); if (!czysto(m, s) || m.uwagi().size) m.usun(s.id); } }
   // nadbudowa i dodatki na wolnych otworach od góry; dziwność mile widziana, kolizje nie
   const proba = (typ, wybor, par2, lustro) => {
     const mj = m.miejsca(typ).filter(x => x.z.n && x.z.n[2] === 1 && !x.strona && (!wybor || wybor(x))); if (!mj.length) return null;

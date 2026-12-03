@@ -86,7 +86,7 @@ export function budowa(kat, r) {
 
 // do której grupy w galerii należy maszyna
 export const RODZAJ = { lazik: 'jezdzi', 'latajacy-czolg': 'jezdzi', 'helikopter-potwor': 'jezdzi', 'rakieta-wyscigowa': 'jezdzi', 'lodz-pajak': 'jezdzi', koparka: 'jezdzi', szprychy: 'jezdzi', pelzak: 'jezdzi',
-  czworonog: 'chodzi', szescionog: 'chodzi', strandbeest: 'chodzi', silnik: 'pracuje', przekladnia: 'pracuje', wieza: 'pracuje', machacz: 'pracuje' };
+  wozek: 'jezdzi', czworonog: 'chodzi', szescionog: 'chodzi', strandbeest: 'chodzi', silnik: 'pracuje', przekladnia: 'pracuje', wieza: 'pracuje', machacz: 'pracuje' };
 export const MODELE = {
   lazik: ['Łazik', ({ na }) => {
     const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 13, sz: 5, wys: 2 });
@@ -189,6 +189,23 @@ export const MODELE = {
     ustaw(ly, [0, 90, 180, 270], () => -(m.pudlo(ly).min[2] + m.pudlo(ly).max[2]));
   }],
   // --- maszyny z samych klocków Technic ---
+  wozek: ['Wózek z silnikiem', ({ m, na, naOsi, wybor }) => {
+    // rama jako bok wózka, dwie osie z kołami po obu stronach spięte zębatkami (40 – 24 – 40), silnik na końcu przedniej osi
+    const r = na('rama', null, null, { rozmiar: wybor(['r5x11', 'r5x11', 'r7x11'], 'r5x11') });
+    const typ = wybor(['kolo-lego', 'kolo-lego', 'kolo', 'walec-drogowy'], 'kolo-lego');
+    const par = typ === 'kolo-lego' ? { srednica: wybor([43, 49, 56, 62], 56) } : typ === 'kolo' ? { srednica: wybor([40, 48, 56, 64], 56), szer: 2, opona: wybor(['terenowa', 'szosowa', 'balonowa', 'traktorowa'], 'terenowa'), felga: wybor(['dziurki', 'szprychy', 'gwiazda'], 'szprychy') } : { srednica: wybor([40, 48, 56], 48), szer: 2 };
+    const osie = [1, 9].map(i => na('os', r, 'bok:' + i + ':0', { dlugosc: 10 }));
+    const sro = na('os', r, 'bok:5:0', { dlugosc: 2, wysun: -1 }); naOsi('zebatka', sro, 1, { zeby: 24 });
+    for (const o of osie) {
+      naOsi('zebatka', o, 2, { zeby: 40 });
+      const w = m.naOsi(typ, m.poprawione(m.czesc({ typ }), par)) || 1, wolne = m.wolneNaOsi(o, w);
+      const kp = Math.min(...wolne.filter(k => k > 0)), kn = Math.max(...wolne.filter(k => k < 0));
+      if (!Number.isFinite(kp) || !Number.isFinite(kn)) throw new Error('koło nie mieści się na osi');
+      naOsi(typ, o, kp, par); naOsi(typ, o, kn, par);
+    }
+    const mj = m.miejsca('silnik').find(x => x.el === osie[0] && x.z.k < 0); if (!mj) throw new Error('brak miejsca na silnik');
+    m.dodaj('silnik', mj, { rozmiar: wybor(['sredni', 'l'], 'sredni'), moc: 30 });
+  }],
   wieza: ['Wieża przełożeń 1:625', ({ m, na, naOsi, sciana, wybor }) => {
     const stopnie = wybor([2, 3, 3, 4, 4], 4), dlB = { 2: 9, 3: 11, 4: 15 }[stopnie];   // losowana wieża ma 2–4 stopnie (1:25, 1:125, 1:625)
     const s = na('silnik', null, null, { rozmiar: 'sredni' });

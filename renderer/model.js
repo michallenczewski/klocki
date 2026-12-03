@@ -28,21 +28,29 @@ function styk(z, strona) {
   const s = strona === -1 ? -1 : 1, d = z.dlugosc / 2 + 1;
   return { p: z.p.map((v, i) => v + s * z.n[i] * d), n: z.n.map(v => s * v) };
 }
-// czy dwie proste bryły (pudełka w świecie; walec ma opis koła) wchodzą w siebie na więcej niż 0,6 mm
+// Próg nachodzenia w jednostkach (1,5 = 0,6 mm). Losowanie maszyn sprawdza ściślej (model.scisle): 0,3.
+let PROG = 1.5;
+// czy dwie proste bryły (pudełka w świecie; walec ma opis koła) wchodzą w siebie na więcej niż próg
 function nachodza(p, q) {
-  if (![0, 1, 2].every(k => Math.min(p.max[k], q.max[k]) - Math.max(p.min[k], q.min[k]) > 1.5)) return false;
+  if (![0, 1, 2].every(k => Math.min(p.max[k], q.max[k]) - Math.max(p.min[k], q.min[k]) > PROG)) return false;
   // dwa prostopadłościany obrócone dowolnie (belki w dźwigniach): dokładny test osi rozdzielających
   if (p.obb && q.obb && !obbNachodza(p.obb, q.obb)) return false;
   for (const [w, b] of [[p, q], [q, p]]) {
     if (!w.walec) continue;
     const { a, c, r } = w.walec; let d2 = 0;   // odległość środka koła od prostokąta w płaszczyźnie prostopadłej do osi
     if (b.obb) {   // obrócony prostopadłościan: najbliższy mu punkt do środka koła
-      const o = b.obb, v = [c[0] - o.c[0], c[1] - o.c[1], c[2] - o.c[2]], q = o.c.slice();
-      for (let i = 0; i < 3; i++) { const t = Math.max(-o.h[i], Math.min(o.h[i], v[0] * o.u[i][0] + v[1] * o.u[i][1] + v[2] * o.u[i][2])); for (let k = 0; k < 3; k++) q[k] += t * o.u[i][k]; }
-      for (let k = 0; k < 3; k++) if (k !== a) d2 += (q[k] - c[k]) ** 2;
+      // …do osi walca: sprawdzamy kilka punktów wzdłuż niej (długi walec dotyka belki nie tylko środkiem)
+      const o = b.obb; d2 = Infinity;
+      for (let n = 0; n <= 6; n++) {
+        const cs = c.slice(); cs[a] = w.min[a] + (w.max[a] - w.min[a]) * n / 6;
+        const v = [cs[0] - o.c[0], cs[1] - o.c[1], cs[2] - o.c[2]], q = o.c.slice();
+        for (let i = 0; i < 3; i++) { const t = Math.max(-o.h[i], Math.min(o.h[i], v[0] * o.u[i][0] + v[1] * o.u[i][1] + v[2] * o.u[i][2])); for (let k = 0; k < 3; k++) q[k] += t * o.u[i][k]; }
+        if (Math.abs(q[a] - cs[a]) > 1) continue;   // najbliższy punkt belki leży na innej wysokości walca
+        let d = 0; for (let k = 0; k < 3; k++) if (k !== a) d += (q[k] - cs[k]) ** 2; d2 = Math.min(d2, d);
+      }
     } else
     for (let k = 0; k < 3; k++) if (k !== a) { const d = Math.max(b.min[k] - c[k], 0, c[k] - b.max[k]); d2 += d * d; }
-    if (Math.sqrt(d2) > r - 1.5) return false;
+    if (Math.sqrt(d2) > r - PROG) return false;
   }
   return true;
 }
@@ -52,7 +60,7 @@ function obbNachodza(A, B) {
   const osie = [...A.u, ...B.u]; for (const a of A.u) for (const b of B.u) { const k = krz(a, b), l = Math.hypot(...k); if (l > 1e-6) osie.push(k.map(v => v / l)); }
   for (const L of osie) {
     const rA = A.h[0] * Math.abs(dot(A.u[0], L)) + A.h[1] * Math.abs(dot(A.u[1], L)) + A.h[2] * Math.abs(dot(A.u[2], L)), rB = B.h[0] * Math.abs(dot(B.u[0], L)) + B.h[1] * Math.abs(dot(B.u[1], L)) + B.h[2] * Math.abs(dot(B.u[2], L));
-    if (rA + rB - Math.abs(dot(d, L)) <= 1.5) return false;
+    if (rA + rB - Math.abs(dot(d, L)) <= PROG) return false;
   }
   return true;
 }
@@ -178,8 +186,10 @@ export class Model {
     // Część z okrągłym otworem na osi nie kręci się razem z osią (luzna). Zwykle obraca się swobodnie; gdy trzyma ją
     // coś jeszcze (druga oś — np. druga ściana konstrukcji), zaznacza się ją „na sztywno” (luz: false) i wtedy stoi
     // nieruchomo względem tego, w czym siedzi oś.
-    const luzna = r.typ === 'os' && swoboda === 'obrot';
-    if (luzna && e.luz === false) swoboda = 'sztywno';
+    // Silnik nasadzony wyjściem na koniec osi napędza ją: jego korpus stoi (jak druga ściana), a oś się w nim kręci.
+    const naSilniku = r.typ === 'os' && !!this.czesc(e).silnik;
+    const luzna = naSilniku || (r.typ === 'os' && swoboda === 'obrot');
+    if (naSilniku || (luzna && e.luz === false)) swoboda = 'sztywno';
     return { A: przesun(...P.p), n: P.n, B: razy(zWektoraNaWektor(C.n, cel), przesun(...C.p.map(v => -v))), kat0: (e.obrot || 0) * 90, luzna, swoboda, skok: pz.dlugosc || 0, ostrzezenia };
   }
   // zaczep w świecie: punkt i kierunek (dla otworu przelotowego ze stroną — jego koniec)
@@ -200,18 +210,19 @@ export class Model {
   // części, które się stykają (rodzic z dzieckiem) i zazębione zębatki, nie są kolizją.
   uwagi() {
     if (this._uwagi) return this._uwagi;
+    const scisle = !!this.scisle; PROG = scisle ? 0.3 : 1.5;
     const out = new Map(), dodaj = (id, t) => { if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(t)) out.get(id).push(t); };
     const cz = this.elementy.filter(e => !this.czesc(e).lacznik), pudla = new Map();
     for (const e of cz) {
       const pr = this.bryla(e).filter(b => b.rola !== 'otwor');
       const me = this.uklad().get(e.id).m;
       pudla.set(e.id, pr.map(b => {
-        const box = this.pudlo(e, [b.ksztalt === 'kula' ? { ...b, r: b.r * 0.75 } : b]); if (!box) return null;
+        const box = this.pudlo(e, [b.ksztalt === 'kula' && !scisle ? { ...b, r: b.r * 0.75 } : b]); if (!box) return null;
         if (b.ksztalt === 'prostopadloscian') { const mb = razy(me, b.macierz), u = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => kierunek(mb, v)); box.obb = { c: punkt(mb, [0, 0, 0]), u, h: b.rozmiar.map(v => v / 2) }; }
         if (b.ksztalt === 'walec') {   // walec wzdłuż osi świata liczymy dokładnie (koło w przekroju), inny — jak zmniejszone pudełko
           const os = kierunek(me, kierunek(b.macierz, OSIE[b.os])), a = os.findIndex(v => Math.abs(v) > 0.99);
           if (a >= 0) box.walec = { a, c: box.min.map((v, i) => (v + box.max[i]) / 2), r: Math.max(b.r, b.r2 || 0) };
-          else { const c = box.min.map((v, i) => (v + box.max[i]) / 2); for (let i = 0; i < 3; i++) { box.min[i] = c[i] + (box.min[i] - c[i]) * 0.8; box.max[i] = c[i] + (box.max[i] - c[i]) * 0.8; } }
+          else { const c = box.min.map((v, i) => (v + box.max[i]) / 2); for (let i = 0; i < 3 && !scisle; i++) { box.min[i] = c[i] + (box.min[i] - c[i]) * 0.8; box.max[i] = c[i] + (box.max[i] - c[i]) * 0.8; } }
         }
         return box;
       }).filter(Boolean));
@@ -234,17 +245,27 @@ export class Model {
     for (const os of this.elementy) {
       if (os.typ !== 'os' || os.rodzic == null || !this.el(os.rodzic)) continue;
       const mo = this.uklad().get(os.id).m, L = this.parametry(os).dlugosc * M / 2, c = punkt(mo, [0, 0, 0]), a = kierunek(mo, [0, 1, 0]);
-      const obb = { c, u: [kierunek(mo, [1, 0, 0]), a, kierunek(mo, [0, 0, 1])], h: [4, L, 4] }, pMin = [0, 1, 2].map(i => c[i] - Math.abs(a[i]) * L - 6), pMax = [0, 1, 2].map(i => c[i] + Math.abs(a[i]) * L + 6);
+      const obb = { c, u: [kierunek(mo, [1, 0, 0]), a, kierunek(mo, [0, 0, 1])], h: scisle ? [6, L, 6] : [4, L, 4] }, pMin = [0, 1, 2].map(i => c[i] - Math.abs(a[i]) * L - 6), pMax = [0, 1, 2].map(i => c[i] + Math.abs(a[i]) * L + 6);
       for (const e of cz) {
         if (e.rodzic === os.id || e.id === os.rodzic) continue;
         const trafia = pudla.get(e.id).some(b => [0, 1, 2].every(k => Math.min(b.max[k], pMax[k]) - Math.max(b.min[k], pMin[k]) > 1.5) && obbNachodza(obb, b.obb || { c: b.min.map((v, i) => (v + b.max[i]) / 2), u: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: b.max.map((v, i) => (v - b.min[i]) / 2 * (b.walec ? 0.8 : 1)) }));
         if (!trafia) continue;
+        // zębatka obok równoległej osi: liczy się jej prawdziwy promień (zęby mają skośne pudełka, które sięgają dalej)
+        const ce = this.czesc(e);
+        if (ce.zebatka !== undefined && !ce.osZebow) {
+          const me0 = this.uklad().get(e.id).m, ag = kierunek(me0, [0, 1, 0]);
+          if (Math.abs(ag[0] * a[0] + ag[1] * a[1] + ag[2] * a[2]) > 0.99) {
+            let zeby = 0; try { zeby = K.wartosc(this.kat, ce, this.parametry(e), ce.zebatka); } catch (err) {}
+            const d = punkt(me0, [0, 0, 0]).map((v, i) => v - c[i]), t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2], odl = Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t);
+            if (zeby && odl > zeby * 1.25 + 2.5 + 6) continue;
+          }
+        }
         // oś w otworze tej części (druga ściana, zębatka pośrednia na innej osi itp.) nie jest kolizją
         const me = this.uklad().get(e.id).m, wOtworze = this.zaczepy(e).some(z => { if (z.typ !== 'okragly' && z.typ !== 'krzyzowy') return false; const q = punkt(me, z.p), d = q.map((v, i) => v - c[i]), t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return Math.abs(t) <= L + 1 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 2; });
         if (!wOtworze) { dodaj(e.id, 'Przez tę część przechodzi oś — tak nie da się tego złożyć.'); dodaj(os.id, 'Ta oś przechodzi przez inną część.'); }
       }
     }
-    this._uwagi = out; return out;
+    PROG = 1.5; this._uwagi = out; return out;
   }
 
   /* ---------- wolne miejsca ---------- */
@@ -292,6 +313,17 @@ export class Model {
     const naKolki = !tylkoOsie && mz && mz.typ === 'okragly' && !!K.para(this.kat, 'okragly', 'okragly');
     for (const e of this.elementy) {
       if (bez && bez.has(e.id)) continue;
+      if (e.typ === 'os' && c.silnik) {
+        // silnik siada na końcu osi, za wszystkim, co już na niej jest (oś w razie potrzeby się wydłuży); jeden na oś
+        if (this.dzieci(e.id).some(d => this.czesc(d).silnik)) continue;
+        const h = this.polOtworu(e), k0 = this.wysun(e);
+        for (const znak of [1, -1]) {
+          let kraniec = h ? znak * (znak > 0 ? k0 + h : k0 - h) : 0;   // jak daleko po tej stronie sięga to, w czym siedzi oś, i części na niej
+          for (const d of this.dzieci(e.id)) { if (bez && bez.has(d.id)) continue; const k = /^poz:(-?\d+)$/.exec(d.zaczepRodzica || ''); if (k && Math.sign(+k[1]) === znak) kraniec = Math.max(kraniec, Math.abs(+k[1]) + (this.naOsi(d.typ, this.parametry(d)) || 1)); }
+          out.push({ el: e, z: pozOsi(znak * (Math.max(kraniec, 0) + 1)) });
+        }
+        continue;
+      }
       if (e.typ === 'os') { if (w) for (const k of this.wolneNaOsi(e, w, bez)) out.push({ el: e, z: pozOsi(k) }); continue; }
       if (this.czesc(e).lacznik) continue;
       for (const z of this.zaczepy(e)) {
@@ -307,6 +339,25 @@ export class Model {
           if (naKolki && !zaj.has(kl)) for (const s of [1, -1]) if (!zaj.has(kl + '|' + s)) out.push({ el: e, z, strona: s });
         } else if (naKolki && !zaj.has(kl)) out.push({ el: e, z });
       }
+    }
+    return out;
+  }
+  // Z miejsc zostają tylko te, w których część naprawdę się zmieści: próbnie ją tam stawiamy i sprawdzamy, czy nic
+  // nowego w nic nie wchodzi i czy nic nie ostrzega. Programu nie da się użyć do postawienia części w kolizji.
+  bezKolizji(miejsca, postaw) {
+    const zle0 = new Set(this.uwagi().keys()), out = [];
+    for (const mj of miejsca) {
+      const stan = this.elementy.slice(), kopie = stan.map(e => ({ ...e, parametry: { ...e.parametry } })), nast = this.nast, sp = this.spiecia;
+      let dobrze = false;
+      try {
+        const e = postaw(mj);
+        if (e) { const nowe = new Set(this.elementy.map(x => x.id)); for (const x of stan) nowe.delete(x.id); nowe.add(e.id);
+          dobrze = ![...this.uwagi().keys()].some(id => !zle0.has(id)) && ![...nowe].some(id => this.el(id) && this.uklad().get(id).ostrzezenia.length); }
+      } catch (err) { dobrze = false; }
+      // cofnięcie próby: te same obiekty elementów z dawnymi polami
+      stan.forEach((e, i) => { for (const k of Object.keys(e)) if (!(k in kopie[i])) delete e[k]; Object.assign(e, kopie[i]); });
+      this.elementy = stan; this.nast = nast; this.spiecia = sp; this.zmiana();
+      if (dobrze) out.push(mj);
     }
     return out;
   }
@@ -332,6 +383,12 @@ export class Model {
       const szer = Math.round(((miejsce.z.dlugosc || 0) + 2) / M), dl = par && par.dlugosc ? par.dlugosc : DL_OSI.find(x => x >= szer + 2) || DL_OSI[DL_OSI.length - 1];
       return this.nowy('os', { parametry: { dlugosc: dl, ...(par && par.wysun ? { wysun: par.wysun } : {}) }, rodzic: miejsce.el.id, zaczep: 'poz:0', zaczepRodzica: miejsce.z.id });
     }
+    // silnik na osi: wyjściem do środka osi, korpusem na zewnątrz
+    if (miejsce.el.typ === 'os' && c.silnik) {   // oś musi sięgać do wnętrza silnika: gdy jest za krótka, dostaje najbliższą dłuższą
+      const os = miejsce.el, trzeba = Math.abs(miejsce.z.k) + 1;
+      if (this.parametry(os).dlugosc < trzeba) { os.parametry.dlugosc = DL_OSI.find(x => x >= trzeba) || DL_OSI[DL_OSI.length - 1]; this.zmiana(); }
+    }
+    if (miejsce.el.typ === 'os' && c.silnik) return this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczep: 'wyjscie', zaczepRodzica: miejsce.z.id, lustro: miejsce.z.k > 0 });
     if (miejsce.el.typ === 'os') return this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczep: K.mocowanie(this.kat, c, K.domyslne(c))[0], zaczepRodzica: miejsce.z.id, lustro: miejsce.z.k < 0 });
     if (this.parami(typ)) return this.dodajKola(miejsce.el, miejsce.z.id, par, typ);
     const e = this.nowy(typ, { ...o, rodzic: miejsce.el.id, zaczepRodzica: miejsce.z.id, ...(miejsce.strona ? { strona: miejsce.strona } : {}) });
