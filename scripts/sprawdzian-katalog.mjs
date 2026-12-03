@@ -542,5 +542,45 @@ for (const g of kat.modele) {
   mm.przenies(a, mm.miejscaDla(a).find(x => x.z.id === 'gora:5:2'));
   ok(a.zaczepRodzica === 'gora:5:2' && mm.uklad().get(a.id).ostrzezenia.length === 0 && mm.elementy.filter(e => e.nalezy === a.id).length === 2, 'po przesunięciu o otwór część stoi na dwóch kołkach'); }
 
+/* --- przypadki z recenzji mechanizmów 3.12.2026 --- */
+{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
+  // usunięcie kołka spięcia usuwa spięcie
+  const m1 = wczytaj('machacz'), kolek = m1.elementy.find(e => e.spina != null), ile = m1.spiecia.length; m1.usun(kolek.id);
+  ok(m1.spiecia.length === ile - 1 && m1.elementy.filter(e => e.spina != null).length === ile - 1, 'usunięcie kołka spięcia usuwa też spięcie');
+  // nieudane spięcie niczego nie przestawia
+  const m2 = wczytaj('machacz'), mech2 = new Mechanika(m2); mech2.przelicz(); const katy = () => m2.elementy.map(e => Math.round((e.kat || 0) * 1000)).join();
+  const belki = m2.elementy.filter(e => e.typ === 'belka'); let zmienione = 0, proby = 0;
+  for (const a of belki) for (const A of m2.otworyDoSpiecia(a).slice(0, 3)) for (const B of m2.celeSpiecia(a).slice(0, 4)) {
+    const przed = katy(), sp = m2.spnij(A, B); mech2.przelicz();
+    if (mech2.konflikty.some(k => k.rodzaj === 'spiecie')) { proby++; m2.rozepnij(sp.id); mech2.przelicz(); if (katy() !== przed) zmienione++; } else { m2.rozepnij(sp.id); mech2.przelicz(); }
+  }
+  ok(proby > 3 && zmienione === 0, 'nieudane spięcie zostawia części tam, gdzie stały (prób: ' + proby + ', przestawionych: ' + zmienione + ')');
+  // tłok poza skokiem wraca na koniec prowadnicy i nie blokuje reszty
+  const m3 = wczytaj('silnik'), mech3 = new Mechanika(m3); mech3.przelicz();
+  const cyl = m3.elementy.find(e => e.typ === 'cylinder'), tl = m3.elementy.find(e => e.typ === 'tlok' && e.rodzic === cyl.id); tl.suw = 500; m3.zmiana(); mech3.przelicz();
+  ok(Math.abs(tl.suw) <= 30.01, 'suwak z pliku poza skokiem wraca na koniec prowadnicy: ' + tl.suw);
+  // suw i kat z pliku nie przestawiają części sztywnej
+  const m4 = wczytaj('koparka'), komin = m4.elementy.find(e => e.typ === 'komin'), p0 = punkt(m4.uklad().get(komin.id).m, [0, 0, 0]); komin.suw = 2000; komin.kat = 33; m4.zmiana();
+  ok(blisko(punkt(m4.uklad().get(komin.id).m, [0, 0, 0]), p0), 'suw i kat nie działają na część przypiętą na sztywno');
+  // spięcie dwóch nieruchomych części, których otwory się nie spotykają, jest konfliktem
+  const m5 = new Model(kat), h5 = m5.dodaj('kadlub', null, { dl: 12, sz: 5 }), a5 = m5.dodaj('kadlub', m5.miejsca('kadlub').find(x => x.z.id === 'gora:1:1'), { dl: 3, sz: 3 }), b5 = m5.dodaj('kadlub', m5.miejsca('kadlub').find(x => x.z.id === 'gora:8:1'), { dl: 3, sz: 3 });
+  m5.spnij(m5.otworyDoSpiecia(a5).find(x => x.z.id === 'gora:0:0'), m5.otworyDoSpiecia(b5).find(x => x.z.id === 'gora:0:0')); const mech5 = new Mechanika(m5); mech5.przelicz();
+  ok(mech5.konflikty.some(k => k.rodzaj === 'spiecie'), 'spięcie dwóch sztywnych części daleko od siebie jest konfliktem');
+  // id spoza zakresu w pliku jest pomijane
+  const m6 = new Model(kat), w6 = m6.zPliku({ format: 'klocki', wersja: 2, elementy: [{ id: 1, typ: 'kadlub', parametry: {} }, { id: 9007199254740991, typ: 'belka', parametry: {} }], polaczenia: [] });
+  ok(w6.pominiete === 1 && m6.nowy('belka').id === 2, 'ogromne id w pliku nie psuje numeracji');
+  // druga ściana: belka na osi „na sztywno” nie obraca się i nie jest ruchomą częścią
+  const m7 = new Model(kat), a7 = m7.dodaj('belka', null, { dl: 7 }), o7 = m7.dodaj('os', m7.miejsca('os').find(x => x.el === a7 && x.z.id === 'otw:1'), { dlugosc: 6 });
+  const b7 = m7.dodaj('belka', { el: o7, z: m7.zaczep(o7, 'poz:4') }, { dl: 7 }); const mech7 = new Mechanika(m7); mech7.przelicz();
+  ok(mech7.wirniki.size === 2 && m7.luzny(b7), 'belka z okrągłym otworem na osi obraca się');
+  m7.ustawLuz(b7, false); mech7.przelicz(); const pb = () => punkt(m7.uklad().get(b7.id).m, [60, 0, 0]), q0 = pb(); mech7.krec(mech7.wirnik(o7.id), 77);
+  ok(mech7.wirniki.size === 1 && !mech7.wirnik(b7.id) && blisko(pb(), q0), 'belka „na sztywno” na osi stoi, gdy oś się kręci (druga ściana konstrukcji)');
+  // silnik: oś w wyjściu się kręci
+  const m8 = new Model(kat), s8 = m8.dodaj('silnik'), o8 = m8.dodaj('os', m8.miejsca('os').find(x => x.el === s8 && x.z.id === 'wyjscie'), { dlugosc: 5 }); const mech8 = new Mechanika(m8); mech8.przelicz();
+  ok(!!o8 && mech8.wirniki.size === 1 && mech8.krec(mech8.wirnik(o8.id), 30) && Math.abs(o8.kat - 30) < 1e-9, 'oś w wyjściu silnika się kręci');
+  // przypinanie innym otworem: belka przesuwa się wzdłuż siebie
+  const m9 = new Model(kat), h9 = m9.dodaj('kadlub'), b9 = m9.dodaj('belka', m9.miejsca('belka').find(x => x.z.id === 'bok:2' && x.strona === 1), { dl: 5 }), x0 = punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0];
+  ok(m9.wlasneOtwory(b9).length === 5 && m9.zmienOtwor(b9, 1) && b9.zaczep === 'otw:1' && Math.abs(Math.abs(punkt(m9.uklad().get(b9.id).m, [0, 0, 0])[0] - x0) - 20) < 1e-6, 'przypięcie następnym otworem przesuwa belkę o moduł'); }
+
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

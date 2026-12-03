@@ -126,7 +126,7 @@ function jeden(d, c, i, j, poza) {
   const cc = { ...c, i, j };
   return { id: [d.grupa, i, j].filter(v => v !== undefined).join(':'), grupa: d.grupa, typ: d.typ, rola: d.rola || 'gniazdo',
     przelotowy: !!d.przelotowy, dlugosc: d.dlugosc !== undefined ? num(d.dlugosc, cc) : 0,
-    p: d.p.map(v => num(v, cc)), n: d.n.slice(), poza: !!poza };
+    p: d.p.map(v => num(v, cc)), n: d.n.slice(), poza: !!poza, ...(d.obrotowy ? { obrotowy: true } : {}) };
 }
 // wszystkie zaczepy części przy tych parametrach
 export function zaczepy(kat, czesc, par, c = kontekst(kat, czesc, par)) {
@@ -262,6 +262,7 @@ export function sprawdzPrzepis(kat, x, swoj = false) {
     if (z.j !== undefined && z.i === undefined) zle('Zaczep „' + z.grupa + '”: zakres „j” wymaga zakresu „i”.');
     if (z.gdy !== undefined && wyr(z.gdy)) o.gdy = z.gdy;
     if (z.pomin !== undefined && wyr(z.pomin)) o.pomin = z.pomin;
+    if (z.obrotowy === true && z.typ === 'krzyzowy') o.obrotowy = true;   // wyjście silnika: oś w tym otworze się kręci
     if (z.typ === 'prowadnica') { if (!wyr(z.dlugosc)) { zle('Zaczep „' + z.grupa + '”: prowadnica potrzebuje „dlugosc” (skok).'); continue; } o.dlugosc = z.dlugosc; }
     else if (z.przelotowy === true) { if (!wyr(z.dlugosc)) { zle('Zaczep „' + z.grupa + '”: otwór przelotowy potrzebuje „dlugosc”.'); continue; } o.przelotowy = true; o.dlugosc = z.dlugosc; }
     c.zaczepy.push(o);
@@ -273,7 +274,7 @@ export function sprawdzPrzepis(kat, x, swoj = false) {
   // części mechaniczne: zębatka (liczba zębów), rodzaj zazębienia, listwa zębata, belki na kołkach
   if (x.zebatka !== undefined && wyr(x.zebatka)) { c.zebatka = x.zebatka; if (['czolowa', 'stozkowa', 'podwojna', 'koronowa', 'slimak'].includes(x.zazebienie)) c.zazebienie = x.zazebienie; if (x.osZebow === 'z') c.osZebow = 'z'; if (Array.isArray(x.srodekZebow) && x.srodekZebow.length === 3 && x.srodekZebow.every(Number.isFinite)) c.srodekZebow = x.srodekZebow.slice(); }
   if (x.listwa && wyr(x.listwa.dlugosc) && wyr(x.listwa.wysokosc)) c.listwa = { dlugosc: x.listwa.dlugosc, wysokosc: x.listwa.wysokosc };
-  for (const f of ['kolkiWszedzie', 'mozeSam']) if (x[f] === true) c[f] = true;
+  for (const f of ['kolkiWszedzie', 'mozeSam', 'silnik']) if (x[f] === true) c[f] = true;
   const g = x.druk && x.druk.gora; c.druk = { gora: Array.isArray(g) && g.length === 3 && g.every(v => v === 0 || v === 1 || v === -1) && g.filter(v => v !== 0).length === 1 ? g.slice() : [0, 0, 1] };
   c.ikona = (Array.isArray(x.ikona) ? x.ikona : []).slice(0, 8).filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object').map(([t, a]) => [t, Object.fromEntries(Object.entries(a).filter(([k, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 300)))]);
   if (!c.ikona.length) c.ikona = [['rect', { x: 6, y: 6, width: 16, height: 16, rx: 3 }]];

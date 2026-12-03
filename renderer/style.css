@@ -115,6 +115,8 @@ header button{-webkit-app-region:no-drag}
 .przes{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 4px 12px}
 .przes .lab{font-size:13px}
 .strz{display:grid;grid-template-columns:repeat(4,36px);gap:4px}
+.strz.dwa{grid-template-columns:repeat(2,36px)}
+.strz .act:disabled{opacity:.35}
 .strz .act{justify-content:center;padding:0;font-size:15px}
 .act{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 12px;border-radius:9px;background:var(--soft)}
 .act:hover{background:var(--seg)}

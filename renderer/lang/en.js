@@ -22,7 +22,7 @@ window.KLOCKI_EN = {
   'Nie udało się otworzyć pliku': 'Could not open the file', 'Nie ma już tego pliku': 'This file no longer exists',
   'Nie udało się zapisać pliku': 'Could not save the file', 'Zapisano': 'Saved', 'Ostatnie': 'Recent',
   'Klocki otwierają tylko pliki .klocki': 'Klocki opens only .klocki files',
-  'Zacznij od kadłuba z półki po lewej': 'Start with a hull from the shelf on the left',
+  'Zacznij od belki, ramy albo kadłuba z półki po lewej': 'Start with a beam, a frame or a hull from the shelf on the left',
   'Widok 3D': '3D view', 'Ustawienia': 'Settings', 'Półka': 'Shelf', 'Usuń': 'Delete',
   // aktualizacje i ustawienia
   'Nowa wersja': 'New version', 'Sprawdzam aktualizacje…': 'Checking for updates…', 'Dostępna wersja': 'Version available',
@@ -72,7 +72,7 @@ window.KLOCKI_EN = {
   'Śmigło': 'Propeller', 'Łopaty': 'Blades', 'Długość łopaty': 'Blade length', 'Maszt': 'Mast',
   'Chwytak': 'Gripper', 'Rodzaj': 'Kind', 'Szczypce': 'Pincers', 'Widły': 'Fork', 'Hak': 'Hook', 'Płetwa': 'Fin',
   // części LEGO i osie
-  'Zacznij od kadłuba — do niego przypina się resztę': 'Start with a hull — everything else attaches to it',
+  'Zacznij od belki, ramy, silnika albo kadłuba — do nich przypina się resztę': 'Start with a beam, a frame, a motor or a hull — everything else attaches to them',
   'Ta część siedzi na osi — najpierw włóż oś w otwór': 'This part sits on an axle — put an axle into a hole first',
   'z pudła LEGO': 'from the LEGO box', 'Z pudła LEGO': 'From the LEGO box',
   'Oś jest za krótka — ta część już się na niej nie mieści.': 'The axle is too short — this part no longer fits on it.',
@@ -137,4 +137,7 @@ window.KLOCKI_EN = {
   'Szosowa': 'Road', 'Balonowa': 'Balloon', 'Traktorowa': 'Tractor', 'Kolce': 'Spikes', 'Szprychy': 'Spokes', 'Gwiazda': 'Star', 'Tarcza': 'Dish', 'Walec': 'Roller', 'Koło łopatkowe': 'Paddle wheel', 'Łopatki': 'Paddles', 'Ścięty': 'Chamfered', 'Łódź': 'Boat', 'Cygaro': 'Cigar', 'Podwozie': 'Chassis', 'Zwężane': 'Tapered', 'Ciężarówka': 'Truck', 'Kokpit': 'Cockpit', 'Okrągła': 'Round', 'Radar': 'Radar', 'Reflektor': 'Searchlight', 'Skośne': 'Swept', 'Flaga': 'Flag', 'Lampa': 'Lamp', 'Kształt łopat': 'Blade shape', 'Szerokie': 'Wide', 'Spiczaste': 'Pointed', 'Łyżka': 'Bucket', 'Statecznik': 'Fin', 'Spojler': 'Spoiler', 'Grzebień': 'Crest', 'Pług': 'Plow', 'Zderzak': 'Bumper', 'Prosty': 'Straight', 'Taran': 'Ram', 'Łyżka koparki': 'Excavator bucket', 'Komin': 'Chimney', 'Rura': 'Pipe', 'Lejek': 'Funnel', 'Burta': 'Side wall', 'Tył': 'Rear', 'Zamknięty': 'Closed', 'Otwarty': 'Open', 'Paka': 'Cargo bed', 'Koparka': 'Excavator',
   'Ta część jeździ w prowadnicy albo w cylindrze — najpierw przypnij jedno z nich': 'This part slides in a guide rail or a cylinder — attach one of them first',
   'Przesuń o otwór': 'Move by one hole', 'W tę stronę nie ma wolnego miejsca': 'There is no free place in that direction', 'w lewo': 'left', 'w górę': 'up', 'w dół': 'down', 'w prawo': 'right',
+  'Przypięta otworem': 'Pinned by hole', 'Przypnij innym otworem': 'Pin by another hole', 'poprzednim': 'previous', 'następnym': 'next',
+  'Silniki': 'Motors', 'Silnik': 'Motor', 'Średni': 'Medium', 'Duży': 'Large',
+  'Ta część jest spięta z inną, ale ich otwory się nie spotykają.': 'This part is linked with another, but their holes do not meet.',
 };

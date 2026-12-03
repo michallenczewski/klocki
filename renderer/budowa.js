@@ -19,6 +19,7 @@ export function wykonaj(kat, plan) {
       const otw = (e, zid, st) => m.otworyDoSpiecia(e).find(x => x.z.id === zid && (st === 1 || st === -1 ? x.strona === st : true));
       const oa = otw(a, s.zaczepA, s.stronaA), ob = otw(b, s.zaczepB, s.stronaB);
       if (!oa || !ob) { const lista = e => [...new Set(m.otworyDoSpiecia(e).map(x => x.z.id + (x.strona ? ' (strona ' + x.strona + ')' : '')))].slice(0, 30).join(', '); bledy.push(gdzie + 'nie ma wolnego otworu do spięcia. Wolne otwory „' + s.a + '”: ' + lista(a) + '; „' + s.b + '”: ' + lista(b) + '.'); return; }
+      if (Math.abs(oa.n[0] * ob.n[0] + oa.n[1] * ob.n[1] + oa.n[2] * ob.n[2]) < 0.99) { bledy.push(gdzie + 'te otwory nie są równoległe — kołek ich nie połączy.'); return; }
       const sp = m.spnij(oa, ob), mech = new Mechanika(m); mech.przelicz();
       if (mech.konflikty.some(x => x.rodzaj === 'spiecie')) { m.rozepnij(sp.id); bledy.push(gdzie + 'te otwory się nie spotkają — części są za krótkie albo żadna się nie obraca (dodaj "luz": true).'); }
       return;
