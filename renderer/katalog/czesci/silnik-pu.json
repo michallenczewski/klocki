@@ -1,0 +1,45 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "silnik-pu", "nazwa": "Silnik Powered Up", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M4 10l2-2h11l2 2v8l-2 2H6l-2-2z" }], ["path", { "d": "M19 14h6" }], ["path", { "d": "M8 12h7v4H8z" }]],
+  "parametry": [
+    { "id": "rozmiar", "nazwa": "Rozmiar", "typ": "lista", "opcje": [{ "id": "l", "nazwa": "L" }, { "id": "xl", "nazwa": "XL" }], "domyslnie": "l" },
+    { "id": "bieg", "nazwa": "Kierunek", "typ": "lista", "opcje": [{ "id": "przod", "nazwa": "Naprzód" }, { "id": "stop", "nazwa": "Stop" }, { "id": "tyl", "nazwa": "Wstecz" }], "domyslnie": "przod" },
+    { "id": "moc", "nazwa": "Moc", "typ": "liczba", "min": 10, "max": 100, "krok": 10, "domyslnie": 100 }
+  ],
+  "zmienne": {
+    "xl": "rozmiar == 'xl' ? 1 : 0",
+    "W": "xl ? 5 : 3",
+    "Hm": "xl ? 5 : 4",
+    "S": "W*M - LUZ",
+    "HH": "Hm*M - LUZ",
+    "Hz": "Hm*M/2",
+    "F": "4*M",
+    "FB": "xl ? 3 : 1",
+    "RB": "xl ? 2 : 1",
+    "a": "S/2 - 3",
+    "dol": 4,
+    "gora": "Hm*M - 4",
+    "c": 10
+  },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["F - FB*M/2 - 1", 0, "Hz"], "rozmiar": ["FB*M", "S", "HH"] },
+    { "ksztalt": "prostopadloscian", "srodek": ["-F + RB*M/2 + 1", 0, "Hz"], "rozmiar": ["RB*M", "S", "HH"] },
+    { "ksztalt": "profil", "os": "x", "srodek": ["(RB - FB)*M/2", 0, 0], "grubosc": "(8 - RB - FB)*M + 4",
+      "punkty": [["-a + c", "dol"], ["a - c", "dol"], ["a", "dol + c"], ["a", "gora - c"], ["a - c", "gora"], ["-a + c", "gora"], ["-a", "gora - c"], ["-a", "dol + c"]] },
+    { "ksztalt": "prostopadloscian", "srodek": ["(RB - FB)*M/2", 0, "gora"], "rozmiar": ["2*M", "M", 4], "rola": "otwor" }
+  ],
+  "zaczepy": [
+    { "grupa": "wyjscie", "typ": "krzyzowy", "rola": "gniazdo", "obrotowy": true, "przelotowy": true, "dlugosc": "M - LUZ", "p": ["F - M/2", 0, "Hz"], "n": [1, 0, 0] },
+    { "grupa": "bok", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, "xl ? 9 : 1"],
+      "p": ["xl ? (i % 2 == 0 ? -2.5*M : i < 6 ? 2.5*M : 1.5*M) : -3.5*M", 0, "xl ? (i < 2 ? 2.5*M : i < 4 ? 1.5*M : i < 6 ? 3.5*M : i < 8 ? 0.5*M : 4.5*M) : (i == 0 ? M : 3*M)"], "n": [0, 1, 0] },
+    { "grupa": "lewo", "typ": "okragly", "rola": "gniazdo", "i": [0, 1], "j": [0, "xl"],
+      "p": ["j == 0 ? 3.5*M : -3.5*M", "W*M/2", "Hz + (i*2 - 1)*M/2"], "n": [0, 1, 0] },
+    { "grupa": "prawo", "typ": "okragly", "rola": "gniazdo", "i": [0, 1], "j": [0, "xl"],
+      "p": ["j == 0 ? 3.5*M : -3.5*M", "-W*M/2", "Hz + (i*2 - 1)*M/2"], "n": [0, -1, 0] }
+  ],
+  "mocowanie": [["bok", 0]],
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "silnik": { "obroty": "rozmiar == 'xl' ? 330 : 315" },
+  "druk": { "gora": [0, 0, 1] }
+}

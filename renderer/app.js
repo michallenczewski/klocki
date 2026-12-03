@@ -78,7 +78,7 @@ let szuflada = null;   // id otwartej kategorii
 function polka() {
   const n = $('#polka'); n.textContent = ''; let byloLego = false;
   for (const k of kategorie()) {
-    if ((k.lego || k.id === 'moje') && !byloLego) { byloLego = true; const kr = document.createElement('div'); kr.className = 'pkre'; n.append(kr); }
+    if (k.id === 'moje' && !byloLego) { byloLego = true; const kr = document.createElement('div'); kr.className = 'pkre'; n.append(kr); }
     const b = document.createElement('button'), on = (reka && rekaPrzenies == null && k.czesci.includes(reka)) || szuflada === k.id;
     b.className = 'pk' + (on ? ' on' : ''); b.dataset.tip = k.nazwa; b.dataset.kat = k.id; if (k.lego) b.dataset.tip2 = _t('z pudła LEGO');
     b.setAttribute('aria-label', _t(k.nazwa)); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-haspopup', 'true');
@@ -101,6 +101,8 @@ function otworzSzuflade(id) {
     const c = model.czesc({ typ }), b = document.createElement('button'), s = document.createElement('span'), on = reka === typ && rekaPrzenies == null;
     b.className = 'sz' + (on ? ' on' : ''); b.dataset.typ = typ; b.setAttribute('aria-pressed', String(on));
     s.textContent = _t(c.nazwa); b.append(ikona(c.ikona), s);
+    // skąd część: klocek z pudła LEGO czy do wydrukowania
+    const zn = document.createElement('span'); zn.className = 'zn' + (c.pochodzenie === 'lego' || c.lacznik ? '' : ' druk'); zn.textContent = _t(c.pochodzenie === 'lego' || c.lacznik ? 'z pudła' : 'do druku'); b.append(zn);
     b.onclick = () => { const kb = przyciskTypu(typ); otworzSzuflade(null); wezDoReki(typ, kb); };
     sz.append(b);
   }

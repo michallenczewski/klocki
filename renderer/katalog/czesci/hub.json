@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "hub", "nazwa": "Hub", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 6, "y": 5, "width": 16, "height": 18, "rx": 2 }], ["path", { "d": "M3 8v12M25 8v12" }], ["circle", { "cx": 14, "cy": 14, "r": 3 }]],
+  "parametry": [],
+  "zmienne": { "L": "9*M - LUZ", "T": "M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "2.5*M"], "rozmiar": ["L", "7*M - LUZ", "5*M - LUZ"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, "3.75*M", "M/2"], "rozmiar": ["L", "1.5*M - LUZ", "T"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, "-3.75*M", "M/2"], "rozmiar": ["L", "1.5*M - LUZ", "T"] },
+    { "ksztalt": "walec", "os": "z", "srodek": ["2*M", 0, "5*M - 1"], "r": "M", "h": 4, "segmenty": 32, "rola": "otwor" },
+    { "ksztalt": "prostopadloscian", "srodek": ["-1.5*M", 0, "5*M - 1"], "rozmiar": ["3*M", "4*M", 4], "rola": "otwor" },
+    { "ksztalt": "szereg", "ile": 2, "krok": [0, "3*M", 0], "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": ["4.5*M - 1", "-1.5*M", "3.5*M"], "rozmiar": [6, "M", "M/2"], "rola": "otwor" }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "T", "i": [0, 3], "j": [0, 1],
+      "p": ["(i < 2 ? i*2 - 4 : i*2 - 2)*M", "(j*2 - 1)*4*M", "M/2"], "n": [0, 0, 1] }
+  ],
+  "mocowanie": [["otw", 0, 0], ["otw", 1, 0]],
+  "mozeSam": true,
+  "druk": { "gora": [0, 0, 1] }
+}

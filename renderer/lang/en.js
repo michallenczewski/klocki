@@ -122,8 +122,7 @@ window.KLOCKI_EN = {
   'Ślimak hamuje: da się nim kręcić, ale zębatka nim nie pokręci': 'The worm locks: you can turn it, but the gear cannot turn the worm',
   'Czerwone części są spięte, ale ich otwory się nie spotykają. Zmień długość albo rozepnij.': 'The red parts are linked but their holes do not meet. Change a length or unlink them.',
   'Wysunięcie': 'Offset', 'Z otworem': 'With hole', 'Z rączką': 'With handle', 'Moje części': 'My parts',
-  'Listwa zębata': 'Gear rack', 'Prowadnica': 'Guide rail', 'Ślimak': 'Worm gear', 'Zębatka koronowa 24': 'Crown gear 24', 'Zębatka podwójnie stożkowa': 'Double bevel gear', 'Zębatka stożkowa': 'Bevel gear',
-  'Kadłuby': 'Hulls', 'Koła': 'Wheels', 'Nadbudowa': 'Superstructure', 'Dodatki': 'Extras', 'Mechanizmy': 'Mechanisms', 'Osie i łączniki': 'Axles and connectors', 'Belki': 'Beams', 'Zębatki': 'Gears',
+  'Listwa zębata': 'Gear rack', 'Prowadnica': 'Guide rail', 'Ślimak': 'Worm gear', 'Zębatka koronowa 24': 'Crown gear 24', 'Zębatka podwójnie stożkowa': 'Double bevel gear', 'Zębatka stożkowa': 'Bevel gear', 'Koła': 'Wheels', 'Dodatki': 'Extras', 'Osie i łączniki': 'Axles and connectors', 'Zębatki': 'Gears',
   'Części': 'Parts',
   // klocki Technic i części ruchome
   'Belka cienka': 'Thin beam', 'Belka na oś': 'Axle beam', 'Belka L': 'L beam', 'Belka T': 'T beam', 'Belka kątowa': 'Angled beam', 'Rama': 'Frame',
@@ -135,8 +134,7 @@ window.KLOCKI_EN = {
   'Szosowa': 'Road', 'Balonowa': 'Balloon', 'Traktorowa': 'Tractor', 'Kolce': 'Spikes', 'Szprychy': 'Spokes', 'Gwiazda': 'Star', 'Tarcza': 'Dish', 'Walec': 'Roller', 'Koło łopatkowe': 'Paddle wheel', 'Łopatki': 'Paddles', 'Ścięty': 'Chamfered', 'Łódź': 'Boat', 'Cygaro': 'Cigar', 'Podwozie': 'Chassis', 'Zwężane': 'Tapered', 'Ciężarówka': 'Truck', 'Kokpit': 'Cockpit', 'Okrągła': 'Round', 'Radar': 'Radar', 'Reflektor': 'Searchlight', 'Skośne': 'Swept', 'Flaga': 'Flag', 'Lampa': 'Lamp', 'Kształt łopat': 'Blade shape', 'Szerokie': 'Wide', 'Spiczaste': 'Pointed', 'Łyżka': 'Bucket', 'Statecznik': 'Fin', 'Spojler': 'Spoiler', 'Grzebień': 'Crest', 'Pług': 'Plow', 'Zderzak': 'Bumper', 'Prosty': 'Straight', 'Taran': 'Ram', 'Łyżka koparki': 'Excavator bucket', 'Komin': 'Chimney', 'Rura': 'Pipe', 'Lejek': 'Funnel', 'Burta': 'Side wall', 'Tył': 'Rear', 'Zamknięty': 'Closed', 'Otwarty': 'Open', 'Paka': 'Cargo bed', 'Koparka': 'Excavator',
   'Ta część jeździ w prowadnicy albo w cylindrze — najpierw przypnij jedno z nich': 'This part slides in a guide rail or a cylinder — attach one of them first',
   'Przesuń o otwór': 'Move by one hole', 'W tę stronę nie ma wolnego miejsca': 'There is no free place in that direction', 'w lewo': 'left', 'w górę': 'up', 'w dół': 'down', 'w prawo': 'right',
-  'Przypięta otworem': 'Pinned by hole', 'Przypnij innym otworem': 'Pin by another hole', 'poprzednim': 'previous', 'następnym': 'next',
-  'Silniki': 'Motors', 'Silnik': 'Motor', 'Średni': 'Medium', 'Duży': 'Large',
+  'Przypięta otworem': 'Pinned by hole', 'Przypnij innym otworem': 'Pin by another hole', 'poprzednim': 'previous', 'następnym': 'next', 'Silnik': 'Motor',
   'Ta część jest spięta z inną, ale ich otwory się nie spotykają.': 'This part is linked with another, but their holes do not meet.',
   'Wieża przełożeń 1:625': 'Gear tower 1:625', 'Czworonóg': 'Four-legged walker', 'Pełzak': 'Crawler',
   // jazda po torze
@@ -155,4 +153,6 @@ window.KLOCKI_EN = {
   'Jeżdżą': 'They drive', 'Chodzą': 'They walk', 'Pracują w miejscu': 'They work in place', 'Wybierz maszynę i ją przerób': 'Pick a machine and rebuild it', 'albo weź pierwszą część z półki po lewej i zbuduj coś od zera': 'or take the first part from the shelf on the left and build something from scratch',
   'Zamień na…': 'Swap for…',
   'Klocki LEGO': 'LEGO bricks', 'Mam': 'Have it',
+  'Silnik Powered Up': 'Powered Up motor', 'Serwo': 'Servo', 'Skrzynka baterii': 'Battery box', 'Hub': 'Hub', 'Akumulator z pilotem': 'Rechargeable battery with remote', 'M': 'M', 'L': 'L', 'XL': 'XL',
+  'Belki i ramy': 'Beams and frames', 'Silniki i zasilanie': 'Motors and power', 'Nadwozie': 'Bodywork', 'do druku': 'to print', 'z pudła': 'from the box',
 };

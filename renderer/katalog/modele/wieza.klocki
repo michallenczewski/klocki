@@ -6,7 +6,9 @@
    "id": 1,
    "typ": "silnik",
    "parametry": {
-    "rozmiar": "sredni"
+    "rozmiar": "sredni",
+    "bieg": "przod",
+    "moc": 100
    },
    "rodzic": null,
    "zaczep": null,

@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "skrzynka-baterii", "nazwa": "Skrzynka baterii", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 3, "y": 7, "width": 22, "height": 15, "rx": 2 }], ["path", { "d": "M12 7V5h4v2" }], ["path", { "d": "M8 14.5h3M17 14.5h3M18.5 13v3" }]],
+  "parametry": [],
+  "zmienne": { "L": "11*M - LUZ", "S": "4*M - LUZ", "HH": "8*M - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": ["-4.5*M", 0, "4*M"], "rozmiar": ["2*M - LUZ", "S", "HH"] },
+    { "ksztalt": "prostopadloscian", "srodek": ["4.5*M", 0, "4*M"], "rozmiar": ["2*M - LUZ", "S", "HH"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "4*M - 2"], "rozmiar": ["L - 4", "S - 4", "HH - 4"] },
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "8*M - 6"], "rozmiar": ["2*M", "M", 10] },
+    { "ksztalt": "szereg", "ile": 3, "krok": ["2*M", 0, 0], "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": ["-2*M", 0, "3.5*M"], "rozmiar": [6, "S", "5*M"] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, 2], "j": [0, 1],
+      "p": ["(j*2 - 1)*5*M", 0, "(i + 3)*M"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw", 0, 0]],
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "druk": { "gora": [0, 0, 1] }
+}
