@@ -286,7 +286,10 @@ header button{-webkit-app-region:no-drag}
 .cwiersz .glowny{height:34px;padding:0 16px;border-radius:9px}
 #claudeBledy{display:flex;flex-direction:column;gap:6px}
 #claudeBledy:empty,#claudeWlasne:empty{display:none}
-#claudeWynik{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--soft)}
+#claudeWynik{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--soft)}
+#claudeWynik>#claudeMini{flex:1 0 100%;margin-bottom:0}
+#claudeWynik>#claudeIkona:empty{display:none}
+#claudeNazwa{flex:1;min-width:0}
 .pacts.poziomo{flex-direction:row}
 .pacts.poziomo .act{background:var(--seg)}
 .act.mocny{background:var(--accent)!important;color:#111;font-weight:600}

@@ -8,6 +8,7 @@ import { Model, FORMAT, WERSJA } from './model.js';
 import { Bryly } from './bryly-klient.js';
 import { drukOkno } from './druk-okno.js';
 import { Mechanika } from './mechanika.js';
+import { punkt } from './macierze.js';
 import { losuj, silnikBezRoboty, sprawna } from './losuj.js';
 import { dokladneMiejsca } from './dokladnie.js';
 import { Jazda, TORY } from './jazda.js';
@@ -965,7 +966,7 @@ async function claudeRysuj() {
   $('#claudeWyslij').disabled = claudeTrwa; $('#claudeOpis').disabled = claudeTrwa;
   $('#claudeWynik').hidden = !claudeMa;
   { const ik = $('#claudeIkona'); ik.textContent = ''; if (claudeMa && claudeMa.rodzaj === 'czesc' && Array.isArray(claudeMa.czesc.ikona)) ik.append(ikona(claudeMa.czesc.ikona)); }
-  pokazMiniature(claudeMa && claudeMa.rodzaj === 'czesc' ? claudeMa.czesc : null);
+  pokazMiniature(claudeMa);
   if (claudeMa) { $('#claudeNazwa').textContent = _t(claudeMa.nazwa); $('#claudeBierz').querySelector('span').textContent = _t(claudeMa.rodzaj === 'czesc' ? 'Dodaj na półkę' : 'Otwórz model'); }
   const l = $('#claudeWlasne'); l.textContent = '';
   if (wlasne().length) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Części od Claude\'a na półce'); l.append(h); }
@@ -1002,7 +1003,7 @@ async function claudeWyslij() {
   else if (r.bledy.length) claudeKomunikat([_t('Po trzech próbach wciąż coś się nie zgadza. Spróbuj opisać to prościej albo inaczej.'), ...r.bledy.slice(0, 3)]);
   else {
     claudeMa = co === 'czesc' ? { rodzaj: 'czesc', nazwa: r.wynik.nazwa, czesc: r.wynik } : { rodzaj: 'model', nazwa: r.wynik.nazwa || 'Model od Claude\'a', model: r.wynik.model };
-    claudeKomunikat([], _t('Gotowe') + (r.proby > 1 ? ' · ' + _ile(r.proby - 1, 'poprawka', 'poprawki', 'poprawek') : ''));
+    claudeKomunikat([], _t('Gotowe') + (r.proby > 1 ? ' · ' + _ile(r.proby - 1, 'poprawka', 'poprawki', 'poprawek') : '') + (r.pominiete ? ' · ' + _t('bez') + ' ' + _ile(r.pominiete, 'części, która nie pasowała', 'części, które nie pasowały', 'części, które nie pasowały') : ''));
   }
   claudeRysuj();
 }
@@ -1022,14 +1023,30 @@ function obrazekCzesci(c) {
 }
 // Miniatura gotowej części: prawdziwa bryła (z wątku) obracana powoli nad nazwą; gdy jej nie ma — sama ikona
 let miniStop = null, miniDla = null;
-async function pokazMiniature(c) {
-  const cv = $('#claudeMini'); if (miniDla === c) return; miniDla = c;
+// miniatura wyniku od Claude'a: część albo cały model (zgłoszenie 3.12.2026: przy modelu pusta ramka wypychała guziki)
+async function pokazMiniature(ma) {
+  const cv = $('#claudeMini'); if (ma && miniDla === ma) return; miniDla = ma || null;
   if (miniStop) { miniStop(); miniStop = null; }
-  cv.hidden = true; if (!c) return;
-  const par = domyslne(c), prym = brylaCzesci({ ...kat, czesci: { ...kat.czesci, [c.id]: c } }, c, par), zacz = zaczepyCzesci({ ...kat, czesci: { ...kat.czesci, [c.id]: c } }, c, par);
-  const w = await bryly.czekaj('M:' + c.id + JSON.stringify(par), () => ({ prymitywy: prym, zaczepy: zacz, gora: goraDruku(c) }));
-  if (miniDla !== c || !w || !w.calosc) return;
-  cv.hidden = false; $('#claudeIkona').textContent = ''; miniStop = miniatura(cv, w.calosc, root.dataset.theme === 'light' ? 'light' : 'dark');
+  cv.hidden = true; if (!ma) return;
+  let siatka = null;
+  if (ma.rodzaj === 'czesc') {
+    const c = ma.czesc, kk = { ...kat, czesci: { ...kat.czesci, [c.id]: c } }, par = domyslne(c);
+    const w = await bryly.czekaj('M:' + c.id + JSON.stringify(par), () => ({ prymitywy: brylaCzesci(kk, c, par), zaczepy: zaczepyCzesci(kk, c, par), gora: goraDruku(c) })); siatka = w && w.calosc;
+  } else siatka = await siatkaModelu(ma.model);
+  if (miniDla !== ma || !siatka || !siatka.t.length) return;
+  cv.hidden = false; $('#claudeIkona').textContent = ''; miniStop = miniatura(cv, siatka, root.dataset.theme === 'light' ? 'light' : 'dark');
+}
+// jedna siatka z brył wszystkich części modelu, każda w swoim miejscu (do miniatury)
+async function siatkaModelu(plik) {
+  const m = new Model(kat); try { m.zPliku(JSON.parse(JSON.stringify(plik))); } catch (e) { return null; }
+  const u = m.uklad(), v = [], t = [];
+  for (const e of m.elementy) {
+    if (m.czesc(e).lacznik && e.typ !== 'os') continue;
+    const s = await brylaEl(m, e); if (!s) continue; const mm = u.get(e.id).m, o = v.length / 3;
+    for (let i = 0; i < s.v.length; i += 3) { const p = punkt(mm, [s.v[i], s.v[i + 1], s.v[i + 2]]); v.push(p[0], p[1], p[2]); }
+    for (const k of s.t) t.push(k + o);
+  }
+  return { v: new Float32Array(v), t: new Uint32Array(t) };
 }
 async function claudeBierz() {
   const m = claudeMa; if (!m) return;

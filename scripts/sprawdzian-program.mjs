@@ -83,6 +83,16 @@ const SCENARIUSZ = `(async () => {
     // gotowa część na półkę: w szufladzie „Moje części” ma miniaturę 3D
     if (formJest && w.czekanie.gotowe) { await T.claudeBierz(); await czekaj(300); document.querySelector('#polka [data-kat="moje"]').click(); let img = false; for (let i = 0; i < 50 && !img; i++) { await czekaj(100); img = !!document.querySelector('#szuflada .sz.mini .obr img'); } w.czekanie.szuflada = img; T.szuflada(null); }
     T.claudeUdawaj = null; T.claude(false); }
+  // model od Claude'a: okienko wyniku ma miniaturę modelu, a nazwa i guziki mieszczą się w ramce (zgłoszenie 3.12.2026)
+  { T.claudeUdawaj = async () => { await czekaj(300); const P = String.fromCharCode(96).repeat(3); return { text: P + 'json\\n' + JSON.stringify({ nazwa: 'Wieża próbna', kroki: [{ id: 'a', typ: 'belka', parametry: { dl: 7 } }, { id: 'b', typ: 'belka', na: 'a', zaczep: 'otw:3', strona: 1 }] }) + '\\n' + P }; };
+    T.claude(true); await czekaj(300); const formJest = !document.querySelector('#claudeForm').hidden;
+    if (formJest) { document.querySelector('#claudeCo [data-c="model"]').click(); document.querySelector('#claudeOpis').value = 'wieża próbna'; T.claudeWyslij();
+      let gotowe = false; for (let i = 0; i < 300 && !gotowe; i++) { await czekaj(100); gotowe = !document.querySelector('#claudeWynik').hidden; }
+      let mini = false; for (let i = 0; i < 80 && !mini; i++) { await czekaj(100); mini = !document.querySelector('#claudeMini').hidden; }
+      const k = document.querySelector('#claudeWynik').getBoundingClientRect(), b = document.querySelector('#claudeBierz').getBoundingClientRect(), n = document.querySelector('#claudeNazwa').getBoundingClientRect();
+      w.claudeModel = { gotowe, mini, miesci: b.right <= k.right + 0.5 && n.right <= k.right + 0.5 && b.bottom <= k.bottom + 0.5, bledy: document.querySelector('#claudeBledy').textContent.slice(0, 300) }; }
+    else w.claudeModel = { formJest };
+    T.claudeUdawaj = null; T.claude(false); }
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
 })()`;
@@ -111,6 +121,7 @@ try {
   ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);
   ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[0].start && wynik.silnik[1].n === 0 && wynik.silnik[1].korb === 1 && !wynik.silnik[1].start && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].korb === 0 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
   ok(wynik.gaz.g0 === 10 && wynik.gaz.guziki === 0 && wynik.gaz.v2 > wynik.gaz.v1 * 1.5, 'silniki kręcą się stałą, wolną prędkością, w Jedź nie ma wyboru prędkości: ' + JSON.stringify(wynik.gaz));
+  ok(wynik.claudeModel.formJest === false || (wynik.claudeModel.gotowe && wynik.claudeModel.mini && wynik.claudeModel.miesci), 'model od Claude\'a: miniatura modelu, nazwa i guziki w ramce: ' + JSON.stringify(wynik.claudeModel));
   ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini && wynik.czekanie.szuflada), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(wynik.pasekKoniec <= 8, 'na końcu dolnego paska nie ma pustego miejsca: ' + wynik.pasekKoniec + ' px');
   ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));

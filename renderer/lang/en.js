@@ -95,7 +95,7 @@ window.KLOCKI_EN = {
   'Opisz część, np. „łyżka koparki z zębami” albo „skrzydło jak u nietoperza”': 'Describe a part, e.g. “a digger bucket with teeth” or “a bat-like wing”',
   'Opisz model, np. „łódź-pająk z sześcioma nogami” albo „wóz strażacki z drabiną”': 'Describe a model, e.g. “a spider boat with six legs” or “a fire engine with a ladder”',
   "Części od Claude'a na półce": 'Parts from Claude on the shelf', 'usuń': 'remove', 'Najpierw opisz, czego potrzebujesz': 'Describe what you need first',
-  'Gotowe': 'Done', 'poprawka': 'fix', 'poprawki': 'fixes', 'poprawek': 'fixes',
+  'Gotowe': 'Done', 'bez': 'without', 'części, która nie pasowała': 'part that did not fit', 'części, które nie pasowały': 'parts that did not fit', 'poprawka': 'fix', 'poprawki': 'fixes', 'poprawek': 'fixes',
   'Po trzech próbach wciąż coś się nie zgadza. Spróbuj opisać to prościej albo inaczej.': 'After three tries something is still off. Try describing it more simply or differently.',
   "Model od Claude'a": 'Model from Claude', 'Nie udało się zapisać części': 'Could not save the part', 'Nowa część jest na półce': 'The new part is on the shelf',
   'Ta część jest w modelu — najpierw ją z niego usuń': 'This part is used in the model — remove it from there first',

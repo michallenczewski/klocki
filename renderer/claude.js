@@ -161,10 +161,36 @@ export function probaModelu(m) {
   if (!bledy.length && naped && !sprawna(m)) bledy.push('Mechanizm zacina się albo w ruchu części wchodzą w siebie — sprawdź zębatki i długości dźwigni.');
   return bledy;
 }
-export function zbudujModel(kat, opis, { zapytaj, postep }) {
-  return rozmowa(systemModelu(kat), 'Zbuduj: ' + opis, zapytaj, async dane => {
-    const w = wykonaj(kat, dane);
+// Ratunek po ostatniej próbie (zgłoszenie 3.12.2026: dziwne opisy Stefana kończyły się odmową): z tego, co dało się
+// złożyć, program zdejmuje części, które w coś wchodzą, silnik bez roboty i zębatki, które blokują mechanizm — od
+// najpóźniej dodanych. Model wraca, jeśli zostało z niego co najmniej pół (i nie mniej niż 4 części) i przechodzi próbę.
+export function ratujModel(m) {
+  const czesci = () => m.elementy.filter(e => !m.czesc(e).lacznik).length, n0 = czesci(), usuniete = [];
+  const zdejmij = id => { const e = m.el(id); if (!e) return false; usuniete.push(m.czesc(e).nazwa); m.usun(id); return true; };
+  for (let krok = 0; krok < 40; krok++) {
+    const sc = m.scisle; m.scisle = true; m.zmiana();
+    const zle = [...m.uwagi().keys(), ...[...m.uklad()].filter(([, u]) => u.ostrzezenia.length).map(([id]) => id)].filter(id => m.el(id));
+    m.scisle = sc; m.zmiana();
+    if (zle.length) { zdejmij(Math.max(...zle)); continue; }
+    const mech = new Mechanika(m); mech.przelicz();
+    if (mech.konflikty.length) { zdejmij(Math.max(...mech.konflikty.flatMap(k => k.ids))); continue; }
+    if (silnikBezRoboty(m, mech)) { const s = m.elementy.filter(e => m.czesc(e).silnik); if (s.length && zdejmij(s[s.length - 1].id)) continue; }
+    break;
+  }
+  const n = czesci();
+  if (n < 4 || n < n0 / 2 || probaModelu(m).length) return null;
+  return usuniete;
+}
+export async function zbudujModel(kat, opis, { zapytaj, postep }) {
+  let ostatni = null;
+  const r = await rozmowa(systemModelu(kat), 'Zbuduj: ' + opis, zapytaj, async dane => {
+    const w = wykonaj(kat, dane); ostatni = w;
     const bledy = w.bledy.length ? w.bledy : probaModelu(w.model);
     return { bledy, wynik: bledy.length ? null : { model: w.model.doPliku(), nazwa: w.nazwa, uwagi: w.uwagi } };
   }, postep);
+  if (r && !r.blad && r.bledy && r.bledy.length && ostatni && ostatni.model.elementy.length) {
+    const usuniete = ratujModel(ostatni.model);
+    if (usuniete) return { ...r, bledy: [], wynik: { model: ostatni.model.doPliku(), nazwa: ostatni.nazwa, uwagi: ostatni.uwagi }, pominiete: usuniete.length };
+  }
+  return r;
 }

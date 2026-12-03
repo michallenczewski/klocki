@@ -11,7 +11,7 @@ import { Mechanika } from '../renderer/mechanika.js';
 import { losuj, jedzie, napedy, silnikBezRoboty } from '../renderer/losuj.js';
 import { Jazda, TORY, odcinek } from '../renderer/jazda.js';
 import { wykonaj } from '../renderer/budowa.js';
-import { nowaCzesc, zbudujModel, wyjmijJson, systemCzesci, systemModelu } from '../renderer/claude.js';
+import { nowaCzesc, zbudujModel, wyjmijJson, systemCzesci, systemModelu, ratujModel, probaModelu } from '../renderer/claude.js';
 import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
 
 const R = fileURLToPath(new URL('../renderer/', import.meta.url));
@@ -823,6 +823,14 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
       for (let i = 0; i < 6; i++) { const u = m.uklad(), a = sa.transform(u.get(A.id).m), b = sb.transform(u.get(B.id).m); wsp = Math.max(wsp, Manifold.intersection(a, b).volume() * 0.064); szp = Math.max(szp, a.minGap(b, 20) * 0.4); me.krec(w, 360 / m.parametry(A).zeby / 6 + 1); }
       pary.set(k, { wsp: +wsp.toFixed(1), szp: +szp.toFixed(2) }); } }
   ok(pary.size >= 2 && [...pary.values()].every(p => p.wsp <= 8 && p.szp <= 0.3), 'zazębione zębatki stożkowe dotykają się i nie wchodzą w siebie przez cały obrót: ' + JSON.stringify([...pary])); }
+
+/* --- zgłoszone 3.12.2026: model od Claude'a z jedną niepasującą częścią przepadał; program zdejmuje ją i oddaje resztę --- */
+{ const d = JSON.parse(readFileSync(join(R, 'katalog/modele/lazik.klocki'), 'utf8')), m = new Model(kat); m.zPliku(d);
+  const e = m.elementy.find(x => !m.czesc(x).lacznik && x.rodzic != null && !m.dzieci(x.id).length), id = Math.max(...m.elementy.map(x => x.id)) + 1;
+  const d2 = m.doPliku(); d2.elementy.push({ ...JSON.parse(JSON.stringify(e)), id }); const m2 = new Model(kat); m2.zPliku(d2);
+  const przed = probaModelu(m2).length, u = ratujModel(m2);
+  ok(przed > 0 && Array.isArray(u) && u.length === 1 && !m2.el(id) && probaModelu(m2).length === 0, 'ratunek modelu zdejmuje część, która wchodzi w inną, i zostawia resztę: ' + JSON.stringify({ przed, u }));
+  const m3 = new Model(kat); m3.zPliku({ format: 'klocki', wersja: 4, elementy: [], polaczenia: [] }); ok(ratujModel(m3) === null, 'z pustego modelu nie ma czego ratować'); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;
