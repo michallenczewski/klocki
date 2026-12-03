@@ -111,7 +111,9 @@ header button{-webkit-app-region:no-drag}
 .pkre{height:1px;margin:4px 8px;background:var(--line);flex:none}
 #polka .pk{width:60px;height:60px;border-radius:15px}
 #polka .pk>svg{width:34px;height:34px}
-#polka{top:calc(50% - 20px);max-height:calc(100vh - 170px);overflow-y:auto;scrollbar-width:none}
+#polka{top:calc(50% - 15px);max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:none}
+/* niższe okno: półka z „Moimi częściami” i „Zamów część” mieści się bez przewijania */
+@media (max-height:860px){#polka .pk{width:54px;height:54px;border-radius:14px}#polka .pk>svg{width:31px;height:31px}}
 /* zamawianie części u Claude'a: ostatni guzik półki, za kreską, w kolorze akcentu (odróżnia się od kategorii) */
 #polka .pk.claude{color:var(--accent)}
 #galeria .gduzy.claude{color:var(--accent)}
