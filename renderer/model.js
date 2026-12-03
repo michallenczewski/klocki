@@ -4,7 +4,7 @@
 import * as K from './katalog.js';
 import { JEDN, razy, przesun, obrot, zWektoraNaWektor, punkt, kierunek, odwroc, OSIE } from './macierze.js';
 
-export const FORMAT = 'klocki', WERSJA = 2;
+export const FORMAT = 'klocki', WERSJA = 3;
 const M = 20;
 
 // łączniki LEGO (kupione albo drukowane) opisuje program, a nie przepis z katalogu
@@ -67,7 +67,7 @@ function obbNachodza(A, B) {
 const blisko = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.5;
 
 export class Model {
-  constructor(kat) { this.kat = kat; this.elementy = []; this.spiecia = []; this.nast = 1; this._uklad = null; }
+  constructor(kat) { this.kat = kat; this.elementy = []; this.spiecia = []; this.naped = null; this.nast = 1; this._uklad = null; }
 
   // łączniki programu mają pierwszeństwo przed katalogiem (część z półki nie może ich przesłonić)
   czesc(el) { const t = el && el.typ; return typeof t !== 'string' ? null : Object.hasOwn(LACZNIKI, t) ? LACZNIKI[t] : Object.hasOwn(this.kat.czesci, t) ? this.kat.czesci[t] : null; }
@@ -124,7 +124,7 @@ export class Model {
   pudla(el) { return this.bryla(el).filter(b => b.rola !== 'otwor').map(b => this.pudlo(el, [b])).filter(Boolean); }
   el(id) { return this.elementy.find(e => e.id === id) || null; }
   dzieci(id) { return this.elementy.filter(e => e.rodzic === id); }
-  zmiana() { this._uklad = null; this._uwagi = null; this._zepsute = null; }
+  zmiana() { this._uklad = null; this._uwagi = null; this._zepsute = null; this.zmian = (this.zmian || 0) + 1; }   // zmian: licznik (klucze pamięci podręcznej w oknie)
 
   /* ---------- położenia ---------- */
   // id → { m: macierz w świecie (jednostki LDraw), ostrzezenia: [] }
@@ -236,7 +236,18 @@ export class Model {
     for (let i = 0; i < cz.length; i++) for (let j = i + 1; j < cz.length; j++) {
       const a = cz[i], b = cz[j];
       if (a.rodzic === b.id || b.rodzic === a.id) continue;
-      if (this.czesc(a).zebatka !== undefined && this.czesc(b).zebatka !== undefined) continue;
+      if (this.czesc(a).zebatka !== undefined && this.czesc(b).zebatka !== undefined) {
+        // zębatki czołowe w jednej płaszczyźnie bliżej niż rozstaw zazębienia wchodzą w siebie (dalej to mechanika liczy zazębienie)
+        // (także dwie zębatki w tym samym miejscu na jednej osi)
+        const kolo = e => { const c = this.czesc(e), me = this.uklad().get(e.id).m, pl = c.osZebow === 'z'; let z = 0; try { z = K.wartosc(this.kat, c, this.parametry(e), c.zebatka); } catch (err) {}
+          return { z, c: punkt(me, Array.isArray(c.srodekZebow) ? c.srodekZebow : [0, 0, 0]), n: kierunek(me, pl ? [0, 0, 1] : [0, 1, 0]), czol: !c.zazebienie || ['czolowa', 'podwojna'].includes(c.zazebienie) }; };
+        const A = kolo(a), B = kolo(b), rown = Math.abs(A.n[0] * B.n[0] + A.n[1] * B.n[1] + A.n[2] * B.n[2]) > 0.999;
+        if (rown && A.czol && B.czol && A.z > 0 && B.z > 0) {
+          const d = [0, 1, 2].map(i => B.c[i] - A.c[i]), wz = d[0] * A.n[0] + d[1] * A.n[1] + d[2] * A.n[2], odl = Math.hypot(...d.map((v, i) => v - wz * A.n[i]));
+          if (Math.abs(wz) <= 10 && odl < (A.z + B.z) * 1.25 - 1.5 && (odl > 1 || Math.abs(wz) < 9)) { dodaj(a.id, 'Ta zębatka wchodzi w drugą — stoją za blisko, żeby się zazębić.'); dodaj(b.id, 'Ta zębatka wchodzi w drugą — stoją za blisko, żeby się zazębić.'); }
+        }
+        continue;
+      }
       const wchodzi = pudla.get(a.id).some(p => pudla.get(b.id).some(q => nachodza(p, q)));
       if (wchodzi) { dodaj(a.id, 'Ta część wchodzi w inną.'); dodaj(b.id, 'Ta część wchodzi w inną.'); }
     }
@@ -261,8 +272,20 @@ export class Model {
           }
         }
         // oś w otworze tej części (druga ściana, zębatka pośrednia na innej osi itp.) nie jest kolizją
-        const me = this.uklad().get(e.id).m, wOtworze = this.zaczepy(e).some(z => { if (z.typ !== 'okragly' && z.typ !== 'krzyzowy') return false; const q = punkt(me, z.p), d = q.map((v, i) => v - c[i]), t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return Math.abs(t) <= L + 1 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 2; });
+        const me = this.uklad().get(e.id).m, wOtworze = this.zaczepy(e).some(z => { if (z.typ !== 'okragly' && z.typ !== 'krzyzowy') return false; const q = punkt(me, z.p), d = q.map((v, i) => v - c[i]), t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; if (!z.przelotowy && Math.abs(Math.abs(t) - L) > 12) return false;   /* przez otwór ślepy oś nie przejdzie — może w nim tylko kończyć się */ return Math.abs(t) <= L + 1 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 2; });
         if (!wOtworze) { dodaj(e.id, 'Przez tę część przechodzi oś — tak nie da się tego złożyć.'); dodaj(os.id, 'Ta oś przechodzi przez inną część.'); }
+      }
+    }
+    // Oś i kołek w tym samym otworze (np. część przypięta kołkiem w otwór, przez który przechodzi oś): tak się nie da.
+    const kolki = this.elementy.filter(e => (e.typ === 'kolek-tarcie' || e.typ === 'kolek-bez-tarcia') && e.nalezy != null);
+    for (const os of this.elementy) {
+      if (os.typ !== 'os' || !kolki.length) continue;
+      const mo = this.uklad().get(os.id).m, L = this.parametry(os).dlugosc * M / 2, c = punkt(mo, [0, 0, 0]), a = kierunek(mo, [0, 1, 0]);
+      for (const k of kolki) {
+        const mk = this.uklad().get(k.id).m, ak = kierunek(mk, [0, 0, 1]), q = punkt(mk, [0, 0, 0]);
+        if (Math.abs(ak[0] * a[0] + ak[1] * a[1] + ak[2] * a[2]) < 0.99) continue;
+        const d = q.map((v, i) => v - c[i]), t = d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
+        if (Math.abs(t) < L + 8 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 3) { dodaj(k.nalezy, 'Kołek tej części siedzi w otworze, przez który przechodzi oś.'); dodaj(os.id, 'Ta oś przechodzi przez kołek innej części.'); }
       }
     }
     PROG = 1.5; this._uwagi = out; return out;
@@ -276,12 +299,15 @@ export class Model {
     const s = new Set(), u = this.uklad(), pudla = [];
     for (const e of this.elementy) if (e.rodzic != null && !(bez && bez.has(e.id))) s.add(e.rodzic + '|' + e.zaczepRodzica + (e.strona ? '|' + e.strona : ''));
     for (const e of this.elementy) if (!this.czesc(e).lacznik && !(bez && bez.has(e.id))) for (const b of this.pudla(e)) pudla.push([e.id, b]);
+    // osie jako odcinki: otwór, przez który przechodzi oś (także oś siedząca w innej części, np. druga ściana), jest zajęty
+    const osie = this.elementy.filter(e => e.typ === 'os' && !(bez && bez.has(e.id))).map(e => { const m = u.get(e.id).m; return { id: e.id, c: [m[12], m[13], m[14]], a: [m[4], m[5], m[6]], pol: this.parametry(e).dlugosc * M / 2 }; });
+    const naOsi = (q, bezId) => osie.some(o => { if (o.id === bezId) return false; const d = [0, 1, 2].map(i => q[i] - o.c[i]), t = d[0] * o.a[0] + d[1] * o.a[1] + d[2] * o.a[2]; return Math.abs(t) <= o.pol + 1 && Math.hypot(...d.map((v, i) => v - t * o.a[i])) < 5; });
     for (const e of this.elementy) {
       if (this.czesc(e).lacznik) continue;
       for (const k of this.styki(e, u)) {
         // punkt tuż za stykiem (3 jednostki = 1,2 mm): czy siedzi w bryle innej części
         const q = k.p.map((v, i) => v + 3 * k.n[i]);
-        if (pudla.some(([id, b]) => id !== e.id && [0, 1, 2].every(i => q[i] > b.min[i] && q[i] < b.max[i]))) s.add(e.id + '|' + k.z.id + (k.strona ? '|' + k.strona : ''));
+        if (pudla.some(([id, b]) => id !== e.id && [0, 1, 2].every(i => q[i] > b.min[i] && q[i] < b.max[i])) || naOsi(q)) s.add(e.id + '|' + k.z.id + (k.strona ? '|' + k.strona : ''));
       }
     }
     return s;
@@ -345,7 +371,13 @@ export class Model {
   }
   // Z miejsc zostają tylko te, w których część naprawdę się zmieści: próbnie ją tam stawiamy i sprawdzamy, czy nic
   // nowego w nic nie wchodzi i czy nic nie ostrzega. Programu nie da się użyć do postawienia części w kolizji.
+  // Sprawdza ściśle (bez zmniejszania kul i walców, z małym progiem): przybliżenie z pudełek przepuszczało części, które
+  // na prawdziwych bryłach w siebie wchodziły (zgłoszenie 3.12.2026: zderzak przy kole).
   bezKolizji(miejsca, postaw) {
+    const sc = this.scisle; this.scisle = true; this.zmiana();
+    try { return this.bezKolizjiScisle(miejsca, postaw); } finally { this.scisle = sc; this.zmiana(); }
+  }
+  bezKolizjiScisle(miejsca, postaw) {
     const zle0 = new Set(this.uwagi().keys()), out = [];
     for (const mj of miejsca) {
       const stan = this.elementy.slice(), kopie = stan.map(e => ({ ...e, parametry: { ...e.parametry } })), nast = this.nast, sp = this.spiecia;
@@ -425,6 +457,35 @@ export class Model {
       if (Math.abs(t) <= this.parametry(os).dlugosc * M / 2 + 1 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 1) return os;
     }
     return null;
+  }
+  // Napęd maszyny w dwóch odmianach: silnik (z tym, co go trzyma i łączy z osią napędową) i ręka (korba albo pokrętło,
+  // czasem z własną przekładnią). W modelu jest zawsze jedna z nich, druga leży w schowku — przełącznik „Silnik” je
+  // zamienia. this.naped = { silnik: [id…], reka: [id…], schowek: [elementy], spiecia: [spięcia schowanych części] }.
+  napedTeraz() { if (!this.naped) return null; const zyje = id => !!this.el(id); return this.naped.silnik.some(zyje) ? 'silnik' : this.naped.reka.some(zyje) ? 'reka' : this.naped.schowek.length ? (this.naped.schowek.some(e => this.naped.silnik.includes(e.id)) ? 'reka' : 'silnik') : null; }
+  // zamiana jest możliwa tylko wtedy, gdy każda schowana część ma gdzie wrócić (rodzic w modelu albo w schowku) —
+  // inaczej część by zniknęła po cichu (np. ktoś usunął oś, na której siedziała korba)
+  mozePrzelaczycNaped() {
+    if (!this.naped || !this.naped.schowek.length) return false;
+    const w = new Set(this.naped.schowek.map(e => e.id)), ma = id => id == null || !!this.el(id) || w.has(id);
+    return this.naped.schowek.every(e => ma(e.rodzic) && ma(e.nalezy) && (e.spina == null || this.naped.spiecia.some(x => x.id === e.spina) || this.spiecia.some(x => x.id === e.spina)));
+  }
+  przelaczNaped() {
+    if (!this.naped || (this.naped.schowek.length && !this.mozePrzelaczycNaped())) return false;
+    const teraz = this.napedTeraz(), zdejmij = new Set(teraz === 'silnik' ? this.naped.silnik : teraz === 'reka' ? this.naped.reka : []);
+    // kołki, to, co siedzi na zdejmowanych częściach, i kołki spięć z nimi (kołek spięcia siedzi w drugiej części)
+    let ile = -1;
+    while (ile !== zdejmij.size) { ile = zdejmij.size;
+      const sp = new Set(this.spiecia.filter(x => zdejmij.has(x.a) || zdejmij.has(x.b)).map(x => x.id));
+      for (const e of this.elementy) if ((e.nalezy != null && zdejmij.has(e.nalezy)) || (e.rodzic != null && zdejmij.has(e.rodzic)) || (e.spina != null && sp.has(e.spina))) zdejmij.add(e.id); }
+    const wraca = this.naped.schowek, wracaSp = this.naped.spiecia;
+    this.naped.schowek = this.elementy.filter(e => zdejmij.has(e.id)); this.naped.spiecia = this.spiecia.filter(x => zdejmij.has(x.a) || zdejmij.has(x.b));
+    this.elementy = this.elementy.filter(e => !zdejmij.has(e.id)); this.spiecia = this.spiecia.filter(x => !zdejmij.has(x.a) && !zdejmij.has(x.b));
+    // wracają tylko części, które mają do czego wrócić (ich rodzic dalej jest w modelu albo wraca razem z nimi)
+    const idw = new Set(wraca.map(e => e.id)); let zmiana = true, zywe = wraca.slice();
+    while (zmiana) { zmiana = false; for (const e of zywe.slice()) { const r = e.rodzic; if (r != null && !this.el(r) && !zywe.some(x => x.id === r)) { zywe = zywe.filter(x => x !== e); zmiana = true; } } }
+    this.elementy.push(...zywe); const zy = new Set(this.elementy.map(e => e.id));
+    this.spiecia.push(...wracaSp.filter(x => zy.has(x.a) && zy.has(x.b)));
+    this.zmiana(); return true;
   }
   // Silnik, który da się zdjąć jednym ruchem: przypięty do części (nie do osi), nic na nim nie siedzi, a oś, którą
   // kręci, trzyma się ramy sama.
@@ -743,7 +804,9 @@ export class Model {
   doPliku() {
     // przepisy części spoza programu (od Claude'a) jadą razem z modelem, żeby plik otwierał się na każdym komputerze
     const wlasne = [...new Set(this.elementy.map(e => e.typ))].map(t => this.kat.czesci[t]).filter(c => c && c.pochodzenie === 'claude');
-    return { format: FORMAT, wersja: WERSJA, elementy: this.elementy.map(e => { const o = { ...e, parametry: { ...e.parametry } }; for (const k of ['para', 'nalezy']) if (o[k] == null) delete o[k]; if (!o.suw) delete o.suw; return o; }), polaczenia: this.spiecia.map(s => ({ ...s })), ...(wlasne.length ? { czesci: wlasne } : {}) };
+    const plik = { format: FORMAT, wersja: WERSJA, elementy: this.elementy.map(e => { const o = { ...e, parametry: { ...e.parametry } }; for (const k of ['para', 'nalezy']) if (o[k] == null) delete o[k]; if (!o.suw) delete o.suw; return o; }), polaczenia: this.spiecia.map(s => ({ ...s })), ...(wlasne.length ? { czesci: wlasne } : {}) };
+    if (this.naped) plik.naped = { silnik: [...this.naped.silnik], reka: [...this.naped.reka], schowek: this.naped.schowek.map(e => ({ ...e, parametry: { ...e.parametry } })), spiecia: this.naped.spiecia.map(x => ({ ...x })) };
+    return plik;
   }
   // { ok, pominiete } — elementy nieznanego typu pomijamy, ale resztę wczytujemy
   zPliku(d) {
@@ -751,8 +814,9 @@ export class Model {
     if (d.wersja > WERSJA) throw new Error('model z nowszej wersji programu');
     const ids = new Set(), el = [];
     let pominiete = 0;
-    for (const x of d.elementy) {
-      if (!x || !Number.isInteger(x.id) || x.id < 1 || x.id > 1e9 || ids.has(x.id) || !this.czesc(x)) { pominiete++; continue; }
+    let zajete = null;   // przy schowku napędu: identyfikatory spięć modelu też są zajęte
+    const czytaj = x => {
+      if (!x || !Number.isInteger(x.id) || x.id < 1 || x.id > 1e9 || ids.has(x.id) || (zajete && zajete.has(x.id)) || !this.czesc(x)) return null;
       ids.add(x.id);
       const e = { id: x.id, typ: x.typ, parametry: {}, rodzic: Number.isInteger(x.rodzic) ? x.rodzic : null, zaczep: x.zaczep == null ? null : String(x.zaczep),
         zaczepRodzica: x.zaczepRodzica == null ? null : String(x.zaczepRodzica), obrot: ((Math.round(+x.obrot) || 0) % 4 + 4) % 4, lustro: !!x.lustro, kat: Number.isFinite(+x.kat) ? +x.kat : 0 };
@@ -764,8 +828,9 @@ export class Model {
       if (typeof x.luz === 'boolean') e.luz = x.luz;
       if (Number.isInteger(x.spina) && e.typ === 'kolek-bez-tarcia') e.spina = x.spina;
       if (Number.isFinite(x.suw) && x.suw) e.suw = Math.max(-2000, Math.min(2000, x.suw));
-      el.push(e);
-    }
+      return e;
+    };
+    for (const x of d.elementy) { const e = czytaj(x); if (e) el.push(e); else pominiete++; }
     // kołek części, której nie udało się wczytać, nie zostaje sierotą
     const zywe = el.filter(e => !(e.nalezy != null && !ids.has(e.nalezy) && e.typ !== 'os')); for (const e of el) if (!zywe.includes(e)) { ids.delete(e.id); pominiete++; }
     for (const e of zywe) { if (e.para != null && !ids.has(e.para)) delete e.para; if (e.nalezy != null && !ids.has(e.nalezy)) delete e.nalezy; }
@@ -780,6 +845,27 @@ export class Model {
       sid.add(x.id); this.spiecia.push({ id: x.id, a: a.id, za: String(x.za), sa: st(x.sa), b: b.id, zb: String(x.zb), sb: st(x.sb) });
     }
     this.sprzatnijKolki();
+    // napęd ręczny i silnikowy (wersja 3): identyfikatory części obu napędów i ten, który jest teraz zdjęty.
+    // Schowek sprawdzamy tak samo jak model: części znane, bez powtórzonych identyfikatorów, bez sierot, spięcia tylko
+    // między istniejącymi (w modelu albo w schowku) częściami i ich okrągłymi otworami.
+    this.naped = null;
+    if (d.naped && typeof d.naped === 'object') {
+      const lista = v => (Array.isArray(v) ? v.filter(Number.isInteger).slice(0, 400) : []);
+      zajete = sid; let schowek = [];
+      for (const x of Array.isArray(d.naped.schowek) ? d.naped.schowek.slice(0, 400) : []) { const e = czytaj(x); if (e) schowek.push(e); }
+      const jest = id => !!this.el(id) || schowek.some(e => e.id === id);
+      let zmiana = true; while (zmiana) { zmiana = false; for (const e of schowek.slice()) if ((e.rodzic != null && !jest(e.rodzic)) || (e.nalezy != null && !jest(e.nalezy))) { schowek = schowek.filter(x => x !== e); zmiana = true; } }
+      for (const e of schowek) if (e.para != null && !jest(e.para)) delete e.para;
+      const elS = id => this.el(id) || schowek.find(e => e.id === id), sp = [];
+      for (const x of Array.isArray(d.naped.spiecia) ? d.naped.spiecia.slice(0, 100) : []) {
+        if (!x || !Number.isInteger(x.id) || x.id < 1 || x.id > 1e9 || sid.has(x.id) || x.a === x.b) continue;
+        const a = elS(x.a), b = elS(x.b); if (!a || !b || this.czesc(a).lacznik || this.czesc(b).lacznik) continue;
+        const za = this.zaczep(a, String(x.za)), zb = this.zaczep(b, String(x.zb)); if (!za || !zb || za.typ !== 'okragly' || zb.typ !== 'okragly') continue;
+        const st = v => (v === 1 || v === -1 ? v : 0); sid.add(x.id); sp.push({ id: x.id, a: a.id, za: String(x.za), sa: st(x.sa), b: b.id, zb: String(x.zb), sb: st(x.sb) });
+      }
+      for (const e of schowek) { sid.add(e.id); if (e.spina != null && !sp.some(x => x.id === e.spina) && !this.spiecia.some(x => x.id === e.spina)) delete e.spina; }
+      this.naped = { silnik: lista(d.naped.silnik), reka: lista(d.naped.reka), schowek, spiecia: sp };
+    }
     { const zyja = new Set(this.elementy.map(e => e.id)); for (const e of this.elementy) { if (e.para != null && !zyja.has(e.para)) delete e.para; if (e.nalezy != null && !zyja.has(e.nalezy)) delete e.nalezy; } }
     this.nast = Math.max(0, ...sid) + 1; this.zmiana();
     return { pominiete };

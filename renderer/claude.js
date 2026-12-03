@@ -2,6 +2,7 @@
 // program sprawdza je tymi samymi sprawdzianami co wbudowane części, a błędy odsyła do poprawki (kilka prób).
 // Ten plik nie zna sieci ani klucza: pytanie zadaje funkcja „zapytaj” (w programie — proces główny).
 import { sprawdzPrzepis, domyslne, bryla, zaczepy, goraDruku } from './katalog.js';
+import { probaCzesci } from './proba-czesci.js';
 import { wykonaj } from './budowa.js';
 
 const PROBY = 3;
@@ -47,7 +48,7 @@ const FORMAT_CZESCI = `FORMAT PRZEPISU CZĘŚCI
 
 CZĘŚCI RUCHOME (opcjonalnie)
 - Część nasadzana na oś: zaczep {"grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "M - LUZ", "p": [0, 0, 0], "n": [0, 1, 0]}, "mocowanie": [["piasta"]], "naOsi": 1 (ile modułów osi zajmuje), "druk": {"gora": [0, 1, 0]}. Oś części to lokalne Y.
-- Zębatka: dodatkowo "zebatka": liczba zębów (promień podziałowy = zęby × 1.25 jednostki), "zazebienie": "czolowa". Pierwszy ząb w kierunku +Z.
+- Zębatka: dodatkowo "zebatka": liczba zębów (promień podziałowy = zęby × 1.25 jednostki, moduł 1 jak LEGO), "zazebienie": "czolowa". Pierwszy ząb w kierunku +Z. Liczba zębów podzielna przez 8 (8, 16, 24, 32, 40, 48…), żeby rozstaw osi z zębatkami LEGO wypadał w otworach belki. Zęby rób tak jak w przykładzie „Zębatka” (kształt, wysokość, grubość M - LUZ): program sprawdza, czy zazębiają się z zębatką LEGO przez cały obrót.
 - Dźwignia/belka: okrągłe otwory przelotowe wzdłuż Y co moduł, "kolkiWszedzie": true, "mozeSam": true — przypięta jednym otworem obraca się.
 
 ZASADY DOBREJ CZĘŚCI
@@ -59,7 +60,7 @@ ZASADY DOBREJ CZĘŚCI
 - Parametry mają zmieniać wygląd w sposób zrozumiały dla dziecka (wysokość, długość, liczba zębów, kształt).`;
 
 function przyklady(kat) {
-  return ['antena', 'pletwa', 'wiezyczka', 'chwytak'].filter(id => kat.czesci[id]).map(id => { const { pochodzenie, ...c } = kat.czesci[id]; return 'Przykład („' + c.nazwa + '”):\n' + blok('', c); }).join('\n\n');
+  return ['antena', 'pletwa', 'wiezyczka', 'chwytak', 'zebatka'].filter(id => kat.czesci[id]).map(id => { const { pochodzenie, ...c } = kat.czesci[id]; return 'Przykład („' + c.nazwa + '”):\n' + blok('', c); }).join('\n\n');
 }
 export const systemCzesci = kat => [ZASADY, FORMAT_CZESCI, 'PRZYKŁADY Z KATALOGU\n' + przyklady(kat)].join('\n\n');
 
@@ -126,18 +127,13 @@ async function rozmowa(system, opis, zapytaj, sprawdz, postep) {
 }
 
 // Nowa część z opisu. policzBryle(czesc, parametry) → { kawalki, blad } (wątek brył); zajete: id części już na półce
-export function nowaCzesc(kat, opis, { zapytaj, policzBryle, zajete = [], postep }) {
+export function nowaCzesc(kat, opis, { zapytaj, policzBryle, przetnij, zajete = [], postep }) {
   return rozmowa(systemCzesci(kat), 'Zaprojektuj część: ' + opis, zapytaj, async dane => {
     const w = sprawdzPrzepis(kat, dane); if (w.bledy.length) return { bledy: w.bledy };
     const c = w.czesc; let n = 2; const id0 = c.id; while (zajete.includes(c.id) || Object.hasOwn(kat.czesci, c.id)) c.id = id0 + '-' + n++;
-    if (policzBryle) {   // prawdziwa bryła: szczelna i w jednym kawałku, przy wartościach domyślnych i skrajnych
-      const warianty = [domyslne(c)]; for (const skr of ['min', 'max']) { const p = domyslne(c); for (const q of c.parametry) if (q.typ !== 'lista') p[q.id] = q[skr]; warianty.push(p); }
-      for (const p of warianty) {
-        const b = await policzBryle({ prymitywy: bryla(kat, c, p), zaczepy: zaczepy(kat, c, p), gora: goraDruku(c) });
-        if (!b || b.blad) return { bledy: ['Nie da się zbudować bryły przy ' + JSON.stringify(p) + (b && b.blad ? ': ' + b.blad : '') + '.'] };
-        if (b.kawalki !== 1) return { bledy: ['Przy ' + JSON.stringify(p) + ' część rozpada się na ' + b.kawalki + ' osobne kawałki (po wycięciu otworów). Bryły muszą się stykać albo nachodzić, a wokół otworów musi zostać materiał.'] };
-      }
-    }
+    // pełna próba: każda wartość parametrów, montaż na belce, ramie i osi, a zębatka — zazębienie z zębatką LEGO
+    const bl = await probaCzesci(kat, c, { policz: policzBryle && ((prymitywy, zaczepy, gora) => policzBryle({ prymitywy, zaczepy, gora })), przetnij });
+    if (bl.length) return { bledy: bl };
     return { bledy: [], wynik: c };
   }, postep);
 }

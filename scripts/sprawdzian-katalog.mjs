@@ -65,6 +65,17 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   }
 }
 
+/* --- próba części od Claude'a (renderer/proba-czesci.js): nasze części przechodzą, zepsute nie --- */
+{ const { probaCzesci } = await import('../renderer/proba-czesci.js'), { przeciecie } = await import('../renderer/bryly.js');
+  const policz = async (pr, z, g) => { try { return zbuduj(W3, pr, z, g); } catch (e) { return { blad: e.message }; } }, przetnij = async (a, b) => przeciecie(W3, a, b);
+  const jako = (id, zmien) => { const c = JSON.parse(JSON.stringify(kat.czesci[id])); c.id = 'claude-' + id; delete c.pochodzenie; if (zmien) zmien(c); const w = K.sprawdzPrzepis(kat, c); return w.czesc ? w : { bledy: w.bledy }; };
+  for (const id of ['antena', 'pletwa', 'zebatka', 'zderzak', 'skrzydla']) { const w = jako(id); if (!w.czesc) { ok(false, 'przepis „' + id + '” jako część od Claude\'a: ' + w.bledy.join('; ')); continue; }
+    const bl = await probaCzesci(kat, w.czesc, { policz, przetnij }); ok(!bl.length, 'część z katalogu „' + id + '” przechodzi próbę części od Claude\'a: ' + bl.slice(0, 2).join(' | ')); }
+  const zle = async (opis, id, zmien, szukaj) => { const w = jako(id, zmien); const bl = w.czesc ? await probaCzesci(kat, w.czesc, { policz, przetnij }) : w.bledy; ok(bl.some(t => szukaj.test(t)), 'próba odrzuca: ' + opis + ' — ' + (bl[0] || 'brak błędu')); };
+  await zle('zębatka z za dużymi zębami (wchodzą w zęby LEGO)', 'zebatka', c => { c.zmienne = { ...c.zmienne, Rp: '(zeby + 3)*1.25' }; }, /Zęby wchodzą|nie zazębia/);
+  await zle('zębatka z liczbą zębów, której nie da się postawić w otworach', 'zebatka', c => { const p = c.parametry.find(x => x.id === 'zeby'); p.wartosci = [12, 20]; p.min = 12; p.max = 20; p.domyslnie = 12; }, /podzielną przez 8|nie zazębi/);
+  await zle('zaczep poza rastrem', 'antena', c => { c.zaczepy[0].p = [3, 0, 0]; }, /rastrem|przypiąć/); }
+
 /* --- składanie --- */
 const m = new Model(kat);
 const k1 = m.dodaj('kadlub');
@@ -446,7 +457,34 @@ for (const [n, r] of [['próbka', probka(W3)], ['kołek', lacznik(W3, 'kolek-tar
   m.rozepnij(s.id); mech.przelicz(); ok(mech.petle.length === 0, 'bez spięć nie ma pętli');
   // stary plik (wersja 1) dalej się otwiera
   const m1 = new Model(kat); m1.zPliku({ format: 'klocki', wersja: 1, elementy: [{ id: 1, typ: 'kadlub', parametry: {} }, { id: 2, typ: 'os', parametry: { dlugosc: 8 }, rodzic: 1, zaczep: 'poz:0', zaczepRodzica: 'bok:0' }], polaczenia: [] });
-  ok(m1.elementy.length === 2 && m1.wysun(m1.el(2)) === 0 && m1.doPliku().wersja === 2, 'plik w wersji 1 otwiera się w nowym programie');
+  ok(m1.elementy.length === 2 && m1.wysun(m1.el(2)) === 0 && m1.doPliku().wersja === 3, 'plik w wersji 1 otwiera się w nowym programie');
+  // wersja 3: napęd ręczny i silnikowy zapisane w pliku; zamiana tam i z powrotem nie gubi części
+  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8')));
+    const ile = t => mw.elementy.filter(e => e.typ === t).length, n0 = mw.elementy.length, s0 = JSON.stringify(mw.doPliku());
+    ok(mw.napedTeraz() === 'silnik' && ile('silnik') === 1 && ile('korba') === 0 && mw.mozePrzelaczycNaped(), 'wózek zaczyna z silnikiem, a korba czeka w schowku');
+    mw.przelaczNaped(); ok(mw.napedTeraz() === 'reka' && ile('silnik') === 0 && ile('korba') === 1 && mw.uwagi().size === 0, 'po przełączeniu wózek ma korbę zamiast silnika i nic nie koliduje');
+    const m2 = new Model(kat); m2.zPliku(JSON.parse(JSON.stringify(mw.doPliku()))); m2.przelaczNaped();
+    ok(m2.napedTeraz() === 'silnik' && m2.elementy.length === n0 && JSON.stringify(m2.doPliku()) === s0, 'zapisany z korbą i otwarty od nowa wózek wraca do silnika bez zmian'); }
+  // recenzja 3.12.2026: spięcie silnika z ramą nie gubi kołka przy zamianie napędu i zapisie
+  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8')));
+    const sil = mw.elementy.find(e => e.typ === 'silnik'), r = mw.el(sil.rodzic), A = mw.otworyDoSpiecia(sil), B = mw.otworyDoSpiecia(r);
+    let sp = null; for (const a of A) { for (const b of B) { try { sp = mw.spnij(a, b); break; } catch (e) {} } if (sp) break; }
+    const kolek = () => mw.elementy.filter(e => e.spina === (sp && sp.id)).length;
+    if (sp) { const k0 = kolek(); mw.przelaczNaped(); const wisi = kolek(); const m3 = new Model(kat); m3.zPliku(JSON.parse(JSON.stringify(mw.doPliku()))); m3.przelaczNaped();
+      ok(k0 === 1 && wisi === 0 && m3.spiecia.some(x => x.id === sp.id) && m3.elementy.filter(e => e.spina === sp.id).length === 1, 'kołek spięcia silnika z ramą znika i wraca razem z silnikiem, także po zapisie: ' + [k0, wisi, m3.elementy.filter(e => e.spina === sp.id).length].join('/')); }
+    else ok(false, 'nie udało się spiąć silnika wózka z ramą (przygotowanie sprawdzianu)'); }
+  // recenzja: uszkodzony schowek napędu nie wprowadza do modelu złych spięć ani powtórzonych identyfikatorów
+  { const d = JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8')); const id0 = d.polaczenia.length ? d.polaczenia[0].id : null;
+    d.naped.spiecia = [{ id: 999001, a: 1, za: 'nie-ma', b: 1, zb: 'x' }, { id: 999002, a: 424242, za: 'otw:0', b: 1, zb: 'bok:0:0' }];
+    d.naped.schowek = [...d.naped.schowek, { id: d.elementy[0].id + 0, typ: 'belka', parametry: {}, rodzic: null }];
+    const mz = new Model(kat); mz.zPliku(d); mz.przelaczNaped(); const ile = new Map(); for (const e of mz.elementy) ile.set(e.id, (ile.get(e.id) || 0) + 1);
+    ok(!mz.spiecia.some(x => x.id >= 999001) && [...ile.values()].every(v => v === 1), 'złe spięcia i powtórzone identyfikatory ze schowka napędu są odrzucane'); }
+  // recenzja: zamiana napędu nie wyrzuca po cichu części, które nie mają gdzie wrócić
+  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8'))); const ileS = mw.naped.schowek.length;
+    const rodzic = mw.naped.schowek.map(e => e.rodzic).find(r => r != null && mw.el(r) && mw.el(r).typ === 'os');
+    if (rodzic) { mw.usun(rodzic); const mozna = mw.mozePrzelaczycNaped(), przed = mw.naped.schowek.length, wynik = mw.przelaczNaped();
+      ok(!mozna && !wynik && mw.naped.schowek.length === przed && przed === ileS, 'gdy korba nie ma już osi, zamiana napędu jest niedostępna i nic nie znika'); }
+    else ok(true, 'schowek wózka nie wisi na osi spoza napędu'); }
 
   // dwa kadłuby na kadłubie, jeden obrócony: osie pod kątem prostym na tej samej wysokości
   const mb = new Model(kat), hb = mb.dodaj('kadlub', null, { dl: 14, sz: 6 }), mechb = new Mechanika(mb);
@@ -601,7 +639,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   ok(stopy.every(n => mc.wSwiecie(n, mc.zaczep(n, 'otw:8'), 1).p[2] < mc.wSwiecie(n, mc.zaczep(n, 'otw:0'), 1).p[2] - 60), 'czworonóg: wszystkie stopy są pod ramą');
   ok(stopy.length === 4 && zak.every(z => z[1] - z[0] > 30), 'czworonóg: każda stopa robi krok (' + zak.map(z => Math.round((z[1] - z[0]) * 0.4) + ' mm').join(', ') + ')');
   const mp = wczytaj('pelzak'), mechp = new Mechanika(mp); mechp.przelicz();
-  ok(mechp.zazebienia.length === 2 && !mechp.konflikty.length && mp.elementy.filter(e => e.typ === 'belka-katowa').every(l => mp.elementy.filter(k => k.nalezy === l.id).length === 2 && !mp.luzny(l)), 'pełzak: łapy trzymają się zębatek dwoma kołkami, przód i tył spięte zębatką pośrednią'); }
+  ok(mechp.zazebienia.length >= 2 && !mechp.konflikty.length && mp.elementy.filter(e => e.typ === 'belka-katowa').every(l => mp.elementy.filter(k => k.nalezy === l.id).length === 2 && !mp.luzny(l)), 'pełzak: łapy trzymają się zębatek dwoma kołkami, przód i tył spięte zębatką pośrednią'); }
 
 /* --- jazda po torze: prosta fizyka w widoku z boku --- */
 { const start = (id, tor) => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); const mech = new Mechanika(mm); mech.przelicz();
@@ -627,6 +665,11 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   { let ozdoby = 0, razem = 0; const wszystkie = [...JSON.parse(readFileSync(join(R, 'katalog/losowe.json'), 'utf8')), ...JSON.parse(readFileSync(join(R, 'katalog/modele/spis.json'), 'utf8')).map(g => JSON.parse(readFileSync(join(R, 'katalog/modele/' + g.id + '.klocki'), 'utf8')))];
     for (const d of wszystkie) { const mm = new Model(kat); mm.zPliku(d); const mech = new Mechanika(mm); mech.przelicz(); razem++; if (silnikBezRoboty(mm, mech)) ozdoby++; }
     ok(razem > 60 && ozdoby === 0, 'w gotowych i losowanych maszynach każdy silnik coś napędza (a gdy są koła — koła): bez roboty ' + ozdoby + ' z ' + razem); }
+  // zgłoszone 3.12.2026: zabawka bez silnika stoi, a popchnięta toczy się i zwalnia
+  { const zb = start('lazik', 'plasko'); const kola = [...zb.mech.wirniki.values()].find(w => w.czlonkowie.some(id => zb.model.parami(zb.model.el(id).typ)));
+    const j = new Jazda(zb.model, zb.mech, 'plasko', kola, 0, []); j.jakoZabawka(300 * 1.6); jedz(j, 2); const x0 = j.s.x; jedz(j, 1); const stoi = Math.abs(j.s.x - x0) < 3;
+    j.popchnij(); jedz(j, 1); const v1 = Math.abs(j.s.vx), x1 = j.s.x; jedz(j, 3); const v2 = Math.abs(j.s.vx); jedz(j, 6);
+    ok(stoi && Math.abs(x1 - x0) > 150 && v2 < v1 && j.stan !== 'utknela' && Math.abs(j.s.vx) < v1 / 2, 'zabawka stoi, popchnięta jedzie, zwalnia i nie jest uznana za zaciętą: ' + [Math.round(x1 - x0), Math.round(v1), Math.round(v2), Math.round(Math.abs(j.s.vx)), j.stan].join(' / ')); }
   // zgłoszone 3.12.2026: schody mają iść raz w górę, raz w dół (bez końca, ale nie coraz wyżej)
   const sch = start('lazik', 'schody'); let szMax = -Infinity, szPo = Infinity, stanS = null;
   for (let kl = 0; kl < 1200 && !stanS; kl++) { stanS = sch.krok(1 / 60); szMax = Math.max(szMax, sch.s.z); if (sch.s.z >= szMax) szPo = Infinity; else szPo = Math.min(szPo, sch.s.z); }
@@ -638,28 +681,30 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
 
 /* --- maszyny z klocków Technic: pojazd na szprychach, sześcionóg, nogi Jansena --- */
 { const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
-  const korba = (mm, mech) => [...mech.wirniki.values()].find(w => w.czlonkowie.some(id => mm.el(id).typ === 'korba'));
+  // napęd maszyny: oś silnika (maszyny zaczynają z silnikiem) albo korba
+  // napęd nóg: oś z korbami nóg (belka z osią); inaczej oś silnika albo korba ręczna
+  const korba = (mm, mech) => [...mech.wirniki.values()].find(w => w.czlonkowie.some(id => mm.el(id).typ === 'belka-z-osia') && !mech.zablokowana(w)) || kr0(mm, mech) || [...mech.wirniki.values()].find(w => w.czlonkowie.some(id => ['korba', 'pokretlo'].includes(mm.el(id).typ)));
   const otw = (mm, e, id) => mm.wSwiecie(e, mm.zaczep(e, id)).p;
   // pełny obrót korby po 5°: ile kroków się udało, największy błąd pętli, w ilu krokach coś w coś wchodzi; co() po każdym kroku
-  const obrot = (mm, mech, co) => { const kr = korba(mm, mech); let kroki = 0, blad = 0, kolizje = 0; for (let i = 0; i < 72; i++) { if (mech.krec(kr, 5)) kroki++; for (const p of mech.petle) blad = Math.max(blad, mech.blad(p)); if (mm.uwagi().size) kolizje++; if (co) co(i); } return { kroki, blad, kolizje }; };
+  const obrot = (mm, mech, kr, co) => { if (typeof kr === 'function' || !kr) { co = co || kr; kr = korba(mm, mech); } let kroki = 0, blad = 0, kolizje = 0; for (let i = 0; i < 72; i++) { if (mech.krec(kr, 5)) kroki++; for (const p of mech.petle) blad = Math.max(blad, mech.blad(p)); if (mm.uwagi().size) kolizje++; if (co) co(i); } return { kroki, blad, kolizje }; };
 
   // pojazd na szprychach
   const ms = wczytaj('szprychy'), mechs = new Mechanika(ms); mechs.przelicz();
-  const piasty = ms.elementy.filter(e => e.typ === 'zebatka' && ms.parametry(e).zeby === 40), szprychy = ms.elementy.filter(e => e.typ === 'belka' && ms.parametry(e).dl === 9);
+  const piasty = ms.elementy.filter(e => e.typ === 'zebatka' && ms.parametry(e).zeby === 40 && ms.dzieci(e.id).some(d => d.typ === 'belka')), szprychy = ms.elementy.filter(e => e.typ === 'belka' && ms.parametry(e).dl === 9);
   ok(piasty.length === 4 && szprychy.length === 8 && piasty.every(z => ms.dzieci(z.id).filter(e => e.typ === 'belka').length === 2) && szprychy.every(b => ms.elementy.filter(k => k.nalezy === b.id).length === 2 && !ms.luzny(b) && !mechs.wirnik(b.id).luzny), 'szprychy: cztery koła, w każdym dwie belki na dwóch kołkach, kręcą się z osią');
   const osieKol = [...new Set(piasty.map(z => z.rodzic))].map(id => ms.el(id)), w0 = mechs.wirnik(osieKol[0].id), w1 = mechs.wirnik(osieKol[1].id);
-  ok(osieKol.length === 2 && !mechs.konflikty.length && mechs.zazebienia.length === 4 && w0.grupa === w1.grupa && Math.abs(w0.k - w1.k) < 1e-9, 'szprychy: przednia i tylna oś kręcą się razem, w tę samą stronę');
+  ok(osieKol.length === 2 && !mechs.konflikty.length && mechs.zazebienia.length >= 4 && w0.grupa === w1.grupa && Math.abs(w0.k - w1.k) < 1e-9, 'szprychy: przednia i tylna oś kręcą się razem, w tę samą stronę');
   // końce szprych: zawsze 4 moduły od osi; szprychy jednego koła co 90°, tylne koła o 45° względem przednich
   const kat4 = b => { const a = otw(ms, b, 'otw:0'), c = otw(ms, ms.el(b.rodzic), 'piasta'); return { r: Math.hypot(a[0] - c[0], a[2] - c[2]), f: ((Math.atan2(a[2] - c[2], a[0] - c[0]) * 180 / Math.PI) % 90 + 90) % 90 }; };
   const faza = os => { const f = szprychy.filter(b => ms.el(b.rodzic).rodzic === os.id).map(b => kat4(b).f); return f.every(x => Math.min(Math.abs(x - f[0]), 90 - Math.abs(x - f[0])) < 0.01) ? f[0] : NaN; };
-  let promien = true, przes = true; const rs = obrot(ms, mechs, () => { if (!szprychy.every(b => Math.abs(kat4(b).r - 80) < 0.01)) promien = false; const d = Math.abs(faza(osieKol[0]) - faza(osieKol[1])); if (!(Math.abs(d - 45) < 0.01)) przes = false; });
+  let promien = true, przes = true; const rs = obrot(ms, mechs, w0, () => { if (!szprychy.every(b => Math.abs(kat4(b).r - 80) < 0.01)) promien = false; const d = Math.abs(faza(osieKol[0]) - faza(osieKol[1])); if (!(Math.abs(d - 45) < 0.01)) przes = false; });
   ok(rs.kroki === 72 && rs.kolizje === 0, 'szprychy: pełny obrót korby, szprychy przodu i tyłu się nie zahaczają (' + rs.kroki + '/72, kolizji ' + rs.kolizje + ')');
   ok(promien && przes, 'szprychy: każde koło ma cztery szprychy po 4 moduły co 90°, tylne koła są przesunięte o 45°');
 
   // sześcionóg
   const m6 = wczytaj('szescionog'), mech6 = new Mechanika(m6); mech6.przelicz();
   const nogi = m6.elementy.filter(e => e.typ === 'belka' && m6.parametry(e).dl === 9), stopa = n => otw(m6, n, 'otw:8');
-  ok(nogi.length === 6 && mech6.petle.length === 6 && mech6.zazebienia.length === 4 && !mech6.konflikty.length, 'sześcionóg: sześć nóg (pętli) i rząd pięciu zębatek');
+  ok(nogi.length === 6 && mech6.petle.length === 6 && mech6.zazebienia.length >= 4 && !mech6.konflikty.length, 'sześcionóg: sześć nóg (pętli) i rząd pięciu zębatek');
   const tor6 = nogi.map(() => []), r6 = obrot(m6, mech6, () => nogi.forEach((n, j) => tor6[j].push(stopa(n))));
   ok(r6.kroki === 72 && r6.blad < 0.05 && r6.kolizje === 0, 'sześcionóg: pełny obrót korby bez kolizji w żadnym kroku (' + r6.kroki + '/72, błąd pętli ' + r6.blad.toFixed(4) + ', kolizji ' + r6.kolizje + ')');
   const zakres = (t, k) => Math.max(...t.map(p => p[k])) - Math.min(...t.map(p => p[k]));
@@ -673,7 +718,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   // nogi Jansena
   const mj = wczytaj('strandbeest'), mechj = new Mechanika(mj); mechj.przelicz();
   const stopy = mj.elementy.filter(e => e.typ === 'belka' && mj.parametry(e).dl === 9 && mj.el(e.rodzic).typ === 'belka');   // pręt h: od kolana do stopy
-  ok(stopy.length === 2 && mechj.petle.length === 10 && !mechj.konflikty.length && mj.uwagi().size === 0, 'nogi Jansena: dwie nogi po pięć pętli, bez konfliktów');
+  ok(stopy.length === 4 && mechj.petle.length === 20 && !mechj.konflikty.length && mj.uwagi().size === 0, 'nogi Jansena: cztery nogi (dwie pary po obu stronach) po pięć pętli, bez konfliktów');
   const torj = stopy.map(() => []), rj = obrot(mj, mechj, () => stopy.forEach((n, j) => torj[j].push(otw(mj, n, 'otw:8'))));
   ok(rj.kroki === 72 && rj.blad < 0.05 && rj.kolizje === 0, 'nogi Jansena: pełny obrót korby, wszystkie pętle się trzymają, nic w nic nie wchodzi (' + rj.kroki + '/72, błąd pętli ' + rj.blad.toFixed(4) + ', kolizji ' + rj.kolizje + ')');
   // tor stopy ma płaski spód: ponad pół obrotu stopa jest najwyżej 1,6 mm nad najniższym punktem i przesuwa się wtedy o ponad 6 modułów

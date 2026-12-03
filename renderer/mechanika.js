@@ -212,7 +212,9 @@ export class Mechanika {
   wez(w) { return w.rodzaj === 'przesuw' ? w.el.suw || 0 : w.el.kat || 0; }
   daj(w, v) { if (!Number.isFinite(v)) return; if (w.rodzaj === 'przesuw') w.el.suw = v; else w.el.kat = ((v % 360) + 360) % 360; }
   // przesuwa całą grupę o dt (w jednostkach wirnika w)
-  rusz(w, dt) { for (const x of this.wirniki.values()) if (x.grupa === w.grupa) this.daj(x, this.wez(x) + dt * x.k / w.k); }
+  // członkowie grup zapamiętani (rusz woła się setki razy na krok przy domykaniu pętli)
+  grupaCzl(g) { if (this._czlZ !== this.wirniki) { this._czl = new Map(); for (const x of this.wirniki.values()) { if (!this._czl.has(x.grupa)) this._czl.set(x.grupa, []); this._czl.get(x.grupa).push(x); } this._czlZ = this.wirniki; } return this._czl.get(g) || []; }
+  rusz(w, dt) { for (const x of this.grupaCzl(w.grupa)) this.daj(x, this.wez(x) + dt * x.k / w.k); }
   // czy suwaki zespołu (albo wszystkie) mieszczą się w skoku swoich prowadnic
   wGranicach(zespol) { for (const w of this.wirniki.values()) if (w.rodzaj === 'przesuw' && (zespol === undefined || w.zespol === zespol) && Math.abs(w.el.suw || 0) > w.z.skok / 2 + 0.01) return false; return true; }
   // Domyka pętle zespołu: zmienia grupy inne niż stała (ta, którą ktoś kręci), aż spięte otwory się pokryją.
@@ -233,10 +235,22 @@ export class Mechanika {
     wszystkie.forEach((w, i) => this.daj(w, start[i]));   // także zębatki grup, które próby przestawiły
     return false;
   }
+  // Pętle zespołu rozpadają się zwykle na niezależne części (np. każda noga osobno, gdy oś korby jest ustalona):
+  // każdą domykamy osobno — to kilka razy szybciej niż jeden wielki układ.
   domknij(zespol, stala) {
     const petle = this.petle.filter(p => p.wir.some(w => w.zespol === zespol)); if (!petle.length) return true;
+    const wolne = p => new Set(p.wir.filter(w => w.grupa !== stala).map(w => w.grupa)), czesci = [];
+    for (const p of petle) { const g = wolne(p); const z = czesci.filter(c => [...g].some(x => c.g.has(x))); const nowa = { p: [p], g };
+      for (const c of z) { nowa.p.push(...c.p); for (const x of c.g) nowa.g.add(x); czesci.splice(czesci.indexOf(c), 1); } czesci.push(nowa); }
+    if (czesci.length > 1) return czesci.every(c => this.domknijCzesc(c.p, stala));
+    return this.domknijCzesc(petle, stala);
+  }
+  domknijCzesc(petle, stala) {
     const grupy = [...new Set(petle.flatMap(p => p.wir).filter(w => w.grupa !== stala).map(w => w.grupa))].map(g => this.wirniki.get(g));
     const reszta = () => { const pam = new Map(), r = []; for (const p of petle) r.push(...odj(punkt(this.poza(p.a.id, pam), p.pa), punkt(this.poza(p.b.id, pam), p.pb))); return r; };
+    // ciepły start przy kręceniu: każda grupa rusza się tak, jak w poprzednim kroku (mechanizm idzie płynnie)
+    const klucz = stala != null ? grupy.map(g => g.grupa).join(',') : null, przed = grupy.map(g => this.wez(g));
+    if (klucz && this._ruch && this._ruch.has(klucz)) { const d = this._ruch.get(klucz), r0 = Math.hypot(...reszta()); grupy.forEach((g, i) => this.rusz(g, d[i])); if (Math.hypot(...reszta()) > r0) grupy.forEach((g, i) => this.rusz(g, -d[i])); }
     let r = reszta(), e = Math.hypot(...r), lam = 1e-3;
     if (!grupy.length) return e < 0.5;
     for (let it = 0; it < 60 && e > 0.02; it++) {
@@ -254,6 +268,7 @@ export class Mechanika {
       }
       if (!lepiej) break;
     }
+    if (klucz && e < 0.5) { if (!this._ruch) this._ruch = new Map(); this._ruch.set(klucz, grupy.map((g, i) => { let d = this.wez(g) - przed[i]; if (g.rodzaj !== 'przesuw') d = ((d + 540) % 360) - 180; return d; })); }
     return e < 0.5;
   }
 

@@ -8,7 +8,7 @@
  { "id": "silniki", "nazwa": "Silnik", "ikona": [["rect", {"x": 4, "y": 8, "width": 15, "height": 12, "rx": 2}], ["path", {"d": "M19 14h6"}], ["path", {"d": "M9 12v4M13 12v4"}]],
    "czesci": ["silnik"] },
  { "id": "mechanizmy", "nazwa": "Ruch", "ikona": [["circle", {"cx": 8, "cy": 18, "r": 3.5}], ["path", {"d": "M10.5 15.5l8-8"}], ["circle", {"cx": 20, "cy": 6, "r": 2}]],
-   "czesci": ["korba", "krzywka", "cylinder", "tlok", "silownik", "tloczysko"] },
+   "czesci": ["korba", "pokretlo", "krzywka", "cylinder", "tlok", "silownik", "tloczysko"] },
  { "id": "kola", "nazwa": "Koła", "ikona": [["circle", {"cx": 14, "cy": 14, "r": 10}], ["circle", {"cx": 14, "cy": 14, "r": 4.5}]],
    "czesci": ["kolo", "kolo-lego", "walec-drogowy", "kolo-lopatkowe"] },
  { "id": "kadluby", "nazwa": "Nadwozie", "ikona": [["rect", {"x": 3, "y": 9, "width": 22, "height": 11, "rx": 2}], ["path", {"d": "M3 13h22"}]],

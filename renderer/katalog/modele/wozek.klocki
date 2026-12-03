@@ -1,6 +1,6 @@
 {
  "format": "klocki",
- "wersja": 2,
+ "wersja": 3,
  "elementy": [
   {
    "id": 1,
@@ -19,8 +19,8 @@
    "id": 2,
    "typ": "os",
    "parametry": {
-    "dlugosc": 10,
-    "wysun": 0
+    "dlugosc": 8,
+    "wysun": -1
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -31,54 +31,53 @@
   },
   {
    "id": 3,
-   "typ": "os",
+   "typ": "kolo-lego",
    "parametry": {
-    "dlugosc": 10,
-    "wysun": 0
+    "srednica": 49
    },
-   "rodzic": 1,
-   "zaczep": "poz:0",
-   "zaczepRodzica": "bok:9:0",
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-5",
    "obrot": 0,
-   "lustro": false,
+   "lustro": true,
    "kat": 0
   },
   {
    "id": 4,
-   "typ": "os",
+   "typ": "kolo-lego",
    "parametry": {
-    "dlugosc": 2,
-    "wysun": -1
+    "srednica": 49
    },
-   "rodzic": 1,
-   "zaczep": "poz:0",
-   "zaczepRodzica": "bok:5:0",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 352.5
-  },
-  {
-   "id": 5,
-   "typ": "zebatka",
-   "parametry": {
-    "zeby": 24
-   },
-   "rodzic": 4,
+   "rodzic": 2,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:1",
+   "zaczepRodzica": "poz:3",
    "obrot": 0,
    "lustro": false,
    "kat": 0
   },
   {
-   "id": 6,
+   "id": 5,
    "typ": "zebatka",
    "parametry": {
     "zeby": 40
    },
    "rodzic": 2,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:2",
+   "zaczepRodzica": "poz:7",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 6,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 8,
+    "wysun": -1
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:9:0",
    "obrot": 0,
    "lustro": false,
    "kat": 0
@@ -89,11 +88,11 @@
    "parametry": {
     "srednica": 49
    },
-   "rodzic": 2,
+   "rodzic": 6,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:6",
+   "zaczepRodzica": "poz:-5",
    "obrot": 0,
-   "lustro": false,
+   "lustro": true,
    "kat": 0
   },
   {
@@ -102,11 +101,11 @@
    "parametry": {
     "srednica": 49
    },
-   "rodzic": 2,
+   "rodzic": 6,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:-4",
+   "zaczepRodzica": "poz:3",
    "obrot": 0,
-   "lustro": true,
+   "lustro": false,
    "kat": 0
   },
   {
@@ -115,45 +114,46 @@
    "parametry": {
     "zeby": 40
    },
-   "rodzic": 3,
+   "rodzic": 6,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:2",
+   "zaczepRodzica": "poz:7",
    "obrot": 0,
    "lustro": false,
    "kat": 0
   },
   {
    "id": 10,
-   "typ": "kolo-lego",
+   "typ": "os",
    "parametry": {
-    "srednica": 49
+    "dlugosc": 5,
+    "wysun": -4
    },
-   "rodzic": 3,
-   "zaczep": "piasta",
-   "zaczepRodzica": "poz:6",
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "bok:5:0",
    "obrot": 0,
    "lustro": false,
-   "kat": 0
+   "kat": 352.5
   },
   {
    "id": 11,
-   "typ": "kolo-lego",
+   "typ": "zebatka",
    "parametry": {
-    "srednica": 49
+    "zeby": 24
    },
-   "rodzic": 3,
+   "rodzic": 10,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:-4",
+   "zaczepRodzica": "poz:4",
    "obrot": 0,
-   "lustro": true,
+   "lustro": false,
    "kat": 0
   },
   {
    "id": 12,
    "typ": "os",
    "parametry": {
-    "dlugosc": 3,
-    "wysun": 0
+    "dlugosc": 6,
+    "wysun": -3
    },
    "rodzic": 1,
    "zaczep": "poz:0",
@@ -170,7 +170,7 @@
    },
    "rodzic": 12,
    "zaczep": "piasta",
-   "zaczepRodzica": "poz:2",
+   "zaczepRodzica": "poz:5",
    "obrot": 0,
    "lustro": false,
    "kat": 0
@@ -218,5 +218,32 @@
    "strona": -1
   }
  ],
- "polaczenia": []
+ "polaczenia": [],
+ "naped": {
+  "silnik": [
+   14,
+   22,
+   23
+  ],
+  "reka": [
+   24
+  ],
+  "schowek": [
+   {
+    "id": 24,
+    "typ": "korba",
+    "parametry": {
+     "rodzaj": "raczka",
+     "dl": 2
+    },
+    "rodzic": 12,
+    "zaczep": "piasta",
+    "zaczepRodzica": "poz:-5",
+    "obrot": 0,
+    "lustro": true,
+    "kat": 0
+   }
+  ],
+  "spiecia": []
+ }
 }

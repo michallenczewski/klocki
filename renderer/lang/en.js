@@ -85,7 +85,7 @@ window.KLOCKI_EN = {
   'Ta część nie zmieści się na stole drukarki (256 × 256 mm).': 'This part will not fit on the printer bed (256 × 256 mm).',
   'Ta część wchodzi w inną.': 'This part runs into another one.', 'Ta zębatka blokuje się z inną albo w nią wchodzi.': 'This gear jams with another one or runs into it.',
   // losuj i gotowe modele
-  'Losuj': 'Random', 'Maszyny': 'Machines', 'W tej maszynie nie ma gdzie przypiąć silnika.': 'There is no place to pin a motor on this machine.', 'Od zera': 'From scratch', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
+  'Losuj': 'Random', 'Maszyny': 'Machines', 'kliknij pomarańczową kropkę · R obraca': 'click an orange dot · R rotates', 'Obróć': 'Rotate', 'Kołek tej części siedzi w otworze, przez który przechodzi oś.': 'A pin of this part sits in a hole that an axle goes through.', 'Ta oś przechodzi przez kołek innej części.': 'This axle goes through a pin of another part.', 'Ta zębatka wchodzi w drugą — stoją za blisko, żeby się zazębić.': 'This gear runs into the other one — they are too close to mesh.', 'Dźwig': 'Crane', 'Wiatrak': 'Windmill', 'Katapulta': 'Catapult', 'Podnośnik': 'Scissor lift', 'Ciągnik': 'Tractor', 'Kombajn': 'Combine harvester', 'Popchnij': 'Push', 'Bez silnika i bez kół maszyna sama nie pojedzie. Załóż silnik.': 'Without a motor and without wheels the machine will not drive by itself. Add a motor.', 'Pokrętło': 'Knob', 'Uchwyt': 'Grip', 'Z karbami': 'Ridged', 'Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą. Albo załóż silnik.': 'Without a motor the machine moves when you turn it — grab the crank or the knob with the mouse. Or add a motor.', 'W tej maszynie nie ma gdzie przypiąć silnika.': 'There is no place to pin a motor on this machine.', 'Od zera': 'From scratch', 'Łazik': 'Rover', 'Latający czołg': 'Flying tank', 'Helikopter-potwór': 'Monster helicopter',
   'Rakieta wyścigowa': 'Racing rocket', 'Łódź-pająk': 'Spider boat',
   // Claude
   "Zamów u Claude'a": 'Ask Claude', "Zamów u Claude'a…": 'Ask Claude…',
@@ -111,13 +111,13 @@ window.KLOCKI_EN = {
   // mechanizmy: dźwignie, spięcia, nowe zazębienia
   'Złap koło, zębatkę, korbę albo dźwignię i przeciągnij. Zobaczysz, co rusza się razem.': 'Grab a wheel, gear, crank or lever and drag. You will see what moves together.',
   'ruszasz tym': 'you move this', 'to się rusza': 'this moves', 'mm na obrót': 'mm per turn', 'rusza się razem': 'moves along',
-  'Nic się tu jeszcze nie rusza': 'Nothing moves here yet', 'Rozepnij': 'Unlink',
+  'Nic się tu jeszcze nie rusza': 'Nothing moves here yet',
   'Ta część nie ma wolnego otworu': 'This part has no free hole',
   'Kliknij otwór tej części, który chcesz spiąć': 'Click the hole of this part you want to link',
   'Nie ma otworu, z którym da się to spiąć': 'There is no hole to link it with',
   'Kliknij otwór, z którym chcesz spiąć': 'Click the hole to link with',
   'Te otwory się nie spotkają — części są za krótkie albo nic się tu nie obraca': 'These holes cannot meet — the parts are too short or nothing turns here',
-  'Niech się obraca / na sztywno': 'Let it turn / fix it', 'Niech się obraca': 'Let it turn', 'Zamocuj na sztywno': 'Fix it rigid', 'Zepnij z inną częścią': 'Link with another part',
+  'Niech się obraca / na sztywno': 'Let it turn / fix it', 'Zepnij z inną częścią': 'Link with another part',
   'Ten mechanizm jest zablokowany — zobacz czerwone części': 'This mechanism is jammed — see the red parts',
   'Ślimak hamuje: da się nim kręcić, ale zębatka nim nie pokręci': 'The worm locks: you can turn it, but the gear cannot turn the worm',
   'Czerwone części są spięte, ale ich otwory się nie spotykają. Zmień długość albo rozepnij.': 'The red parts are linked but their holes do not meet. Change a length or unlink them.',

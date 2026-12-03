@@ -52,11 +52,11 @@ kbd{font-family:var(--mono)}
 #pusto.nad{pointer-events:auto;background:color-mix(in srgb,var(--bg) 88%,transparent);z-index:3}
 #galeria .gm.zero{background:none;border-style:dashed}
 /* galeria na pustym ekranie: gotowe maszyny w trzech grupach — ma się mieścić bez przewijania także w małym oknie */
-#galeria{pointer-events:auto;display:flex;flex-direction:column;gap:14px;width:min(940px,calc(100vw - 200px));max-height:calc(100vh - 170px);overflow:hidden;padding:4px}
+#galeria{pointer-events:auto;display:flex;flex-direction:column;gap:14px;width:min(1100px,calc(100vw - 200px));max-height:calc(100vh - 170px);overflow:hidden;padding:4px}
 #galeria h2{font-size:24px;font-weight:600;color:var(--text);margin:0 0 2px}
 #galeria .ggr{display:flex;flex-direction:column;gap:6px}
 #galeria .gnag{font-size:16px;font-weight:600;color:var(--text)}
-#galeria .gk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#galeria .gk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
 #galeria .gm{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-align:center;font-size:15px;font-weight:500;line-height:1.2;transition:background-color .15s,transform .35s var(--spring)}
 #galeria .gm:hover{background:var(--hover);transform:translateY(-2px)}
 #galeria .gm .gik{width:60px;height:60px;display:block;stroke-width:1.2;flex:none}
@@ -77,6 +77,10 @@ header button{-webkit-app-region:no-drag}
 .tb{height:30px;padding:0 8px;border-radius:7px;display:flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
 .tb:hover{background:var(--hover)}
 .tb svg{color:var(--muted);flex:none}
+/* wybór maszyny: osobna karta w lewym dolnym rogu (górny pasek ma tylko plik i ustawienia) */
+#maszynyKarta{position:fixed;left:20px;bottom:22px;padding:6px;z-index:4}
+#maszynyKarta .pk{width:auto;padding:0 18px 0 12px;display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px}
+#maszynyKarta .pk.on{background:var(--accent);color:#111}
 #plik{display:flex;align-items:center;gap:2px;padding:5px;flex:none;-webkit-app-region:no-drag}
 #plik .psep{margin:0 5px}
 #nazwa{font-weight:600;max-width:36vw;white-space:nowrap}
@@ -92,7 +96,7 @@ header button{-webkit-app-region:no-drag}
 .pk:hover>svg{transform:translateY(-1px)}
 .pk.wcis>svg{transform:scale(.84);transition:transform .09s ease-out}
 .pkre{height:1px;margin:4px 8px;background:var(--line);flex:none}
-#polka{max-height:calc(100vh - 170px);overflow-y:auto;scrollbar-width:none}
+#polka{max-height:calc(100vh - 230px);overflow-y:auto;scrollbar-width:none}
 .pk{flex:none}
 .pk.on{background:var(--accent);color:#111}
 .pk.on:hover{background:var(--accent)}
@@ -242,3 +246,8 @@ header button{-webkit-app-region:no-drag}
 #hint kbd{font-size:10.5px;opacity:.6;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:calc(100% - 340px);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:9px;font-size:12.5px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:.94}
+/* galeria ciaśniej, gdy się nie mieści (klasy dokłada dopasujGalerie) */
+#galeria.c1{gap:8px}#galeria.c1 h2{font-size:19px}#galeria.c1 .gm{padding:6px 4px}#galeria.c1 .gm .gik,#galeria.c1 .gm.los .gkostka{width:44px;height:44px}
+#galeria.c2 .gk{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}#galeria.c2 .gm{font-size:13px}#galeria.c2 .gm span{min-height:0}#galeria.c2 .gm .gik,#galeria.c2 .gm.los .gkostka{width:34px;height:34px}
+#galeria.c4{overflow-y:auto}
+#galeria.c3 h2{display:none}#galeria.c3 .gnag{font-size:13px}#galeria.c3 .gm{flex-direction:row;gap:6px;justify-content:flex-start;text-align:left}#galeria.c3 .gm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}#galeria.c3 .gm .gik,#galeria.c3 .gm.los .gkostka{width:26px;height:26px}

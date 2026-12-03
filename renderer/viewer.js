@@ -28,6 +28,7 @@ export class Viewer {
     const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.45, -0.6, 0.85); this.scene.add(sun);
     this.content = new THREE.Group(); this.content.scale.setScalar(LDU); this.scene.add(this.content);
     this.znaczniki = new THREE.Group(); this.content.add(this.znaczniki);
+    this.duch = new THREE.Group(); this.content.add(this.duch);   // podgląd części przed przypięciem (półprzezroczysta)
     this.motyw = 'dark'; this.mat = {}; this.geo = new Map(); this.siatki = []; this.miejsca = []; this.najechane = -1;
     this.stol = this.zrobStol(); this.scene.add(this.stol);
     this.plytaG = new THREE.Group(); this.plytaG.visible = false; this.scene.add(this.plytaG); this.tryb = 'buduj'; this.plyta = this.zrobPlyte();
@@ -88,6 +89,7 @@ export class Viewer {
     if (!this.mat[k]) {
       this.mat[k] = rola === 'krawedz' ? new THREE.LineBasicMaterial({ transparent: true, opacity: stan === 'zwykly' ? 0.5 : 1 })
         : rola === 'otwor' ? new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+        : rola === 'duch' ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false, color: AKCENT })   // podgląd: płaski, wyraźny kolor akcentu
         : new THREE.MeshLambertMaterial({ flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       this.mat[k].userData = { rola, stan };
       this.kolory(this.mat[k]);
@@ -96,6 +98,7 @@ export class Viewer {
   }
   kolory(m) {
     const C = COL[this.motyw], { rola, stan } = m.userData;
+    if (rola === 'duch') return;   // podgląd ma zawsze kolor akcentu
     if (rola === 'krawedz') m.color.set(stan === 'zaznaczony' ? AKCENT : stan === 'ostrzezenie' ? C.ostrz : C.krawedz);
     else if (rola === 'otwor') m.color.set(C.otwor);
     else { m.color.set(C[rola] || C.korpus); m.emissive.set(stan === 'zaznaczony' ? '#6b2a06' : stan === 'ostrzezenie' ? '#5a0f0a' : '#000000'); }
@@ -168,7 +171,7 @@ export class Viewer {
       const w = this._widokBuduj; if (w) { this.cam.position.copy(w.p); this.cam.quaternion.copy(w.q); this.cam.updateMatrixWorld(); this.moved = w.moved; }
     }
     for (const s of this.siatki) this.content.remove(s);
-    this.siatki = [];
+    this.siatki = []; this.duch.clear();
     // pamięć kształtów czyścimy tylko między rysowaniami, gdy żadna siatka z niej nie korzysta
     if (this.geo.size > 200) { for (const v of this.geo.values()) for (const x of v) { x.geo.dispose(); if (x.lin) x.lin.dispose(); } this.geo.clear(); }
     const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = opcje.wybrane || new Set(z ? [z.id, z.para] : []), zle = opcje.zle;
@@ -206,6 +209,7 @@ export class Viewer {
     this.redraw();
   }
   ustawMiejsca(model, miejsca) {
+    const podpis = l => (l || []).map(x => x.el.id + '|' + x.z.id + '|' + (x.strona || 0)).join(';'), bylo = this.najechane, tesame = this.miejsca === miejsca || podpis(this.miejsca) === podpis(miejsca);
     this.znaczniki.clear(); this.miejsca = miejsca; this.najechane = -1;
     if (!this._kropka) { this._kropka = new THREE.SphereGeometry(5, 20, 14); this._mk = new THREE.MeshBasicMaterial({ color: AKCENT }); }
     miejsca.forEach((x, i) => {
@@ -217,6 +221,8 @@ export class Viewer {
         this.znaczniki.add(k);
       }
     });
+    // model przerysowany (np. doszły bryły), a kursor dalej stoi na tym samym miejscu: podgląd części zostaje
+    if (bylo >= 0 && tesame && bylo < (miejsca || []).length) this.podswietl(bylo);
     this.redraw();
   }
   // tor do jazdy: prostokąty [x0, x1, z0, z1] (jednostki LDraw) wyciągnięte w poprzek; null — chowa tor i wraca stół
@@ -248,9 +254,17 @@ export class Viewer {
   oddal(k) { const c = this.bounds().getCenter(new THREE.Vector3()), d = this.cam.position.clone().sub(c); this.cam.position.copy(c).addScaledVector(d, k); this.cam.updateMatrixWorld(); this.redraw(); }
   // punkt modelu (jednostki LDraw) na ekranie, w pikselach
   naEkran(p) { const v = new THREE.Vector3(...p).applyMatrix4(this.content.matrixWorld).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
+  // Podgląd części przed przypięciem: elementy ids z modelu m (kopii z dołożoną częścią) jako półprzezroczysta sylwetka.
+  pokazDuch(m, ids) {
+    this.duch.clear();
+    if (m && ids) { const u = m.uklad(); for (const id of ids) { const el = m.el(id); if (!el || !u.get(id)) continue; const g = new THREE.Group();
+      for (const x of this.ksztalt(m, el)) { if (x.rola === 'otwor') continue; g.add(new THREE.Mesh(x.geo, this.material('duch', 'zwykly'))); if (x.lin) g.add(new THREE.LineSegments(x.lin, this.material('krawedz', 'zaznaczony'))); }
+      g.matrixAutoUpdate = false; g.matrix.fromArray(u.get(id).m); this.duch.add(g); } }
+    this.redraw();
+  }
   podswietl(i) {
     if (i === this.najechane) return;
-    this.najechane = i;
+    this.najechane = i; if (this.onNajedz) this.onNajedz(i);
     for (const k of this.znaczniki.children) k.scale.setScalar((k.userData.skala || 1) * (k.userData.miejsce === i ? 1.7 : 1));
     this.canvas.style.cursor = i >= 0 ? 'pointer' : '';
     this.redraw();

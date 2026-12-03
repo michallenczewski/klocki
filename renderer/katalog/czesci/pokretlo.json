@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "pokretlo", "nazwa": "Pokrętło", "pochodzenie": "wbudowana", "rola": "dodatek",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 10 }], ["circle", { "cx": 14, "cy": 14, "r": 2 }], ["circle", { "cx": 20.5, "cy": 9.5, "r": 2.2 }]],
+  "parametry": [
+    { "id": "srednica", "nazwa": "Średnica", "typ": "moduly", "min": 3, "max": 7, "domyslnie": 5 },
+    { "id": "uchwyt", "nazwa": "Uchwyt", "typ": "lista", "opcje": [{ "id": "raczka", "nazwa": "Z rączką" }, { "id": "karby", "nazwa": "Z karbami" }], "domyslnie": "raczka" }
+  ],
+  "zmienne": { "T": "M - LUZ", "R": "srednica*M/2 - 1", "X": "srednica*M/2 - M/2 - 2" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R", "h": "T", "segmenty": 48 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R - 4", "h": "T + 4", "segmenty": 48 },
+    { "ksztalt": "walec", "gdy": "uchwyt == 'raczka'", "os": "y", "srodek": ["X", "M - 0.5", 0], "r": 7, "h": "3*M - LUZ - 1", "segmenty": 24 },
+    { "ksztalt": "powtorz", "gdy": "uchwyt == 'karby'", "os": "y", "ile": 12, "elementy": [
+      { "ksztalt": "walec", "os": "y", "srodek": ["R", 0, 0], "r": 3, "h": "T", "segmenty": 16 }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "T + 4", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "druk": { "gora": [0, 1, 0] }
+}

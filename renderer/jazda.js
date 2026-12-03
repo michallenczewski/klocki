@@ -82,16 +82,25 @@ export class Jazda {
     let minZ = Infinity; for (let i = 1; i < this.P.length; i += 2) minZ = Math.min(minZ, this.P[i]);
     // maszyna zawisa nad torem środkiem w x = 0 i spada na niego
     this.s = { x: 0, z: (Number.isFinite(minZ) ? cz - minZ : 0) + START, kat: 0, vx: 0, vz: 0, w: 0 };
-    this.czas = 0; this.stan = null; this.dno = 0; this.znakT = 0; this.znakX = 0; this.ulozTor(0);   // stan: null — jedzie, 'spadla' — wpadła w dziurę, 'utknela' — stoi w miejscu
+    this.pchniecie = 0; this.czas = 0; this.stan = null; this.dno = 0; this.znakT = 0; this.znakX = 0; this.ulozTor(0);   // stan: null — jedzie, 'spadla' — wpadła w dziurę, 'utknela' — stoi w miejscu
   }
   // położenie początku układu modelu na torze i pochylenie (dla widoku)
   poza() { const { cx, cz } = this.masa(this.P), c = Math.cos(this.s.kat), s = Math.sin(this.s.kat); return { x: this.s.x - (cx * c + cz * s), z: this.s.z - (-cx * s + cz * c), kat: this.s.kat }; }
+  // Zabawka bez silnika: zamiast napędu czeka na popchnięcie. v — prędkość kół przy jednym pchnięciu (jak napęd).
+  jakoZabawka(v) { this.zabawka = v || 0; this.pchniecie = 0; }
+  // zabawka stoi i nic się nie dzieje (po opadnięciu na tor, bez pchnięcia)
+  spoczynek() { const s = this.s; return this.zabawka && !this.pchniecie && this.czas > 1.5 && Math.abs(s.vx) < 2 && Math.abs(s.vz) < 2 && Math.abs(s.w) < 0.01; }
+  // pchnięcie: maszyna przyspiesza; kolejne dokładają (najwyżej dwa naraz)
+  popchnij() { if (!this.zabawka) return false; this.pchniecie = Math.min(2, this.pchniecie + 1); return true; }
   // jeden krok animacji (dt sekund): mechanizm o kawałek dalej, potem fizyka małymi krokami
   krok(dt) {
     if (this.stan) return this.stan;
     dt = Math.min(dt, 0.05);
     const P0 = this.P;
-    if (this.naped && this.predkosc) this.mech.krec(this.naped, this.predkosc * dt);
+    // zabawka bez silnika: popchnięta toczy się i powoli zwalnia (koła kręcą się coraz wolniej)
+    if (this.zabawka) { this.pchniecie *= Math.exp(-0.45 * dt); if (this.pchniecie < 0.03) this.pchniecie = 0; }
+    const v = this.zabawka ? this.zabawka * this.pchniecie : this.predkosc;
+    if (this.naped && v) this.mech.krec(this.naped, v * dt);
     for (const d of this.dodatkowe) this.mech.krec(d.w, d.v * dt);
     const P1 = this.punkty(); if (P1.length !== P0.length) { this.P = P1; return; }
     const { cx, cz, I } = this.masa(P1), n = Math.max(1, Math.ceil(dt / this.dt)), h = dt / n, st = this.s, pudla = this.pudla;
@@ -131,7 +140,8 @@ export class Jazda {
     const p = this.poziom(st.x); if (Number.isFinite(p)) this.dno = p;
     if (st.z < this.dno - 500) this.stan = 'spadla';   // wpadła w dziurę: jazda staje
     // przez 4 sekundy prawie bez ruchu: maszyna utknęła (zawisła na krawędzi, oparła się o stopień) albo nie umie jechać
-    if (this.czas - this.znakT >= 4) { if (Math.abs(st.x - this.znakX) < 25 && this.czas > 5) this.stan = 'utknela'; this.znakT = this.czas; this.znakX = st.x; }
+    if (this.czas - this.znakT >= 4 && !this.zabawka) {   // zabawka może stać: czeka na popchnięcie
+      if (Math.abs(st.x - this.znakX) < 25 && this.czas > 5) this.stan = 'utknela'; this.znakT = this.czas; this.znakX = st.x; }
     return this.stan;
   }
 }

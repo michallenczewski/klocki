@@ -18,3 +18,8 @@ Po zmianie w mechanice, w maszynach (`renderer/maszyny.js`), w losowaniu albo w 
 `~/.local/node/bin/node scripts/przeglad-kolizji.mjs 60` (15 gotowych maszyn i 60 losowań; każdy ruchomy zespół kręcony
 osobno przez pełny obrót; kolizja to ponad 12 mm³ wspólnej objętości brył policzonych Manifoldem). Ma kończyć się
 „Bez kolizji”. Zaczyna od próby kontrolnej (koło wsunięte w kadłub) — gdy jej nie widzi, przegląd jest zepsuty.
+
+Po zmianie w sprawdzaniu kolizji (`uwagi`, `bezKolizji`), w miejscach dla części (`miejsca`) albo w przepisach części:
+`node scripts/przeglad-kolizji.mjs --dodawanie [typ…]` — na każdej gotowej maszynie stawia każdą część z półki w każdym
+miejscu, które okno pokazuje, i sprawdza ją na prawdziwych bryłach. Ma kończyć się „z kolizją: 0”.
+Nowa albo przebudowana maszyna: `--maszyna <id> 12` (odmiany, oba napędy, kolizje, jazda, zamiana napędu).

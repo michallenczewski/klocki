@@ -3,9 +3,11 @@
 // Bez okna — działa też w node.
 import { Model } from './model.js';
 import { Mechanika } from './mechanika.js';
+// maszyny w osobnych plikach (renderer/maszyny/<id>.js): każda oddaje [nazwa, buduj]
+import { MASZYNY_PLIKI } from './maszyny/spis.js';
 
 // r: generator losowy (losuj.js) — gdy jest, maszyny dobierają nim swoje wymiary; bez niego budują się zawsze tak samo
-export function budowa(kat, r) {
+export function budowa(kat, r, opcje) {
   const m = new Model(kat);
   // wybor(opcje, domyślna): losowa z opcji, gdy maszyna jest losowana; inaczej domyślna
   const wybor = (opcje, domyslna) => (r ? r.z(opcje) : domyslna);
@@ -81,15 +83,41 @@ export function budowa(kat, r) {
     }
     throw new Error('silnik nie pasuje czołem do belki przy ' + srodek);
   };
-  return { r, wybor, m, na, naOsi, spnij, sciana, strona, ustaw, silnikNa, kNaOsi, celuj, przeciecie, xz, spnijStyk };
+  // Napęd w dwóch odmianach. silnik() dokłada silnik i wszystko, co do niego należy; reka() — korbę albo pokrętło
+  // (gdy silnik jest już zdjęty). Obie odmiany trafiają do modelu (m.naped), a zostaje ta, o którą proszono
+  // (opcje.silnik, domyślnie silnik). Oś napędowa ma siedzieć w ramie, nie w silniku — zostaje przy obu odmianach.
+  // Wołać na końcu budowy: po drodze model bywa wczytywany od nowa, więc wcześniejsze zmienne z częściami tracą ważność.
+  const naped = (silnik, reka) => {
+    const ids = () => new Set(m.elementy.map(e => e.id)); let przed = ids(); silnik();
+    m.naped = { silnik: m.elementy.filter(e => !przed.has(e.id)).map(e => e.id), reka: [], schowek: [], spiecia: [] };
+    if (!m.naped.silnik.some(id => m.czesc(m.el(id)).silnik)) throw new Error('odmiana z silnikiem nie ma silnika');
+    m.przelaczNaped(); przed = ids(); reka(); m.naped.reka = m.elementy.filter(e => !przed.has(e.id)).map(e => e.id);
+    if (!m.naped.reka.length) throw new Error('odmiana ręczna nie ma korby ani pokrętła');
+    if (!opcje || opcje.silnik !== false) m.przelaczNaped();
+    new Mechanika(m).przelicz();
+  };
+  // Najprostszy napęd: silnik przypięty czołem do ramy na osi os (siedzącej w otworze ramy); ręcznie — korba z rączką
+  // na tym samym końcu osi.
+  const napedNaOsi = (os, par = { rozmiar: 'sredni', moc: 30 }, korba = { rodzaj: 'raczka', dl: 2 }) => {
+    const id = os.id; let zn = 1;
+    naped(() => {
+      const e = m.silnikNaOs(m.el(id), par); if (!e) throw new Error('silnik nie mieści się na osi napędowej');
+      const mo = m.uklad().get(id).m, w = m.wSwiecie(e, m.zaczep(e, 'wyjscie')).p; zn = Math.sign((w[0] - mo[12]) * mo[4] + (w[1] - mo[13]) * mo[5] + (w[2] - mo[14]) * mo[6]) || 1;
+    }, () => {
+      // korba na końcu osi po stronie silnika; gdy tam w coś wchodzi — na drugim końcu
+      const lista = m.miejsca('korba', null, korba).filter(x => x.el.id === id).sort((a, b) => (b.z.k - a.z.k) * zn), konce = [lista[0], lista[lista.length - 1]].filter(Boolean);
+      for (const mj of konce) { const k = m.dodaj('korba', m.miejsca('korba', null, korba).find(x => x.el.id === id && x.z.k === mj.z.k), korba); if (!m.uwagi().size) return; m.usun(k.id); }
+      throw new Error('korba na osi napędowej w coś wchodzi');
+    });
+  };
+  return { r, wybor, m, na, naOsi, spnij, sciana, strona, ustaw, silnikNa, kNaOsi, celuj, przeciecie, xz, spnijStyk, naped, napedNaOsi, opcje };
 }
 
 // do której grupy w galerii należy maszyna
-export const RODZAJ = { lazik: 'jezdzi', 'latajacy-czolg': 'jezdzi', 'helikopter-potwor': 'jezdzi', 'rakieta-wyscigowa': 'jezdzi', 'lodz-pajak': 'jezdzi', koparka: 'jezdzi', szprychy: 'jezdzi', pelzak: 'jezdzi',
-  wozek: 'jezdzi', czworonog: 'chodzi', szescionog: 'chodzi', strandbeest: 'chodzi', silnik: 'pracuje', przekladnia: 'pracuje', wieza: 'pracuje', machacz: 'pracuje' };
+export const RODZAJ = { lazik: 'jezdzi', 'latajacy-czolg': 'jezdzi', 'helikopter-potwor': 'jezdzi', 'rakieta-wyscigowa': 'jezdzi', 'lodz-pajak': 'jezdzi', koparka: 'jezdzi',   wozek: 'jezdzi', czworonog: 'chodzi', silnik: 'pracuje', przekladnia: 'pracuje', wieza: 'pracuje', machacz: 'pracuje' };
 // ikony maszyn do galerii: proste kreski w polu 28 × 28, jak ikony części na półce
 const k = (cx, cy, r) => ['circle', { cx, cy, r }], p = d => ['path', { d }], pr = (x, y, width, height, rx = 1) => ['rect', { x, y, width, height, rx }];
-export const IKONY = {
+export const IKONY_ = {
   // samochód terenowy: nadwozie z kabiną, dwa duże koła, antena
   lazik: [p('M3 16h22v-3l-3-1h-4l-2-4H9l-1 4H5l-2 1z'), k(8.5, 19.5, 4), k(20, 19.5, 4), p('M21 12V4'), k(21, 3.5, 1)],
   // czołg ze skrzydłem: kadłub, wieżyczka z lufą, koła, skrzydło na górze
@@ -104,15 +132,11 @@ export const IKONY = {
   koparka: [pr(3, 19, 14, 5, 2.5), pr(5, 11, 7, 8), p('M12 13l8-7 4 6'), p('M24 12l1 5-5-1z')],
   // wózek: rama z otworami na dwóch kołach
   wozek: [pr(4, 8, 20, 8, 2), k(9, 12, 1), k(14, 12, 1), k(19, 12, 1), k(8, 21, 3.5), k(20, 21, 3.5)],
-  // pełzak: dwie zębatki z wygiętymi łapami
-  pelzak: [pr(4, 5, 20, 5, 2), k(9, 16, 4.5), k(19, 16, 4.5), p('M6 19l-4 3 3 3M22 19l4 3-3 3')],
-  // pojazd na szprychach: dwa krzyże zamiast kół
-  szprychy: [p('M8 14h12'), p('M8 6v16M1 14h14'), k(8, 14, 2), p('M20 6v16M13 14h14'), k(20, 14, 2)],
+
+
   // czworonóg: grzbiet i cztery nogi z kolanami
   czworonog: [pr(3, 6, 22, 5, 2.5), p('M6 11l-2 6 2 7M11 11l2 6-2 7M17 11l-2 6 2 7M22 11l2 6-2 7')],
-  szescionog: [pr(2, 6, 24, 5, 2.5), p('M5 11l-2 6 2 7M9 11l2 6-2 7M13 11l-2 6 2 7M15 11l2 6-2 7M19 11l-2 6 2 7M23 11l2 6-2 7')],
-  // nogi Jansena: dwie nogi z trójkątów na jednej korbie
-  strandbeest: [p('M14 4l-9 6 6 5zM14 4l9 6-6 5z'), p('M11 15l-6 9 8-3zM17 15l6 9-8-3z'), k(14, 10, 1.5)],
+
   // silnik: dwa cylindry z tłokami i wał korbowy
   silnik: [pr(3, 3, 7, 11), pr(18, 3, 7, 11), p('M3 8h7M18 8h7'), p('M6.5 8l6 11M21.5 8l-6 11'), k(14, 21.5, 3.5)],
   // przekładnia: mała zębatka kręci dużą
@@ -122,6 +146,8 @@ export const IKONY = {
   // robot machający rękami
   machacz: [pr(8, 12, 12, 11, 2), pr(10, 4, 8, 6, 2), k(12.5, 7, 0.7), k(15.5, 7, 0.7), p('M8 15L3 7M20 15l5-8')],
 };
+export const IKONY = { ...IKONY_, ...Object.fromEntries(MASZYNY_PLIKI.filter(x => x.ikona).map(x => [x.id, x.ikona])) };
+for (const x of MASZYNY_PLIKI) if (x.rodzaj) RODZAJ[x.id] = x.rodzaj;
 export const MODELE = {
   lazik: ['Łazik', ({ na }) => {
     const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 13, sz: 5, wys: 2 });
@@ -224,215 +250,117 @@ export const MODELE = {
     ustaw(ly, [0, 90, 180, 270], () => -(m.pudlo(ly).min[2] + m.pudlo(ly).max[2]));
   }],
   // --- maszyny z samych klocków Technic ---
-  wozek: ['Wózek z silnikiem', ({ m, na, naOsi, wybor, silnikNa, kNaOsi }) => {
-    // rama jako bok wózka, dwie osie z kołami po obu stronach spięte zębatkami (40 – 24 – 40), silnik na górnej belce ramy
-    const r = na('rama', null, null, { rozmiar: 'r5x11' });
-    const typ = wybor(['kolo-lego', 'kolo-lego', 'kolo', 'walec-drogowy'], 'kolo-lego');
-    const par = typ === 'kolo-lego' ? { srednica: wybor([43, 49, 49], 49) }   /* większe koła wchodziłyby w silnik nad nimi */ : typ === 'kolo' ? { srednica: wybor([40, 48, 56, 64], 56), szer: 2, opona: wybor(['terenowa', 'szosowa', 'balonowa', 'traktorowa'], 'terenowa'), felga: wybor(['dziurki', 'szprychy', 'gwiazda'], 'szprychy') } : { srednica: wybor([40, 48, 56], 48), szer: 2 };
-    const osie = [1, 9].map(i => na('os', r, 'bok:' + i + ':0', { dlugosc: 10 }));
-    const sro = na('os', r, 'bok:5:0', { dlugosc: 2, wysun: -1 }); naOsi('zebatka', sro, 1, { zeby: 24 });
-    for (const o of osie) {
-      naOsi('zebatka', o, 2, { zeby: 40 });
-      const w = m.naOsi(typ, m.poprawione(m.czesc({ typ }), par)) || 1, wolne = m.wolneNaOsi(o, w);
-      const kp = Math.min(...wolne.filter(k => k > 0)), kn = Math.max(...wolne.filter(k => k < 0));
-      if (!Number.isFinite(kp) || !Number.isFinite(kn)) throw new Error('koło nie mieści się na osi');
-      naOsi(typ, o, kp, par); naOsi(typ, o, kn, par);
+  wozek: ['Wózek z silnikiem', ({ m, na, naOsi, wybor, kNaOsi, naped }) => {
+    // Rama 5 × 11 stoi bokiem; dwie osie z kołami w dolnej belce, po kole z każdej strony ramy. Przekładnia jest na
+    // zewnątrz, za kołami strony B, cała na widoku: silnik na górnej belce kręci osią z górną zębatką, ta środkową
+    // zębatkę w dolnej belce, a środkowa obie zębatki na osiach kół.
+    // Przekładnie do losowania: [rozstaw osi kół od środka w otworach, zęby górnej, środkowej, na osiach kół].
+    // Zębatka środkowa tylko przekazuje ruch; przełożenie to zęby górnej do zębów na osiach kół (1:1, wolniej, szybciej).
+    const [d, zg, zs, zk] = wybor([[4, 40, 24, 40], [4, 24, 40, 24], [5, 24, 40, 40], [3, 40, 24, 24]], [4, 40, 24, 40]);
+    // Koła: największa zębatka w dolnej belce nie może dotykać ziemi, koła przednie i tylne nie mogą się dotykać ani
+    // ocierać o oś środkowej zębatki, a koła strony A nie mogą wchodzić w silnik nad nimi (jego spód jest 51 jednostek
+    // nad osiami kół, a bok 29 od środka). Losujemy tylko z tego zakresu (promień w jednostkach: średnica w mm · 1,25).
+    const rMin = Math.max(zs, zk) * 1.25 + 6, rMax = Math.min(20 * d - 15, Math.sqrt(48 * 48 + (20 * d - 29) ** 2) - 3);
+    const mm = l => l.filter(s => s * 1.25 >= rMin && s * 1.25 < rMax), co4 = (a, b) => Array.from({ length: (b - a) / 4 + 1 }, (_, i) => a + 4 * i);
+    const rodzaje = [['kolo-lego', mm([43, 49, 56, 62])], ['kolo-lego', mm([43, 49, 56, 62])], ['kolo', mm(co4(32, 96))], ['walec-drogowy', mm(co4(32, 80))]].filter(x => x[1].length);
+    const [typ, srednice] = wybor(rodzaje, rodzaje[0]), sr = wybor(srednice, srednice.includes(49) ? 49 : srednice[0]);
+    const par = typ === 'kolo-lego' ? { srednica: sr } : typ === 'kolo' ? { srednica: sr, szer: 2, opona: wybor(['terenowa', 'szosowa', 'balonowa', 'traktorowa'], 'terenowa'), felga: wybor(['dziurki', 'szprychy', 'gwiazda'], 'szprychy') } : { srednica: sr, szer: 2 };
+    // Napęd ręczny siedzi po stronie A obok kół: korba z dłuższym ramieniem i pokrętło tylko przy małych kołach albo
+    // szerokim rozstawie (luz: odległość od osi napędowej do koła), przekładnia — gdy jej zębatka 8 mija koło.
+    const luz = Math.hypot(20 * d, 80) - sr * 1.25, luzP = Math.hypot(20 * d - 40, 80) - sr * 1.25;
+    const reka = wybor(['korba', ...(luz >= 57 ? ['pokretlo'] : []), ...(luzP >= 38 ? ['przekladnia'] : [])], 'korba');
+    const dlK = wybor(luz >= 57 ? [2, 3] : [2], 2), uchwyt = wybor(['raczka', 'karby'], 'raczka'), dlP = wybor([2, 3, 4], 3);
+    const R = na('rama', null, null, { rozmiar: 'r5x11' });
+    const wk = m.naOsi(typ, m.poprawione(m.czesc({ typ }), par)) || 1, yZ = 20 + 20 * wk;   // szerokość koła w modułach; płaszczyzna przekładni
+    const naY = (typ, o, y, par) => naOsi(typ, o, kNaOsi(o, y), par);   // część na osi w miejscu o współrzędnej Y świata
+    // osie kół: od koła strony A do zębatki za kołem strony B; koła przy samej ramie
+    for (const i of [5 - d, 5 + d]) {
+      const o = na('os', R, 'bok:' + i + ':0', { dlugosc: 2 + 2 * wk, wysun: -1 });
+      naY(typ, o, -(10 + 10 * wk), par); naY(typ, o, 10 + 10 * wk, par); naY('zebatka', o, yZ, { zeby: zk });
     }
-    // Napęd: silnik przypięty czołem do górnej belki ramy (dwa kołki), po stronie przeciwnej niż zębatki. Oś z jego wyjścia
-    // przechodzi przez ramę i niesie zębatkę 40, która kręci środkową 24 — a ta obie osie kół. Korpus trzyma rama.
-    const zs = m.elementy.find(e => e.typ === 'zebatka' && e.rodzic === sro.id), yZ = m.uklad().get(zs.id).m[13], yR = m.uklad().get(r.id).m[13];
-    const on = na('os', r, 'bok:5:1', { dlugosc: 3 }); naOsi('zebatka', on, kNaOsi(on, yZ), { zeby: 40 });
-    if (!m.silnikNaOs(on, { rozmiar: 'sredni', moc: 30 })) throw new Error('silnik nie mieści się na ramie wózka');
+    // oś środkowej zębatki: od ramy do przekładni, między kołami strony B
+    naY('zebatka', na('os', R, 'bok:5:0', { dlugosc: 2 + wk, wysun: -(1 + wk) }), yZ, { zeby: zs });
+    // oś napędowa w górnej belce, nad środkową: zębatka na zewnątrz, drugi koniec po stronie A (silnik albo korba)
+    const on = na('os', R, 'bok:5:1', { dlugosc: 2 + wk, wysun: -(1 + wk) }); naY('zebatka', on, yZ, { zeby: zg });
+    // Napęd: silnik przypięty czołem do górnej belki ramy (dwa kołki) po stronie A, wyjściem na oś napędową. Ręcznie:
+    // korba albo pokrętło na tej osi, albo korba na osobnej osi w górnej belce, za kołami strony A, która zębatką 8
+    // kręci zębatkę 24 na osi napędowej — trzy obroty korby na jeden obrót osi, wolno i z siłą.
+    const idR = R.id, idN = on.id;
+    naped(() => { if (!m.silnikNaOs(m.el(idN), { rozmiar: 'sredni', moc: 30 })) throw new Error('silnik nie mieści się na osi napędowej'); }, () => {
+      const o = m.el(idN);
+      if (reka === 'korba') naY('korba', o, -20, { rodzaj: 'raczka', dl: dlK });
+      else if (reka === 'pokretlo') naY('pokretlo', o, -20, { srednica: 3, uchwyt });
+      else {
+        const p = na('os', m.el(idR), 'bok:3:1', { dlugosc: 2 + wk, wysun: 1 + wk });
+        naY('zebatka', o, -20, { zeby: 24 }); naY('zebatka', p, -20, { zeby: 8 }); naY('korba', p, -yZ, { rodzaj: 'raczka', dl: dlP });
+      }
+    });
   }],
-  wieza: ['Wieża przełożeń 1:625', ({ m, na, naOsi, sciana, wybor }) => {
+  wieza: ['Wieża przełożeń 1:625', ({ m, na, naOsi, sciana, wybor, napedNaOsi }) => {
     const stopnie = wybor([2, 3, 3, 4, 4], 4), dlB = { 2: 9, 3: 11, 4: 15 }[stopnie];   // losowana wieża ma 2–4 stopnie (1:25, 1:125, 1:625)
     // dwie belki-ściany; między nimi i po bokach stopnie 8 → 40. Pierwszą oś kręci silnik przypięty do ściany A.
-    const A = na('belka', null, null, { dl: dlB }), o1 = na('os', A, 'otw:1', { dlugosc: 8 });
+    const A = na('belka', null, null, { dl: dlB }), o1 = na('os', A, 'otw:1', { dlugosc: 10 });   // dłuższa: za ścianą B jest miejsce na korbę
     const B = sciana('belka', o1, 6, 'otw:1', { dl: dlB });
     const otw = [4, 7, 10, 13].slice(0, stopnie), osie = [o1, ...otw.map((i, nr) => na('os', A, 'otw:' + i, { dlugosc: nr === stopnie - 1 ? 10 : 8 }))];
     const k = (os, p) => p;   // miejsca liczone od ściany A (ściana B stoi na 6)
     const plaszczyzny = [2, -2, 4, 2].slice(0, stopnie);
     plaszczyzny.forEach((p, i) => { naOsi('zebatka', osie[i], k(osie[i], p), { zeby: 8 }); naOsi('zebatka', osie[i + 1], k(osie[i + 1], p), { zeby: 40 }); });
     naOsi('belka-z-osia', osie[stopnie], 8, { dl: 3 });   // wskazówka: jeden obrót na 625 obrotów silnika
-    if (!m.silnikNaOs(o1, { rozmiar: 'sredni' })) throw new Error('silnik nie mieści się przy wieży');
+    napedNaOsi(o1, { rozmiar: 'sredni' });
   }],
-  czworonog: ['Czworonóg', ({ m, na, naOsi, spnij, sciana, strona, silnikNa, kNaOsi }) => {
-    const A = na('belka', null, null, { dl: 15 });
-    // Pięć osi co trzy otwory: nogi na pierwszej i ostatniej, między nimi trzy zębatki pośrednie. Ściana A jest w zerze,
-    // zębatki w +2, ściana B w +4, korby w −2 i +6, nogi w −4 i +8. Osie nóg kończą się równo z korbami, a osie
-    // pośrednie nie wychodzą poza ściany — żadna oś nie przechodzi przez płaszczyzny, w których chodzą nogi i wahacze.
-    const otwory = [1, 4, 7, 10, 13], W = -2;   // W: która współrzędna osi siedzi w otworze ściany A (środek osi jest w +2)
-    // Napęd: silnik przypięty czołem do ściany A (dwa kołki w otworach obok środkowej osi); środkowa oś wychodzi
-    // prosto z wyjścia silnika, przechodzi przez obie ściany i niesie środkową zębatkę.
-    const osie = otwory.map((i, nr) => na('os', A, 'otw:' + i, nr === 0 || nr === 4 ? { dlugosc: 5, wysun: W } : { dlugosc: 3, wysun: W }));
-    const poz = (os, swiat) => swiat + m.wysun(os);   // miejsce na osi liczone od ściany A
-    const B = sciana('belka', osie[0], poz(osie[0], 4), 'otw:1', { dl: 15 });
-    osie.forEach(o => naOsi('zebatka', o, poz(o, 2), { zeby: 24 }));
-    const kierunek = kr => { const a = m.wSwiecie(kr, m.zaczep(kr, 'piasta')).p, b = m.wSwiecie(kr, m.zaczep(kr, 'otw:1'), 1).p; return Math.atan2(b[2] - a[2], b[0] - a[0]); };
-    [0, 4].forEach((nr, ktora) => {
-      const o = osie[nr], wah = otwory[nr] + (nr === 4 ? -4 : 4);   // wahacz cztery otwory od osi (przy ostatniej — do środka): mija korbę
-      for (const [sc, kk, znak] of [[A, -2, -1], [B, 6, 1]]) {
-        const kr = naOsi('belka-z-osia', o, poz(o, kk), { dl: 2 });
-        // nogi po przekątnej idą razem: korba ma wskazywać w górę albo w dół — ustawiamy pomiarem, nie zgadywaniem
-        const chce = (ktora === 0) === (znak === 1) ? Math.PI / 2 : -Math.PI / 2;
-        for (let i = 0; i < 4 && Math.abs(Math.atan2(Math.sin(kierunek(kr) - chce), Math.cos(kierunek(kr) - chce))) > 0.2; i++) m.obroc(kr);
-        const wahacz = m.dodaj('belka', strona('belka', sc, 'otw:' + wah, { dl: 5 }, znak), { dl: 5 }); m.ustawLuz(wahacz, true);
-        const noga = m.dodaj('belka', strona('belka', kr, 'otw:1', { dl: 9 }, znak), { dl: 9 });
-        // pętla nogi domyka się na dwa sposoby (stopą w dół albo w górę): próbujemy ustawień wyjściowych, aż stopa jest pod ramą
-        const katy = [0, 45, 90, 135, 180, 225, 270, 315]; let stoi = false;
-        for (const kn of katy) { for (const kw of katy) {
-          noga.kat = kn; wahacz.kat = kw; m.zmiana();
-          let sp; try { sp = spnij(wahacz, 'otw:4', noga, 'otw:3'); } catch (e) { continue; }
-          if (m.wSwiecie(noga, m.zaczep(noga, 'otw:8'), 1).p[2] < -100) { stoi = true; break; }
-          m.rozepnij(sp.id);
-        } if (stoi) break; }
-        if (!stoi) throw new Error('noga nie chce stanąć stopą w dół');
-      }
-    });
-    // napęd: silnik przypięty czołem do ściany A (dwa kołki obok środkowej osi), wyjściem na środkową oś
-    if (!m.silnikNaOs(osie[2], { rozmiar: 'sredni', moc: 30 })) throw new Error('silnik nie mieści się przy czworonogu');
-  }],
-  pelzak: ['Pełzak', ({ m, na, naOsi, wybor }) => {
-    const lapy = wybor(['r4_4', 'r4_4', 'r6_4'], 'r4_4');
-    const r = na('rama', null, null, { rozmiar: 'r5x11' });
-    // środkowa oś jest krótka (tylko koło pośrednie): łapy kręcą się tuż obok i nie mogą na nią trafić
-    const osie = [1, 5, 9].map(i => na('os', r, 'bok:' + i + ':0', i === 5 ? { dlugosc: 2, wysun: -1 } : { dlugosc: 8 }));
-    naOsi('zebatka', osie[1], 1, { zeby: 24 });   // koło pośrednie: przednie i tylne łapy kręcą się w tę samą stronę
-    for (const o of [osie[0], osie[2]]) for (const kk of [2, -2]) {
-      const z = naOsi('zebatka', o, kk, { zeby: 40 });
-      // wygięta belka przypięta dwoma kołkami do otworów zębatki, po zewnętrznej stronie
-      const mj = m.miejsca('belka-katowa', null, { rozmiar: lapy }).filter(x => x.el === z && x.z.id === 'otw:0' && x.strona).sort((a, b) => (m.wSwiecie(z, b.z, b.strona).p[1] - m.wSwiecie(z, a.z, a.strona).p[1]) * kk)[0];
-      if (!mj) throw new Error('brak otworu w zębatce 40');
-      const lapa = m.dodaj('belka-katowa', mj, { rozmiar: lapy });
-      m.zmienOtwor(lapa, 1);
-      for (let i = 0; i < 4 && m.elementy.filter(e => e.nalezy === lapa.id).length < 2; i++) m.obroc(lapa);
-      if (m.elementy.filter(e => e.nalezy === lapa.id).length < 2) throw new Error('łapa pełzaka trzyma się na jednym kołku');
-      if (kk < 0) { m.obroc(z); m.obroc(z); }   // łapy lewe i prawe naprzemiennie
-    }
-    naOsi('korba', osie[0], 7, { rodzaj: 'raczka', dl: 2 });   // korba na przedniej osi, za łapą
-  }],
-  szprychy: ['Pojazd na szprychach', ({ m, na, naOsi, sciana, strona }) => {
-    // dwie ściany z belek 15, między nimi rząd pięciu zębatek 24 (przód i tył kręcą się w tę samą stronę);
-    // miejsca na osiach liczymy w połówkach modułu od środka ściany A (ściana B stoi na 4), c to środek osi
-    const A = na('belka', null, null, { dl: 15 }), srodek = new Map();
-    const os = (i, dl, c) => { const o = na('os', A, 'otw:' + i, { dlugosc: dl }); m.ustawParametr(o, 'wysun', -c); srodek.set(o, c); return o; };
-    const wsun = (typ, o, h, par, opc) => naOsi(typ, o, h - srodek.get(o), par, opc);
-    const osie = [os(1, 11, 2), os(4, 5, 2), os(7, 9, 6), os(10, 5, 2), os(13, 11, 2)];
-    sciana('belka', osie[0], 4 - 2, 'otw:1', { dl: 15 });
-    for (const o of osie) { wsun('zebatka', o, 2, { zeby: 24 }); wsun('tulejka', o, -2); wsun('tulejka', o, 6); }
-    // koło ze szprych: zębatka 40 jest piastą, po obu jej stronach belka 9 na dwóch kołkach, jedna w poprzek
-    // drugiej. Szprycha sięga 4,5 modułu od osi, a sąsiednie osie są 6 modułów dalej — nie przechodzi nad osią korby
-    for (const o of [osie[0], osie[4]]) for (const znak of [-1, 1]) {
-      const z = wsun('zebatka', o, znak === 1 ? 10 : -6, { zeby: 40 });
-      for (const [otw, st] of [['otw:0', -1], ['otw:1', 1]]) {
-        const b = m.dodaj('belka', strona('belka', z, otw, { dl: 9 }, st), { dl: 9 });
-        for (let i = 0; i < 3; i++) m.zmienOtwor(b, 1);   // przypięta czwartym otworem: środek belki wypada na osi
-        const dobrze = () => { const p = m.pudlo(b), q = m.pudlo(z); return m.elementy.filter(e => e.nalezy === b.id).length === 2 && [0, 2].every(i => Math.abs(p.min[i] + p.max[i] - q.min[i] - q.max[i]) < 1); };
-        for (let i = 0; i < 4 && !dobrze(); i++) m.obroc(b);
-        if (!dobrze()) throw new Error('szprycha nie siedzi środkiem na osi na dwóch kołkach');
-      }
-    }
-    wsun('korba', osie[2], 14, { rodzaj: 'raczka', dl: 2 });
-    // tylne koła o pół kroku szprych (45° to trzy zęby zębatki 24): zawsze któraś szprycha stoi na ziemi
-    new Mechanika(m).przelicz(); osie[4].kat = ((osie[4].kat || 0) + 45) % 360; m.zmiana();
-  }],
-  szescionog: ['Sześcionóg', ({ m, na, naOsi, spnijStyk, sciana, celuj, przeciecie, xz }) => {
-    // Dwie ściany z belek 15 i rząd pięciu zębatek 24 jak w czworonogu. Korby siedzą na osiach 4 i 10, wahacze obracają się
-    // luźno na osiach 1, 7 i 13 — stopa chodzi pod osią swojego wahacza, więc trzy nogi z każdej strony mają osobne miejsce.
-    // Czop korby przy osi 4 niesie dwie nogi (do osi 1 i do osi 7): jedna jest odbiciem drugiej, więc chodzą na zmianę.
+  czworonog: ['Czworonóg', ({ m, na, naOsi, spnijStyk, sciana, celuj, przeciecie, xz, wybor, naped }) => {
+    // Dwie ściany z belek 15 i rząd pięciu zębatek 24 (osie 1, 4, 7, 10, 13). Silnik kręci środkową osią 7, a ta przez
+    // zębatki osiami 4 i 10 — na nich siedzą korby nóg. Każda noga to czworobok: korba, noga, wahacz obracający się luźno
+    // na skrajnej osi (1 albo 13) i rama; stopa chodzi pod wahaczem, przednie nogi z przodu, tylne z tyłu.
+    // Losowane: długość nóg i wahaczy, chód (kłus: po przekątnej; inochód: obie nogi z jednej strony naraz) i napęd ręczny.
+    const [kol, dlN] = wybor([[4, 9], [4, 11], [6, 9]], [4, 9]);   // kolano: otwór nogi i wahacza; dłuższe nogi z kolanem 6 przewracają maszynę
+    const klus = wybor([true, true, false], true), reka = wybor(['korba', 'pokretlo', 'przekladnia'], 'korba'), dlK = wybor([2, 3, 4], 3);
     const A = na('belka', null, null, { dl: 15 });
     const os = (i, dl, c) => { const o = na('os', A, 'otw:' + i, { dlugosc: dl }); m.ustawParametr(o, 'wysun', -c); return o; };
     // część na osi w miejscu, które w świecie leży h połówek modułu od środka ściany A (ściana B stoi na 4)
     const wsun = (typ, o, h, par) => { const k = m.wolneNaOsi(o, 1).find(x => Math.abs(m.wSwiecie(o, m.zaczep(o, 'poz:' + x)).p[1] - h * 10) < 1); if (k === undefined) throw new Error(`brak miejsca dla ${typ} na wysokości ${h}`); return naOsi(typ, o, k, par); };
-    const osie = [os(1, 5, 2), os(4, 5, 2), os(7, 12, 3), os(10, 5, 2), os(13, 5, 2)];   // osie kończą się równo z korbą albo wahaczem
+    // osie kończą się równo z korbą albo wahaczem; tylna przy korbie przez przekładnię wychodzi za nogi strony B
+    const osie = [os(1, 5, 2), os(4, 5, 2), os(7, 4, 1), os(10, 5, 2), reka === 'przekladnia' ? os(13, 8, 5) : os(13, 5, 2)];
     sciana('belka', osie[0], 2, 'otw:1', { dl: 15 });
     for (const o of osie) wsun('zebatka', o, 2, { zeby: 24 });
     const P = (znak, n) => (znak === 1 ? 4 + 2 * n : -2 * n);   // n-ta płaszczyzna na zewnątrz ściany
-    // Korby: po dwie na osiach 4 i 10. Lewa stoi naprzeciw prawej, a oś 10 jest pół obrotu za osią 4 (o całe zęby, żeby
-    // zębatki dalej pasowały) — sąsiednie nogi chodzą na zmianę, trójkami.
     new Mechanika(m).przelicz();
     const korby = [-1, 1].map(znak => [1, 3].map(nr => wsun('belka-z-osia', osie[nr], P(znak, 1), { dl: 2 })));
     const kierunek = kr => { const a = xz(kr, 'otw:1'), b = xz(kr, 'piasta'); return Math.atan2(a[1] - b[1], a[0] - b[0]) * 180 / Math.PI; };
-    const naprzeciw = (a, b) => Math.abs(Math.abs((((kierunek(a) - kierunek(b)) % 360) + 540) % 360 - 180) - 180) < 0.1;
-    for (let i = 0; i < 24 && !naprzeciw(korby[0][0], korby[0][1]); i++) { osie[3].kat = ((osie[3].kat || 0) + 15) % 360; m.zmiana(); }
-    for (const ktora of [0, 1]) for (let i = 0; i < 4 && !naprzeciw(korby[0][ktora], korby[1][ktora]); i++) m.obroc(korby[1][ktora]);
-    const fazy = () => naprzeciw(korby[0][0], korby[0][1]) && naprzeciw(korby[0][0], korby[1][0]) && naprzeciw(korby[1][0], korby[1][1]);
-    if (!fazy()) throw new Error('korby nie stają naprzeciw siebie');
-    [-1, 1].forEach((znak, s) => {
-      for (const [ktora, ile, nogi] of [[0, 4, [[0, 2, 1], [2, 3, 4]]], [1, 3, [[4, 2, 1]]]]) {
-        // czop: oś w otworze korby, wystaje tylko na zewnątrz (oś korby kończy się na korbie — noga przechodzi nad nią)
-        const czop = na('os', korby[s][ktora], 'otw:1', { dlugosc: ile });
-        { const y = w => { m.ustawParametr(czop, 'wysun', w * (ile - 1)); return m.wSwiecie(czop, m.zaczep(czop, 'poz:0')).p[1] * znak; }; if (y(1) > y(-1)) y(1); }
-        for (const [ow, pn, pw] of nogi) {   // oś wahacza, płaszczyzna nogi, płaszczyzna wahacza
-          const noga = wsun('belka', czop, P(znak, pn), { dl: 9 }), wahacz = wsun('belka', osie[ow], P(znak, pw), { dl: 5 });
-          // kolano (wspólny otwór nogi i wahacza) pod osiami: od razu ustawiamy obie części tak, jak mają stać
-          const kolano = przeciecie(xz(czop, 'poz:0'), 80, xz(osie[ow], 'poz:0'), 80)[0];
-          celuj(noga, 'otw:4', kolano); celuj(wahacz, 'otw:4', kolano);
-          spnijStyk(wahacz, 'otw:4', noga, 'otw:4');
-          if (xz(noga, 'otw:8')[1] > -100) throw new Error('noga nie stoi stopą w dół');
-        }
-        wsun('tulejka', czop, P(znak, ile));   // tulejka na końcu czopa trzyma nogi
+    const roz = (a, b) => Math.abs((((kierunek(a) - kierunek(b)) % 360) + 540) % 360 - 180);   // kąt między korbami, 0…180
+    // Lewa korba stoi naprzeciw prawej. Przednia i tylna noga są swoimi odbiciami, więc przy korbach w tę samą stronę
+    // stawiają stopy na zmianę: wtedy razem idą nogi po przekątnej (kłus). Korby naprzeciw — razem idą nogi z jednej
+    // strony (inochód). Oś 10 obracamy o całe zęby, żeby zębatki dalej pasowały.
+    const chce = klus ? 0 : 180;
+    for (let i = 0; i < 24 && Math.abs(roz(korby[0][0], korby[0][1]) - chce) > 0.1; i++) { osie[3].kat = ((osie[3].kat || 0) + 15) % 360; m.zmiana(); }
+    for (const ktora of [0, 1]) for (let i = 0; i < 4 && Math.abs(roz(korby[0][ktora], korby[1][ktora]) - 180) > 0.1; i++) m.obroc(korby[1][ktora]);
+    const fazy = () => Math.abs(roz(korby[0][0], korby[0][1]) - chce) < 0.1 && roz(korby[0][0], korby[1][0]) > 179.9 && roz(korby[0][1], korby[1][1]) > 179.9;
+    if (!fazy()) throw new Error('korby nie stają tak, jak trzeba');
+    [-1, 1].forEach((znak, st) => {
+      for (const [ktora, ow] of [[0, 0], [1, 4]]) {
+        // czop: oś w otworze korby, wystaje tylko na zewnątrz; niesie nogę i tulejkę, która ją trzyma
+        const czop = na('os', korby[st][ktora], 'otw:1', { dlugosc: 3 });
+        { const y = w => { m.ustawParametr(czop, 'wysun', w * 2); return m.wSwiecie(czop, m.zaczep(czop, 'poz:0')).p[1] * znak; }; if (y(1) > y(-1)) y(1); }
+        const noga = wsun('belka', czop, P(znak, 2), { dl: dlN }), wahacz = wsun('belka', osie[ow], P(znak, 1), { dl: kol + 1 });
+        // kolano (wspólny otwór nogi i wahacza) pod osiami: od razu ustawiamy obie części tak, jak mają stać
+        const kolano = przeciecie(xz(czop, 'poz:0'), kol * 20, xz(osie[ow], 'poz:0'), kol * 20)[0];
+        celuj(noga, 'otw:' + kol, kolano); celuj(wahacz, 'otw:' + kol, kolano);
+        spnijStyk(wahacz, 'otw:' + kol, noga, 'otw:' + kol);
+        if (xz(noga, 'otw:' + (dlN - 1))[1] > -100) throw new Error('noga nie stoi stopą w dół');
+        wsun('tulejka', czop, P(znak, 3));
       }
     });
-    wsun('korba', osie[2], P(1, 5), { rodzaj: 'raczka', dl: 2 });
     if (!fazy()) throw new Error('spinanie nóg przestawiło korby');
+    // Napęd: silnik przypięty czołem do ściany A (dwa kołki obok środkowej osi), wyjściem na środkową oś. Ręcznie: korba
+    // albo pokrętło na tej samej osi (mieszczą się tylko małe — dalej chodzą korby nóg) albo korba na tylnej osi, która
+    // kręci środkową przez zębatki 24 – 24 – 24.
+    const id7 = osie[2].id, id13 = osie[4].id;
+    naped(() => { if (!m.silnikNaOs(m.el(id7), { rozmiar: 'sredni', moc: 30 })) throw new Error('silnik nie mieści się na osi napędowej'); }, () => {
+      if (reka === 'korba') wsun('korba', m.el(id7), -2, { rodzaj: 'raczka', dl: 2 });
+      else if (reka === 'pokretlo') wsun('pokretlo', m.el(id7), -2, { srednica: 3, uchwyt: 'raczka' });
+      else wsun('korba', m.el(id13), 12, { rodzaj: 'raczka', dl: dlK });
+    });
   }],
-  strandbeest: ['Noga Jansena', ({ m, na, naOsi, celuj, xz, spnijStyk }) => {
-    // Dwie nogi Theo Jansena (Strandbeest) na jednym czopie korby, jedna odbiciem drugiej. Wymiary w modułach: „święte
-    // liczby” Jansena przeskalowane do korby 2 i zaokrąglone tak, żeby stopa miała długi płaski spód toru:
-    // a 5, l 1 (otwory ramy 5 × 11), b 6, c 4, d 6, e 6, f 6, g 6, h 8, i 6, j 8, k 7.
-    const W = { b: 6, c: 4, d: 6, e: 6, f: 6, g: 6, h: 8, i: 6, j: 8, k: 7 };
-    // pręt: od węzła, którym jest przypięty, do drugiego. Węzły: P czop korby, B stały punkt ramy, U górny, D boczny,
-    // L dolny, G kolano, F stopa. Trójkąty b–d–e i g–h–i są z trzech belek (sztywne po spięciu).
-    const PRETY = { j: 'PU', k: 'PL', b: 'BU', d: 'BD', c: 'BL', e: 'UD', f: 'DG', g: 'LG', i: 'LF', h: 'GF' };
-    const SPIECIA = [['j', 'b', 'U'], ['e', 'd', 'D'], ['c', 'k', 'L'], ['f', 'g', 'G'], ['h', 'i', 'F']];
-    // Płaszczyzny (1 = przy ramie) dobrane tak, żeby w żadnej dwie belki się nie spotkały, a w każdym węźle belki leżały
-    // w kolejnych płaszczyznach; rodzice: do której belki przypięty jest pręt, który nie siedzi na osi.
-    const NOGI = [
-      { strona: -1, os: 'konce:0:1', osDl: 4, warstwy: { j: 2, k: 4, b: 1, d: 2, c: 3, e: 3, f: 4, g: 5, i: 2, h: 3 }, rodzice: { e: 'j', f: 'e', g: 'k', i: 'c', h: 'f' } },
-      { strona: 1, os: 'konce:1:1', osDl: 5, warstwy: { j: 3, k: 5, b: 2, d: 3, c: 4, e: 4, f: 2, g: 3, i: 2, h: 1 }, rodzice: { e: 'j', f: 'd', g: 'c', i: 'g', h: 'f' } },
-    ];
-    const rama = na('rama', null, null, { rozmiar: 'r5x11' });
-    // część na osi w n-tej płaszczyźnie od ramy
-    const wsun = (typ, o, n, par) => { const k = m.wolneNaOsi(o, 1).find(x => Math.abs(m.wSwiecie(o, m.zaczep(o, 'poz:' + x)).p[1] - n * 20) < 1); if (k === undefined) throw new Error(`brak miejsca dla ${typ} w płaszczyźnie ${n}`); return naOsi(typ, o, k, par); };
-    // oś, która wystaje z otworu tylko na stronę nóg
-    const wystaw = (o, ile) => { const y = w => { m.ustawParametr(o, 'wysun', w * ile); return m.wSwiecie(o, m.zaczep(o, 'poz:0')).p[1]; }; if (y(1) > y(-1)) y(1); return o; };
-    const osO = na('os', rama, 'bok:5:1', { dlugosc: 3 });
-    wsun('korba', osO, -1, { rodzaj: 'raczka', dl: 2 });
-    const korba = wsun('belka-z-osia', osO, 1, { dl: 3 });
-    const czop = wystaw(na('os', korba, 'otw:2', { dlugosc: 6 }), 5);
-    // położenie węzłów jednej nogi dla czopa w punkcie P (moduły, początek w osi korby, B po lewej)
-    const kola = (p, rp, q, rq) => { const dx = q[0] - p[0], dz = q[1] - p[1], D = Math.hypot(dx, dz), t = (rp * rp - rq * rq + D * D) / (2 * D), h = Math.sqrt(Math.max(0, rp * rp - t * t)), s = [p[0] + dx / D * t, p[1] + dz / D * t]; return [[s[0] - dz / D * h, s[1] + dx / D * h], [s[0] + dz / D * h, s[1] - dx / D * h]]; };
-    const lewo = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]) > 0;
-    const wezly = (P, B) => {
-      let r = kola(P, W.j, B, W.b); const U = r[0][1] > r[1][1] ? r[0] : r[1];
-      r = kola(B, W.d, U, W.e); const D = lewo(B, U, r[0]) ? r[0] : r[1];
-      r = kola(P, W.k, B, W.c); const L = r[0][1] < r[1][1] ? r[0] : r[1];
-      r = kola(D, W.f, L, W.g); const G = lewo(D, L, r[0]) ? r[1] : r[0];
-      r = kola(G, W.h, L, W.i); const F = lewo(G, L, r[0]) ? r[1] : r[0];
-      return { P, B, U, D, L, G, F };
-    };
-    const O = xz(osO, 'poz:0');
-    for (const noga of NOGI) {
-      const osB = wystaw(na('os', rama, noga.os, { dlugosc: noga.osDl }), noga.osDl - 1), s = noga.strona;
-      // noga prawa to odbicie lewej: liczymy ją jak lewą i odbijamy z powrotem
-      const doNogi = p => [(p[0] - O[0]) / 20 * -s, (p[1] - O[1]) / 20], doSwiata = p => [O[0] + p[0] * 20 * -s, O[1] + p[1] * 20];
-      const cel = wezly(doNogi(xz(czop, 'poz:0')), doNogi(xz(osB, 'poz:0'))), cz = {};
-      const otwor = (n, wezel) => (PRETY[n][0] === wezel ? 'otw:0' : 'otw:' + W[n]), belka = n => ({ dl: W[n] + 1 + W[n] % 2 });
-      for (const n of Object.keys(PRETY)) {
-        const r = noga.rodzice[n], w = noga.warstwy[n];
-        if (!r) cz[n] = wsun('belka', PRETY[n][0] === 'P' ? czop : osB, w, belka(n));
-        else {   // przypięty jednym kołkiem do końca otworu rodzica od strony swojej płaszczyzny
-          const z = m.zaczep(cz[r], otwor(r, PRETY[n][0])), st = [1, -1].find(x => (m.wSwiecie(cz[r], z, x).p[1] - m.wSwiecie(cz[r], z).p[1]) * (w - noga.warstwy[r]) > 0);
-          cz[n] = m.dodaj('belka', { el: cz[r], z, strona: st }, belka(n)); m.ustawLuz(cz[n], true);
-        }
-        if (Math.abs(m.wSwiecie(cz[n], m.zaczep(cz[n], 'otw:0')).p[1] - w * 20) > 1) throw new Error(`pręt ${n} nie leży w swojej płaszczyźnie`);
-        const brak = celuj(cz[n], otwor(n, PRETY[n][1]), doSwiata(cel[PRETY[n][1]]));
-        if (brak > 0.5) throw new Error(`pręt ${n} nie sięga do węzła ${PRETY[n][1]} (${brak.toFixed(1)})`);
-      }
-      for (const [a, b, wezel] of SPIECIA) spnijStyk(cz[a], otwor(a, wezel), cz[b], otwor(b, wezel));
-    }
-    wsun('tulejka', czop, 6);   // trzyma pręty na czopie
-  }],
+  ...Object.fromEntries(MASZYNY_PLIKI.map(x => [x.id, [x.nazwa, x.buduj]])),
 };
 

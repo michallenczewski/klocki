@@ -78,12 +78,16 @@ mieć nie może. Przepis, którego przy jakichś wymiarach nie da się policzyć
 ## Model i plik `.klocki`
 
 ```
-{ format: 'klocki', wersja: 2, czesci?: [przepisy użytych części od Claude'a],
+{ format: 'klocki', wersja: 3, czesci?: [przepisy użytych części od Claude'a],
   polaczenia: [{ id, a, za, sa, b, zb, sb }],          // spięcia: otwór za (strona sa) części a z otworem zb części b
   elementy: [{ id, typ, parametry, rodzic, zaczep, zaczepRodzica, obrot, lustro, kat, strona?, para?, nalezy?, auto?,
-               luz?, suw?, spina? }] }
+               luz?, suw?, spina? }],
+  naped?: { silnik: [id], reka: [id], schowek: [elementy], spiecia: [spięcia schowanych części] } }
 ```
-Wersja 2 dodała spięcia, `luz`, `suw`, `spina` i parametr osi `wysun`; pliki w wersji 1 otwierają się bez zmian.
+Wersja 2 dodała spięcia, `luz`, `suw`, `spina` i parametr osi `wysun`; wersja 3 — `naped`: maszyna ma dwie odmiany
+napędu (silnik i ręka: korba, pokrętło albo korba przez przekładnię), w modelu jest jedna, druga leży w schowku
+(`przelaczNaped`, przełącznik „Silnik” w oknie). Schowek jest sprawdzany przy wczytaniu tak samo jak model. Pliki
+w wersjach 1 i 2 otwierają się bez zmian.
 
 - **Złącze** (`zlacze(e)`) to stałe, z których wynika położenie i swoboda elementu: `sztywno`, `obrot` (kąt `kat`) albo
   `przesuw` (`suw` wzdłuż osi złącza). Korzysta z nich też mechanika.
@@ -93,8 +97,10 @@ Wersja 2 dodała spięcia, `luz`, `suw`, `spina` i parametr osi `wysun`; pliki w
   przypiąć dowolnym jej otworem (`zmienOtwor` — przesuwa się wzdłuż siebie); bez ustawienia sama jest sztywna, gdy trafiają
   dwa otwory, i luźna, gdy jeden. Belka z okrągłym otworem nasadzona na oś zwykle się obraca; ustawiona „na sztywno”
   (`luz: false`) stoi względem tego, w czym siedzi oś — tak powstaje **druga ściana** konstrukcji z zębatkami w środku.
-- **Silnik** (`silnik: true` w przepisie): zaczep krzyżowy z `obrotowy: true` to wyjście — oś w nim się kręci, a „Kręć”
-  zaczyna od niej.
+- **Silnik** (`silnik: true` w przepisie): zaczep krzyżowy z `obrotowy: true` to wyjście. Silnik napędza tylko wtedy,
+  gdy jego korpus jest przypięty do części (czołem, dwa kołki — `silnikCzolem`, `silnikNaOs`), a oś siedzi w jego wyjściu
+  albo przez nie przechodzi (`osSilnika`). Silnik wiszący na samej osi kręciłby sobą — niczego nie napędza
+  (`silnikBezRoboty` w losuj.js). Bez silnika nic nie kręci się samo: maszynę porusza się, chwytając korbę.
 - **Spięcie** (`spnij`, `rozepnij`): dwa otwory różnych części połączone kołkiem bez tarcia — tak zamyka się pętlę
   z dźwigni. Kołek spięcia jest elementem (`spina` = id spięcia) w otworze drugiej części.
 - **Oś w otworze krzyżowym** siedzi sztywno i domyślnie wystaje w jedną stronę; parametr `wysun` przesuwa oś w otworze
@@ -163,8 +169,12 @@ wyjeżdża poza skok prowadnicy. Fizyki nie ma: żadnych sił, tarcia ani kolizj
 
 ## Maszyny i losowanie
 
-`renderer/maszyny.js` buduje gotowe maszyny tymi samymi krokami co okno (`budowa(kat, r)` z pomocniczymi `na`, `naOsi`,
-`spnij`, `sciana`, `strona`, `ustaw`; słownik `MODELE`). `scripts/gotowe-modele.mjs` zapisuje je do `katalog/modele/`
+`renderer/maszyny.js` buduje gotowe maszyny tymi samymi krokami co okno (`budowa(kat, r, { silnik })` z pomocniczymi `na`,
+`naOsi`, `spnij`, `sciana`, `strona`, `ustaw`, `naped(silnik, reka)`, `napedNaOsi(os)`; słownik `MODELE`). Maszyny z klocków
+Technic leżą w osobnych plikach `renderer/maszyny/<id>.js` (`nazwa`, `rodzaj`, `ikona`, `buduj`), zarejestrowanych
+w `renderer/maszyny/spis.js`. Każda ma napęd w dwóch odmianach i losowane wymiary. Próba jednej maszyny:
+`node scripts/przeglad-kolizji.mjs --maszyna <id> 12`. „Losuj” bierze maszyny z biblioteki `katalog/losowe.json`
+(budowanej `--biblioteka`, każda po dokładnym przeglądzie), z podziałem na grupy galerii (`rodzaj`). `scripts/gotowe-modele.mjs` zapisuje je do `katalog/modele/`
 i sprawdza. „Losuj” (`losuj.js`) w 7 przypadkach na 10 wybiera maszynę z klocków Technic i przekazuje jej generator
 losowy — maszyna dobiera nim wymiary (`wybor`); inaczej składa pojazd z części drukowanych z mechanizmem na wierzchu.
 Każdy wynik musi być `sprawna`: bez ostrzeżeń i blokad, a przez cały obrót napędu nic w nic nie wchodzi.
@@ -174,8 +184,9 @@ oś kończy się równo z korbą, jeśli tuż za nią chodzi dźwignia.
 ## Okno
 
 Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele, jeden akcent `#FF6B1A`, Geist i Geist Mono
-(`renderer/vendor/geist/`). Pastylka na dole: **Buduj / Pokręć / Jedź / Do druku** (klawisze 1, 2, 4, 3) i główne działanie trybu
-(Losuj / Kręć–Stop / Zapisz 3MF).
+(`renderer/vendor/geist/`). Górny pasek: ikony Maszyny (galeria jako nakładka, drugie kliknięcie albo Esc zamyka) /
+Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (klawisze 1, 2, 3), główne działanie trybu
+(Start–Stop tylko z silnikiem / Jedź / Popchnij / Zapisz 3MF), przełącznik „Silnik” i kostka Losuj.
 
 - **Buduj**: półka po lewej to kategorie (drukowane, za kreską LEGO z pudła, na końcu „Zamów u Claude'a”); kategoria
   wysuwa obok szufladę z częściami (`#szuflada`, wytyczne interakcji p. 7), kategoria z jedną częścią daje ją od razu.
@@ -183,18 +194,19 @@ Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele
   Powiel D, Przenieś G, Przesuń o otwór (strzałki w panelu i na klawiaturze: najbliższe wolne miejsce w stronę
   strzałki na ekranie), Niech się obraca / Zamocuj na sztywno O, Zepnij z inną częścią P (potem: kropka na własnym
   otworze, kropka na otworze drugiej części), Rozepnij, Usuń.
-  Część „w ręce”: pomarańczowe kropki wolnych miejsc; klik przypina, klik obok albo Esc odkłada. Kropki zasłonięte bryłą
-  nie reagują.
-- **Pokręć**: chwycony wirnik rusza się za kursorem (kąt wokół osi widzianej na ekranie), grupa świeci na pomarańczowo,
+  Część „w ręce”: pomarańczowe kropki wolnych miejsc (tylko tych, w których część nie wchodzi w inne — sprawdzane ściśle,
+  `bezKolizji`); najechanie na kropkę pokazuje półprzezroczysty podgląd części (`pokazDuch`); klik przypina, klik obok
+  albo Esc odkłada. Kropki zasłonięte bryłą nie reagują.
+- **Ruch w Buduj** (dawny tryb „Pokręć”): chwycony wirnik rusza się za kursorem (kąt wokół osi widzianej na ekranie), grupa świeci na pomarańczowo,
   panel mówi, co kręci się szybciej, wolniej i w którą stronę, ile milimetrów na obrót jedzie listwa i co „rusza się
-  razem” przez dźwignie; Kręć / Stop (spacja) rusza samo i zawraca na końcu ruchu.
+  razem” przez dźwignie; Start / Stop (spacja) — tylko w maszynie z silnikiem — kręci silnikami i zawraca na końcu ruchu.
 - **Jedź** (`jazda.js`): maszyna na torze z przeszkodami (Płasko, Garby, Schody, Dziura). Prosta fizyka w widoku z boku:
   cała maszyna to jedna bryła sztywna (położenie, pochylenie), mechanizm kręci się ze stałą prędkością, a punkty obrysów
   części (obwody kół, rogi belek) wciśnięte w prostokąty toru dostają siłę sprężystą i tarcie. Tor nie ma końca: układa się
   w miarę jazdy w obie strony (`odcinek`), a kamera trzyma maszynę w środku. Jazda staje, gdy maszyna wpadnie w dziurę
   albo utknie (4 s bez ruchu).
-  Bez sił w mechanizmie i bez wywracania na bok. Koła mają własny napęd, gdy główny rusza czymś innym.
-  W „Pokręć” i „Jedź” obok głównego przycisku jest mały „Losuj”.
+  Bez sił w mechanizmie i bez wywracania na bok. Maszyna z silnikiem jedzie tym, co silnik kręci; bez silnika jest
+  zabawką: stoi i główny przycisk „Popchnij” ją popycha (koła się toczą, maszyna powoli zwalnia — `jakoZabawka`).
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%
   wypełnienia, PLA), łączniki Kupię / Drukuj, części z pudła, STL osobno, lista do kupienia, 3MF (jedna płyta — jeden plik).
 

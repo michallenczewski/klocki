@@ -18,10 +18,10 @@ const czekaj = ms => new Promise(r => setTimeout(r, ms));
 const SCENARIUSZ = `(async () => {
   const czekaj = ms => new Promise(r => setTimeout(r, ms)), T = window.klockiTest, w = {};
   if (!T) return { blad: 'brak klockiTest' };
-  const daj = (typ, f) => { T.wez(typ); const m = T.miejsca(), i = m.indexOf(f); if (i < 0) throw new Error('brak miejsca ' + f + ' dla ' + typ); T.przypnij(i); return T.state().zaz; };
+  const daj = (typ, f, par) => { T.wez(typ, par); const m = T.miejsca(), i = m.indexOf(f); if (i < 0) throw new Error('brak miejsca ' + f + ' dla ' + typ); T.przypnij(i); return T.state().zaz; };
   T.wez('kadlub'); daj('kolo', '1|bok:0');
   const o1 = daj('os', '1|bok:6'); T.parametr('dlugosc', 12); const o2 = daj('os', '1|bok:8'); T.parametr('dlugosc', 12);
-  const g1 = daj('zebatka', o1 + '|poz:7'); T.parametr('zeby', 8); daj('zebatka', o2 + '|poz:7'); const kr = daj('korba', o1 + '|poz:-7');
+  const g1 = daj('zebatka', o1 + '|poz:7'); T.parametr('zeby', 8); daj('zebatka', o2 + '|poz:7'); const kr = daj('korba', o1 + '|poz:-7', { rodzaj: 'otwor', dl: 2 });   // krótka: dłuższa zahacza o koło (ścisłe sprawdzanie kolizji)
   daj('kabina', '1|gora:2:2'); T.kliknij(null);
   for (let i = 0; i < 100 && T.bryly.wyniki.size < 4; i++) await czekaj(100);
   w.bryly = T.bryly.wyniki.size; w.watekPadl = T.bryly.padl; w.pelne = [...T.bryly.wyniki.values()].filter(Boolean).length;
@@ -38,11 +38,19 @@ const SCENARIUSZ = `(async () => {
   T.wczytaj(lazik); T.tryb('jedz'); await czekaj(300);
   w.tory = [...document.querySelectorAll('#jTor button')].map(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); });
   document.querySelectorAll('#jTor button')[1].click(); await czekaj(200); w.torPoKliknieciu = T.jazda().tor;
+  // podgląd części przed przypięciem: najechanie na miejsce pokazuje sylwetkę, model się nie zmienia
+  T.tryb('buduj'); T.wczytaj(lazik); await czekaj(200); { const n0 = T.model.elementy.length; T.wez('antena'); const ile = T.miejsca().length, duch = T.najedz(0), po = T.model.elementy.length, zgas = T.najedz(-1); w.duch = { ile, duch, zmiana: po - n0, zgas }; T.kliknij(null); }
+  T.tryb('jedz'); await czekaj(300);
+  // zabawka bez silnika: główny guzik „Popchnij” w Jedź popycha maszynę
+  T.tor('plasko'); await czekaj(1500); { const g = document.querySelector('#glowny'), x0 = T.jazda().x; const napis = g.textContent; g.click(); let ruszyla = false; for (let i = 0; i < 40 && !ruszyla; i++) { await czekaj(100); ruszyla = Math.abs(T.jazda().x - x0) > 100; } w.popchnij = { napis, ruszyla }; }   // czeka do 4 s: okno sprawdzianu bywa wolne
   // przełącznik „Silnik”: w wózku zdejmuje silnik i zakłada go z powrotem
   T.tryb('buduj'); T.wczytaj(await (await fetch('katalog/modele/wozek.klocki')).text()); await czekaj(200);
-  const ileS = () => T.model.elementy.filter(e => e.typ === 'silnik').length, guzik = () => { const b = document.querySelector('#silBtn'); return { widac: !b.hidden, wl: b.classList.contains('on') }; };
+  const ileS = () => T.model.elementy.filter(e => e.typ === 'silnik').length, guzik = () => { const b = document.querySelector('#silBtn'), g = document.querySelector('#glowny'); return { widac: !b.hidden, wl: b.classList.contains('on'), korb: T.model.elementy.filter(e => e.typ === 'korba').length, start: !g.hidden }; };
   w.silnik = [{ n: ileS(), ...guzik() }]; document.querySelector('#silBtn').click(); await czekaj(200); w.silnik.push({ n: ileS(), ...guzik() });
   document.querySelector('#silBtn').click(); await czekaj(400); w.silnik.push({ n: ileS(), ...guzik(), napedy: T.silniki().length });
+  // galeria mieści się bez przewijania
+  // pusty model wczytany bez pytania o zapis (nowy() otworzyłby okienko systemowe)
+  T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 3, elementy: [] })); await czekaj(300); { const g = document.querySelector('#galeria'); w.galeria = { przewija: g.scrollHeight > g.clientHeight + 1, kafli: g.querySelectorAll('.gm').length, losuj: g.querySelectorAll('.gm.los').length }; }
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
 })()`;
@@ -59,13 +67,17 @@ try {
     ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: SCENARIUSZ, awaitPromise: true, returnByValue: true } }));
     setTimeout(() => zle(new Error('scenariusz trwa za długo')), 60000);
   });
+  if (!wynik || wynik.blad || !wynik.pustyWJedz) { console.log('Scenariusz przerwany: ' + JSON.stringify(wynik).slice(0, 600)); koniec(1); }
   const zle = [];
   const ok = (w, opis) => { if (!w) zle.push(opis); };
   ok(wynik.pustyWJedz.kamera && wynik.pustyWJedz.galeria, '„Nowy model” w Jedź wraca do galerii i nie psuje widoku: ' + JSON.stringify(wynik.pustyWJedz));
   ok(wynik.poPustym.kamera && wynik.poPustym.jedzie, 'po „Nowym modelu” następna maszyna jedzie i ją widać: ' + JSON.stringify(wynik.poPustym));
   ok(wynik.jedzBezMaszyny.kamera && wynik.jedzBezMaszyny.galeria, '„Jedź” bez maszyny zostaje przy galerii: ' + JSON.stringify(wynik.jedzBezMaszyny));
+  ok(wynik.duch.ile > 0 && wynik.duch.duch > 0 && wynik.duch.zmiana === 0 && wynik.duch.zgas === 0, 'najechanie na miejsce pokazuje podgląd części, model się nie zmienia, zjechanie go chowa: ' + JSON.stringify(wynik.duch));
+  ok(/Popchnij/.test(wynik.popchnij.napis) && wynik.popchnij.ruszyla, 'w Jedź łazik bez silnika ma guzik „Popchnij” i po nim rusza: ' + JSON.stringify(wynik.popchnij));
   ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);
-  ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[1].n === 0 && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
+  ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[0].start && wynik.silnik[1].n === 0 && wynik.silnik[1].korb === 1 && !wynik.silnik[1].start && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].korb === 0 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
+  ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);
   ok(wynik.obrot === -30 && wynik.mech.zazebienia === 1, 'mechanizm: ćwierć obrotu korby = −30° drugiej osi (' + wynik.obrot + ')');

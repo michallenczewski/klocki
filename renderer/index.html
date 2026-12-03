@@ -14,7 +14,6 @@
 </main>
 <header>
   <div id="plik" class="karta" role="group">
-    <button id="nowyBtn" class="pk" data-tip="Maszyny"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="5" width="7.5" height="7.5" rx="2"/><rect x="5" y="15.5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="15.5" width="7.5" height="7.5" rx="2"/></svg></button>
     <button id="otworzBtn" class="pk" data-tip="Otwórz…" aria-haspopup="menu"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a2 2 0 0 1 2-2h5l2.5 3H22a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg></button>
     <button id="zapiszBtn" class="pk" data-tip="Zapisz"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v13M8.5 12l5.5 5.5 5.5-5.5M5 20v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/></svg></button>
     <span class="psep"></span>
@@ -23,6 +22,7 @@
   <span id="nazwa"></span>
   <span id="stan" class="mono"></span>
 </header>
+<div id="maszynyKarta" class="karta"><button id="nowyBtn" class="pk" aria-label="Maszyny"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="5" width="7.5" height="7.5" rx="2"/><rect x="5" y="15.5" width="7.5" height="7.5" rx="2"/><rect x="15.5" y="15.5" width="7.5" height="7.5" rx="2"/></svg><span data-t="Maszyny"></span></button></div>
 <nav id="polka" class="karta" aria-label="Półka" data-tip="Półka"></nav>
 <div id="szuflada" class="karta" role="group" aria-hidden="true"></div>
 <div id="reka" role="status" hidden><span id="rekaNazwa"></span><span class="mono" id="rekaRada"></span></div>

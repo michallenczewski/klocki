@@ -76,6 +76,22 @@ function siatka(m, idy) {
   return { v, t: new Uint32Array(t), to: new Uint32Array(to) };
 }
 
+// Siatka osi Technic (przekrój krzyża 4,8 × 1,8 mm) wzdłuż lokalnego Y, długość dl modułów — do dokładnych kolizji.
+export function osSiatka(w, dl) {
+  const A = 6, T = 2.25, L = dl * M, s = w.Manifold.extrude([[[-A, -T], [-T, -T], [-T, -A], [T, -A], [T, -T], [A, -T], [A, T], [T, T], [T, A], [-T, A], [-T, T], [-A, T]]], L).translate([0, 0, -L / 2]);
+  const r = s.rotate([90, 0, 0]); try { const x = siatka(r); return { role: [], calosc: { v: x.v, t: x.t } }; } finally { s.delete(); r.delete(); }
+}
+
+// Wspólna objętość dwóch brył (mm³): A i B to { v, t } (siatka z zbuduj().calosc) i m — macierz 4 × 4 położenia.
+// Służy do próby zębatek od Claude'a: zęby mają się mijać z zębami naszej zębatki w całym obrocie.
+export function przeciecie(w, A, B) {
+  const { Manifold, Mesh } = w, zw = [];
+  try {
+    const bryla = X => { const s = new Manifold(new Mesh({ numProp: 3, vertProperties: X.v, triVerts: X.t })); zw.push(s); const t = s.transform(X.m); zw.push(t); return t; };
+    const c = bryla(A).intersect(bryla(B)); zw.push(c); return c.volume() / (MM * MM * MM);
+  } finally { for (const x of zw) try { x.delete(); } catch (e) {} }
+}
+
 // prymitywy: wynik katalog.bryla(); zaczepy: wynik katalog.zaczepy(); gora: kierunek do góry przy druku
 // → { role: [{ rola, v, t }], calosc: { v, t }, objetosc (mm³), kawalki, blad }
 export function zbuduj(w, prymitywy, zaczepy, gora = [0, 0, 1], dopasowanie = DOPASOWANIE) {
