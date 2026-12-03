@@ -325,7 +325,7 @@ function createWindow() {
     ...(isWin && !app.isPackaged ? { icon: path.join(__dirname, 'build', 'icon-win.png') } : {}),
     ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 20 } }
       : { titleBarStyle: 'hidden', titleBarOverlay: { color: dark ? '#111113' : '#f3f3f1', symbolColor: dark ? '#8b8b93' : '#6c6c74', height: 56 } }),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: !process.env.KLOCKI_SPRAWDZIAN }   // sprawdzian liczy klatki także w zasłoniętym oknie
   });
   if (settings.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());

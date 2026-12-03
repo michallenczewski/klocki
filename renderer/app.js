@@ -1,7 +1,7 @@
 // Klocki — okno: półka, „część w ręce”, zaznaczenie i parametry, pliki, cofanie, motyw, język, ustawienia, skróty,
 // aktualizacje i polecenia testowe (window.klockiTest).
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen, segInit } from './ui.js';
-import { Viewer, miniatura } from './viewer.js';
+import { Viewer, miniatura, miniaturaObraz } from './viewer.js';
 import { wczytajKatalog, sprawdzPrzepis, domyslne, bryla as brylaCzesci, zaczepy as zaczepyCzesci, goraDruku, wartosc as wartoscCzesci } from './katalog.js';
 import { nowaCzesc, zbudujModel, PROBY } from './claude.js';
 import { Model, FORMAT, WERSJA } from './model.js';
@@ -98,14 +98,14 @@ function otworzSzuflade(id) {
   for (const typ of k.czesci) {
     const c = model.czesc({ typ }), b = document.createElement('button'), s = document.createElement('span'), on = reka === typ && rekaPrzenies == null;
     b.className = 'sz' + (on ? ' on' : ''); b.dataset.typ = typ; b.setAttribute('aria-pressed', String(on));
-    s.textContent = _t(c.nazwa); b.append(ikona(c.ikona), s);
+    s.textContent = _t(c.nazwa); b.append(c.pochodzenie === 'claude' ? obrazekCzesci(c) : ikona(c.ikona), s); if (c.pochodzenie === 'claude') b.classList.add('mini');
     // skąd część: klocek z pudła LEGO czy do wydrukowania
     const zn = document.createElement('span'); zn.className = 'zn' + (c.pochodzenie === 'lego' || c.lacznik ? '' : ' druk'); zn.textContent = _t(c.pochodzenie === 'lego' || c.lacznik ? 'z pudła' : 'do druku'); b.append(zn);
     b.onclick = () => { const kb = przyciskTypu(typ); otworzSzuflade(null); wezDoReki(typ, kb); };
     sz.append(b);
   }
   // szuflada wysuwa się obok swojej kategorii; przy dole okna podjeżdża do góry
-  const r = $('#polka').querySelector(`[data-kat="${k.id}"]`).getBoundingClientRect(), h = k.czesci.length * 42 + 12;
+  const r = $('#polka').querySelector(`[data-kat="${k.id}"]`).getBoundingClientRect(), h = k.czesci.length * (k.id === 'moje' ? 74 : 56) + 12;
   sz.style.top = Math.max(60, Math.min(r.top - 6, innerHeight - h - 90)) + 'px';
   sz.classList.add('on');
 }
@@ -931,7 +931,7 @@ async function claudeRysuj() {
   if (wlasne().length) { const h = document.createElement('div'); h.className = 'gh'; h.textContent = _t('Części od Claude\'a na półce'); l.append(h); }
   for (const c of wlasne()) {
     const w = document.createElement('div'), n = document.createElement('span'), b = document.createElement('button'), s = document.createElement('span');
-    w.className = 'lk'; n.className = 'n'; n.textContent = _t(c.nazwa); b.className = 'tb maly'; s.textContent = _t('usuń'); b.append(s); b.style.margin = '0';
+    w.className = 'lk'; n.className = 'n'; n.textContent = _t(c.nazwa); w.append(obrazekCzesci(c)); b.className = 'tb maly'; s.textContent = _t('usuń'); b.append(s); b.style.margin = '0';
     b.onclick = () => usunWlasna(c.id, b); w.append(n, b); l.append(w);
   }
 }
@@ -964,6 +964,20 @@ async function claudeWyslij() {
     claudeKomunikat([], _t('Gotowe') + (r.proby > 1 ? ' · ' + _ile(r.proby - 1, 'poprawka', 'poprawki', 'poprawek') : ''));
   }
   claudeRysuj();
+}
+// Obrazek części od Claude'a do list (szuflada „Moje części”, lista w okienku): najpierw jej ikona, a gdy wątek
+// policzy bryłę — miniatura 3D. Pamiętane według części i motywu.
+const obrazki = new Map();
+function obrazekCzesci(c) {
+  const kl = c.id + '|' + root.dataset.theme, box = document.createElement('span'); box.className = 'obr';
+  if (obrazki.has(kl)) { const im = new Image(); im.src = obrazki.get(kl); im.alt = ''; box.append(im); return box; }
+  box.append(ikona(c.ikona));
+  const par = domyslne(c), kk = { ...kat, czesci: { ...kat.czesci, [c.id]: c } };
+  bryly.czekaj('M:' + c.id + JSON.stringify(par), () => ({ prymitywy: brylaCzesci(kk, c, par), zaczepy: zaczepyCzesci(kk, c, par), gora: goraDruku(c) })).then(w => {
+    if (!w || !w.calosc) return; let url; try { url = miniaturaObraz(w.calosc, root.dataset.theme === 'light' ? 'light' : 'dark'); } catch (e) { return; }
+    obrazki.set(kl, url); const im = new Image(); im.src = url; im.alt = ''; box.textContent = ''; box.append(im);
+  });
+  return box;
 }
 // Miniatura gotowej części: prawdziwa bryła (z wątku) obracana powoli nad nazwą; gdy jej nie ma — sama ikona
 let miniStop = null, miniDla = null;

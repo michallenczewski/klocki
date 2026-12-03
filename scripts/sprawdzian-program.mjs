@@ -62,6 +62,8 @@ const SCENARIUSZ = `(async () => {
       let gotowe = false; for (let i = 0; i < 300 && !gotowe; i++) { await czekaj(100); gotowe = !document.querySelector('#claudeWynik').hidden; }
       w.czekanie = { formJest, widac, kroki, gotowe, schowane: document.querySelector('#claudeCzeka').hidden, ikona: !!document.querySelector('#claudeIkona svg') || !document.querySelector('#claudeMini').hidden, mini: await (async () => { for (let i = 0; i < 50 && document.querySelector('#claudeMini').hidden; i++) await czekaj(100); return !document.querySelector('#claudeMini').hidden; })(), stan: document.querySelector('#claudeStan').textContent, bledy: document.querySelector('#claudeBledy').textContent.slice(0, 300) }; }
     else w.czekanie = { formJest };
+    // gotowa część na półkę: w szufladzie „Moje części” ma miniaturę 3D
+    if (formJest && w.czekanie.gotowe) { await T.claudeBierz(); await czekaj(300); T.szuflada('moje'); let img = false; for (let i = 0; i < 50 && !img; i++) { await czekaj(100); img = !!document.querySelector('#szuflada .sz.mini .obr img'); } w.czekanie.szuflada = img; T.szuflada(null); }
     T.claudeUdawaj = null; T.claude(false); }
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
@@ -90,7 +92,7 @@ try {
   ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);
   ok(wynik.silnik[0].n === 1 && wynik.silnik[0].wl && wynik.silnik[0].start && wynik.silnik[1].n === 0 && wynik.silnik[1].korb === 1 && !wynik.silnik[1].start && wynik.silnik[1].widac && !wynik.silnik[1].wl && wynik.silnik[2].n === 1 && wynik.silnik[2].korb === 0 && wynik.silnik[2].napedy === 1, 'przełącznik „Silnik” zdejmuje i zakłada silnik w wózku: ' + JSON.stringify(wynik.silnik));
   ok(wynik.gaz.g0 === 10 && wynik.gaz.guziki === 4 && wynik.gaz.v2 > wynik.gaz.v1 * 2, 'silniki ruszają na najmniejszym gazie, w Jedź są 4 prędkości i wyższa jedzie szybciej: ' + JSON.stringify(wynik.gaz));
-  ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
+  ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini && wynik.czekanie.szuflada), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(!wynik.galeria.przewija && wynik.galeria.losuj === 3 && wynik.galeria.duze === 2 && new Set(wynik.galeria.pasek).size === 1, 'galeria mieści się bez przewijania, „Losuj” w każdej z trzech grup: ' + JSON.stringify(wynik.galeria));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);

@@ -472,3 +472,19 @@ export function miniatura(canvas, siatka, motyw = 'dark') {
   raf = requestAnimationFrame(klatka);
   return () => { cancelAnimationFrame(raf); g.dispose(); r.dispose(); };
 }
+
+// Miniatura jako obrazek (do list: szuflada „Moje części”, części od Claude'a). Jedno wspólne płótno i jedna scena;
+// wynik — adres obrazka PNG. siatka = { v, t } z wątku brył.
+let wspolne = null;
+export function miniaturaObraz(siatka, motyw = 'dark', w = 112, h = 88) {
+  if (!wspolne) { const cv = document.createElement('canvas'); const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); wspolne = { cv, r }; }
+  const { cv, r } = wspolne; r.setPixelRatio(2); r.setSize(w, h, false);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, w / h, 1, 5000); cam.up.set(0, 0, 1);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x9a9aa2, 1.9)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.45, -0.6, 0.85); sc.add(sun);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(siatka.v, 3)); g.setIndex(new THREE.BufferAttribute(siatka.t, 1)); g.computeVertexNormals();
+  const C = COL[motyw] || COL.dark, mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: C.korpus, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  const kr = new THREE.EdgesGeometry(g, 25); mesh.add(new THREE.LineSegments(kr, new THREE.LineBasicMaterial({ color: C.krawedz, transparent: true, opacity: 0.5 })));
+  g.computeBoundingSphere(); const s = g.boundingSphere; mesh.position.set(-s.center.x, -s.center.y, -s.center.z); sc.add(mesh);
+  const d = s.radius / Math.sin(15 * Math.PI / 180) * 1.02; cam.position.set(-d * 0.55, -d * 0.65, d * 0.52); cam.lookAt(0, 0, 0);
+  r.setClearColor(0x000000, 0); r.render(sc, cam); const url = cv.toDataURL('image/png'); g.dispose(); kr.dispose(); return url;
+}
