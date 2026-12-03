@@ -641,17 +641,39 @@ async function zapisz(jako) {
 // Galeria na pustym ekranie: gotowe maszyny w trzech grupach i losowanie. Stąd się zaczyna — bierze się maszynę
 // i ją przerabia; budowanie od zera to wzięcie części z półki.
 const GRUPY = [['jezdzi', 'Jeżdżą'], ['chodzi', 'Chodzą'], ['pracuje', 'Pracują w miejscu']];
+// Miniatury maszyn: ten sam model narysowany małym, osobnym widokiem (raz na maszynę i motyw).
+let mini = null, galeriaNr = 0; const miniPam = new Map();
+async function miniatura(id) {
+  // zawsze na jasnym tle: części są wtedy wyraźne także w ciemnym motywie
+  const motyw = 'light', klucz = id; if (miniPam.has(klucz)) return miniPam.get(klucz);
+  if (!viewer) return null;
+  try {
+    if (!mini) { const d = document.createElement('div'), c = document.createElement('canvas'); d.style.cssText = 'position:fixed;left:-3000px;top:0;width:360px;height:270px;pointer-events:none'; d.setAttribute('aria-hidden', 'true'); d.append(c); document.body.append(d); mini = new Viewer(c); }
+    const r = await fetch('katalog/modele/' + encodeURIComponent(id) + '.klocki'); if (!r.ok) return null;
+    const m = new Model(kat); m.zPliku(JSON.parse(await r.text()));
+    mini.theme(motyw); mini.fitted = false; mini.moved = false; mini.pokaz(m, null, []); mini.stol.visible = false; mini.oddal(0.4); mini.draw();
+    const url = mini.canvas.toDataURL('image/png'); miniPam.set(klucz, url); return url;
+  } catch (e) { return null; }
+}
 function galeria() {
-  const g = $('#galeria'); if (!g) return; g.textContent = '';
+  const g = $('#galeria'); if (!g) return;
+  const stan = root.dataset.theme + '|' + _lang + '|' + kat.modele.length; if (g.dataset.stan === stan && g.childElementCount) return;   // już narysowana
+  g.dataset.stan = stan; g.textContent = ''; const nr = ++galeriaNr, obrazki = [];
   const h = document.createElement('h2'), o = document.createElement('p'); h.textContent = _t('Wybierz maszynę i ją przerób'); o.className = 'gopis'; o.textContent = _t('albo weź pierwszą część z półki po lewej i zbuduj coś od zera'); g.append(h, o);
-  const przycisk = (napis, f, klasa) => { const b = document.createElement('button'); b.className = 'gm' + (klasa ? ' ' + klasa : ''); b.textContent = napis; b.onclick = f; return b; };
+  const przycisk = (napis, f, klasa, id) => {
+    const b = document.createElement('button'), s = document.createElement('span'); b.className = 'gm' + (klasa ? ' ' + klasa : ''); s.textContent = napis; b.onclick = f;
+    if (id) { const im = document.createElement('img'); im.alt = ''; im.width = 360; im.height = 270; b.append(im); obrazki.push([id, im]); } else if (klasa === 'los') { const k = ikona([['path', { d: 'M7 4h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM9.5 9.5h.01M18.5 18.5h.01M14 14h.01M18.5 9.5h.01M9.5 18.5h.01' }]]); k.classList.add('gkostka'); b.append(k); }
+    b.append(s); return b;
+  };
   for (const [id, nazwa] of GRUPY) {
     const lista = kat.modele.filter(m => (m.rodzaj || 'pracuje') === id); if (!lista.length) continue;
     const gr = document.createElement('div'), n = document.createElement('div'), k = document.createElement('div'); gr.className = 'ggr'; n.className = 'gnag'; n.textContent = _t(nazwa); k.className = 'gk';
-    for (const m of lista) k.append(przycisk(_t(m.nazwa), () => otworzGotowy(m.id)));
+    for (const m of lista) k.append(przycisk(_t(m.nazwa), () => otworzGotowy(m.id), '', m.id));
     if (id === 'jezdzi') k.append(przycisk(_t('Losuj'), () => losujModel(), 'los'));
     gr.append(n, k); g.append(gr);
   }
+  // obrazki po kolei, żeby okno nie stanęło; przerwane, gdy galeria została narysowana od nowa
+  (async () => { for (const [id, im] of obrazki) { if (nr !== galeriaNr) return; const u = await miniatura(id); if (u && nr === galeriaNr) im.src = u; await new Promise(r => setTimeout(r, 0)); } })();
 }
 const otworzGotowy = id => kolej(async () => {
   const g = kat.modele.find(x => x.id === id); if (!g || !(await pytaj())) return false;

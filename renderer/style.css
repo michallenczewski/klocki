@@ -50,15 +50,18 @@ kbd{font-family:var(--mono)}
 #view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pusto{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted)}
 /* galeria na pustym ekranie: gotowe maszyny w trzech grupach */
-#galeria{pointer-events:auto;display:flex;flex-direction:column;gap:18px;width:min(720px,calc(100vw - 220px));max-height:calc(100vh - 220px);overflow:auto;padding:4px;scrollbar-width:thin}
+#galeria{pointer-events:auto;display:flex;flex-direction:column;gap:18px;width:min(760px,calc(100vw - 220px));max-height:calc(100vh - 220px);overflow:auto;padding:4px;scrollbar-width:thin}
 #galeria h2{font-size:15px;font-weight:600;color:var(--text);margin:0}
 #galeria .gopis{font-family:var(--mono);font-size:12px;margin:-10px 0 0}
 #galeria .ggr{display:flex;flex-direction:column;gap:8px}
 #galeria .gnag{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-#galeria .gk{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-#galeria .gm{height:44px;padding:0 14px;border-radius:11px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-align:left;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .15s,transform .35s var(--spring)}
-#galeria .gm:hover{background:var(--hover);transform:translateY(-1px)}
-#galeria .gm.los{background:var(--accent);border-color:transparent;color:#111;font-weight:500}
+#galeria .gk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#galeria .gm{display:flex;flex-direction:column;gap:6px;padding:6px 6px 9px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-align:center;font-size:13px;transition:background-color .15s,transform .35s var(--spring)}
+#galeria .gm:hover{background:var(--hover);transform:translateY(-2px)}
+#galeria .gm img{width:100%;height:auto;aspect-ratio:4/3;border-radius:9px;background:var(--bg);display:block}
+#galeria .gm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+#galeria .gm.los{background:var(--accent);border-color:transparent;color:#111;font-weight:500;justify-content:center;align-items:center}
+#galeria .gm.los .gkostka{width:44px;height:44px;margin:14px 0 6px}
 
 /* --- górny pasek --- */
 header{position:fixed;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 14px 0 14px;-webkit-app-region:drag;z-index:5}
