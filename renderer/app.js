@@ -72,7 +72,7 @@ function ikona(dane) {
 }
 // Półka: kategorie części (najpierw drukowane, za kreską klocki LEGO „z pudła”). Kategoria wysuwa szufladę z częściami;
 // kategoria z jedną częścią daje ją od razu do ręki. Części od Claude'a mają własną kategorię.
-const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.czesci[t].pochodzenie === 'claude'); return [...kat.kategorie, ...(moje.length ? [{ id: 'moje', nazwa: 'Moje części', czesci: moje, ikona: [['path', { d: 'M14 4v20M4 14h20M7 7l14 14M21 7L7 21' }]] }] : [])]; };
+const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.czesci[t].pochodzenie === 'claude'); return [...kat.kategorie, ...(moje.length ? [{ id: 'moje', nazwa: 'Moje części', czesci: moje, ikona: [['path', { d: 'M14 3.5l2.4 6.6 6.6 2.4-6.6 2.4L14 21.5l-2.4-6.6L5 12.5l6.6-2.4z' }], ['path', { d: 'M22 18.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z' }]] }] : [])]; };
 const kategoriaTypu = typ => kategorie().find(k => k.czesci.includes(typ)) || null;
 const przyciskTypu = typ => { const k = kategoriaTypu(typ); return k ? $('#polka').querySelector(`[data-kat="${k.id}"]`) : null; };
 let szuflada = null;   // id otwartej kategorii
@@ -84,7 +84,8 @@ function polka() {
     b.className = 'pk' + (on ? ' on' : ''); b.dataset.tip = k.nazwa; b.dataset.kat = k.id; if (k.lego) b.dataset.tip2 = _t('z pudła LEGO');
     b.setAttribute('aria-label', _t(k.nazwa)); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-haspopup', 'true');
     b.append(ikona(k.ikona || model.czesc({ typ: k.czesci[0] }).ikona));
-    b.onclick = () => { if (k.czesci.length === 1) { otworzSzuflade(null); wezDoReki(k.czesci[0], b); } else otworzSzuflade(szuflada === k.id ? null : k.id); };
+    // kategoria z jedną częścią daje ją od razu do ręki — poza „Moje części”: tam szuflada pokazuje miniatury
+    b.onclick = () => { if (k.czesci.length === 1 && k.id !== 'moje') { otworzSzuflade(null); wezDoReki(k.czesci[0], b); } else otworzSzuflade(szuflada === k.id ? null : k.id); };
     n.append(b);
   }
   // zamawianie nowych części u Claude'a ma osobną kartę pod półką (#claudeKarta) — to nie jest część z półki

@@ -63,7 +63,7 @@ const SCENARIUSZ = `(async () => {
       w.czekanie = { formJest, widac, kroki, gotowe, schowane: document.querySelector('#claudeCzeka').hidden, ikona: !!document.querySelector('#claudeIkona svg') || !document.querySelector('#claudeMini').hidden, mini: await (async () => { for (let i = 0; i < 50 && document.querySelector('#claudeMini').hidden; i++) await czekaj(100); return !document.querySelector('#claudeMini').hidden; })(), stan: document.querySelector('#claudeStan').textContent, bledy: document.querySelector('#claudeBledy').textContent.slice(0, 300) }; }
     else w.czekanie = { formJest };
     // gotowa część na półkę: w szufladzie „Moje części” ma miniaturę 3D
-    if (formJest && w.czekanie.gotowe) { await T.claudeBierz(); await czekaj(300); T.szuflada('moje'); let img = false; for (let i = 0; i < 50 && !img; i++) { await czekaj(100); img = !!document.querySelector('#szuflada .sz.mini .obr img'); } w.czekanie.szuflada = img; T.szuflada(null); }
+    if (formJest && w.czekanie.gotowe) { await T.claudeBierz(); await czekaj(300); document.querySelector('#polka [data-kat="moje"]').click(); let img = false; for (let i = 0; i < 50 && !img; i++) { await czekaj(100); img = !!document.querySelector('#szuflada .sz.mini .obr img'); } w.czekanie.szuflada = img; T.szuflada(null); }
     T.claudeUdawaj = null; T.claude(false); }
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
