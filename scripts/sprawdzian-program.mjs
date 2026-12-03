@@ -28,6 +28,12 @@ const SCENARIUSZ = `(async () => {
   T.tryb('krec'); const k0 = T.model.el(o2).kat; T.krec(kr, 90); w.obrot = Math.round((((T.model.el(o2).kat - k0) % 360) + 540) % 360 - 180); w.mech = T.mechStan();
   T.tryb('druk'); await T.druk.gotowe(); const d = T.druk.stan(); w.druk = { gotowe: d.gotowe, plyt: d.plyt, sztuk: d.sztuk, bledy: d.bledy };
   w.claude = await api.claudeStatus(); w.pytanieBezKlucza = await api.claudeAsk('x', [{ role: 'user', content: 'x' }]); w.wlasne = (await api.partsList()).length;
+  // zgłoszone 3.12.2026: „Nowy model” w zakładce Jedź — maszyna znikała i już się nie pojawiała (pusty model psuł kamerę)
+  const lazik = await (await fetch('katalog/modele/lazik.klocki')).text(), cala = () => T.viewer.cam.position.toArray().every(Number.isFinite);
+  T.wczytaj(lazik); T.tryb('jedz'); await czekaj(300); await T.nowy(); await czekaj(300);
+  w.pustyWJedz = { kamera: cala(), galeria: !document.querySelector('#pusto').hidden };
+  T.wczytaj(lazik); T.tryb('jedz'); await czekaj(300); w.poPustym = { kamera: cala(), jedzie: !!(T.jazda() && Number.isFinite(T.jazda().x)) };
+  await T.nowy(); T.tryb('jedz'); await czekaj(200); w.jedzBezMaszyny = { kamera: cala(), galeria: !document.querySelector('#pusto').hidden };
   T.tryb('buduj'); w.adres = location.href; w.czcionki = [...document.fonts].map(f => f.family + ':' + f.status); w.bledy = T.state().errors;
   return w;
 })()`;
@@ -46,6 +52,9 @@ try {
   });
   const zle = [];
   const ok = (w, opis) => { if (!w) zle.push(opis); };
+  ok(wynik.pustyWJedz.kamera && wynik.pustyWJedz.galeria, '„Nowy model” w Jedź wraca do galerii i nie psuje widoku: ' + JSON.stringify(wynik.pustyWJedz));
+  ok(wynik.poPustym.kamera && wynik.poPustym.jedzie, 'po „Nowym modelu” następna maszyna jedzie i ją widać: ' + JSON.stringify(wynik.poPustym));
+  ok(wynik.jedzBezMaszyny.kamera && wynik.jedzBezMaszyny.galeria, '„Jedź” bez maszyny zostaje przy galerii: ' + JSON.stringify(wynik.jedzBezMaszyny));
   ok(wynik.adres === 'klocki://app/index.html', 'okno działa pod adresem klocki://');
   ok(!wynik.watekPadl && wynik.pelne >= 4, 'wątek brył policzył bryły (WebAssembly pod CSP): ' + wynik.pelne);
   ok(wynik.obrot === -30 && wynik.mech.zazebienia === 1, 'mechanizm: ćwierć obrotu korby = −30° drugiej osi (' + wynik.obrot + ')');

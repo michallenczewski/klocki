@@ -184,7 +184,8 @@ export class Viewer {
     // jazda po torze: maszyna stoi tam, gdzie postawiła ją fizyka (położenie i pochylenie), kamera jedzie za nią
     if (opcje.poza) {
       // kamera trzyma maszynę w środku: jedzie za nią w poziomie i w pionie (schody)
-      const p = opcje.poza, x = p.x * LDU, z = p.z * LDU; if (this._jazdaX !== undefined && !opcje.bezKamery) { this.cam.position.x += x - this._jazdaX; this.cam.position.z += z - this._jazdaZ; }
+      const p = opcje.poza; if (![p.x, p.z, p.kat].every(Number.isFinite)) { this.redraw(); return; }   // zepsuta fizyka nie zabiera kamery
+      const x = p.x * LDU, z = p.z * LDU; if (this._jazdaX !== undefined && !opcje.bezKamery) { this.cam.position.x += x - this._jazdaX; this.cam.position.z += z - this._jazdaZ; }
       this._jazdaX = x; this._jazdaZ = z; this.content.position.set(x, 0, z); this.content.rotation.set(0, p.kat, 0);
       this.content.updateMatrixWorld(true); this.ustawMiejsca(model, []); this._box = null; this.redraw(); return;
     }
@@ -282,6 +283,7 @@ export class Viewer {
   // Pokaż wszystko: kierunek patrzenia zostaje, chyba że iso = true (z ukosa); wokół modelu zostaje miejsce na panele
   fit(iso) {
     const b = this.bounds(), c = b.getCenter(new THREE.Vector3());
+    if (![...this.cam.position.toArray(), ...this.cam.quaternion.toArray()].every(Number.isFinite)) { this.cam.position.set(0, 0, 0); this.cam.quaternion.identity(); iso = true; }   // kamera, która się zgubiła, wraca
     if (iso) this.look(new THREE.Vector3(-1, 1.25, -0.9).normalize());
     const { r, u, f } = this.axes(), t = Math.tan(FOV * Math.PI / 360);
     let d = 1;

@@ -396,6 +396,7 @@ let tryb0 = 'buduj';
 function ustawTryb(m) {
   if (m === 'krec') { if (tryb !== 'buduj') ustawTryb('buduj'); if (mech.wirniki.size) krecSam(true); return; }   // dawny tryb „Pokręć”: ruch jest teraz w „Buduj”
   if (m === tryb || !viewer) return;
+  if (m === 'jedz' && !model.elementy.length) { toast(_t('Najpierw wybierz maszynę.')); return; }   // nie ma czym jechać
   tryb = m; closeMenu();
   for (const b of $('#tryby').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', String(b.dataset.m === m)); }
   const byl = tryb0; tryb0 = m;
@@ -414,6 +415,7 @@ function odswiez() {
   if (zaz != null && !model.el(zaz)) zaz = null;
   if (sam) krecSam(false);   // model się zmienił: ruch staje, żeby nie kręcić czymś, czego już nie ma
   spinam = null; mech.przelicz(); krecStoi = false; chwycony = najechany = null;
+  if (tryb === 'jedz' && viewer && !model.elementy.length) { ustawTryb('buduj'); return; }   // pusty model na torze: wracamy do galerii
   if (tryb === 'jedz' && viewer) { trybJedz(true); odswiezReszte(); return; }   // inny model na torze: jazda od nowa
   if (reka && model.elementy.length && !miejscaReki().length) { reka = null; ustawReke(null); return odswiezReszte(); }
   pokaz(); odswiezReszte();

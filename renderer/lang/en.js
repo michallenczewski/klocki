@@ -142,7 +142,7 @@ window.KLOCKI_EN = {
   'Półtulejka': 'Half bush', 'Łącznik potrójny': 'Triple connector', 'Kostka narożna': 'Corner block', 'Łącznik osi z kołkami': 'Axle and pin connector', 'Przegub': 'Universal joint',
   'Belka podwójnie zgięta': 'Double bent beam', 'Belka trójkątna': 'Triangle beam', '7 × 11': '7 × 11', 'Dyferencjał': 'Differential', 'Zębatka z garbami': 'Knob gear',
   'Siłownik': 'Linear actuator', 'Tłoczysko': 'Piston rod', 'Amortyzator': 'Shock absorber', 'Koło z oponą': 'Wheel with tyre',
-  'Maszyna wpadła w dziurę.': 'The machine fell into a gap.', 'Maszyna utknęła. Główny przycisk zaczyna od nowa.': 'The machine got stuck. The main button starts over.',
+  'Najpierw wybierz maszynę.': 'Pick a machine first.', 'Maszyna wpadła w dziurę.': 'The machine fell into a gap.', 'Maszyna utknęła. Główny przycisk zaczyna od nowa.': 'The machine got stuck. The main button starts over.',
   'Przez tę część przechodzi oś — tak nie da się tego złożyć.': 'An axle passes through this part — it cannot be built like this.', 'Ta oś przechodzi przez inną część.': 'This axle passes through another part.',
   'Pojazd na szprychach': 'Spoke-wheel rover', 'Sześcionóg': 'Six-legged walker', 'Noga Jansena': "Jansen's legs",
   'obr/min': 'rpm', 'Pokaz zwolniony': 'Slow motion', 'Kierunek': 'Direction', 'Naprzód': 'Forward', 'Stop': 'Stop', 'Wstecz': 'Reverse', 'Moc': 'Power',
