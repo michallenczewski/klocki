@@ -1,0 +1,18 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "beben", "nazwa": "Bęben wyciągarki", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["rect", { "x": 8, "y": 9, "width": 12, "height": 10 }], ["rect", { "x": 5, "y": 4, "width": 3, "height": 20, "rx": 1 }], ["rect", { "x": 20, "y": 4, "width": 3, "height": 20, "rx": 1 }], ["path", { "d": "M10 12h8M10 16h8M14 19v6" }]],
+  "parametry": [],
+  "zmienne": { "W": "2*M - LUZ", "Rb": 17, "Rk": 28, "K": 4 },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "Rb", "h": "W", "segmenty": 48 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "-W/2 + K/2", 0], "r": "Rk", "h": "K", "segmenty": 64 },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, "W/2 - K/2", 0], "r": "Rk", "h": "K", "segmenty": 64 }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 2,
+  "pas": "Rb",
+  "druk": { "gora": [0, 1, 0] }
+}

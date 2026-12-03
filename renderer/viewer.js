@@ -30,6 +30,7 @@ export class Viewer {
     this.content = new THREE.Group(); this.content.scale.setScalar(LDU); this.scene.add(this.content);
     this.znaczniki = new THREE.Group(); this.content.add(this.znaczniki);
     this.duch = new THREE.Group(); this.content.add(this.duch);   // podgląd części przed przypięciem (półprzezroczysta)
+    this.pasyG = new THREE.Group(); this.content.add(this.pasyG);   // łańcuchy, gumki, liny z hakami (rysowane z model.pasy)
     this.motyw = 'dark'; this.mat = {}; this.geo = new Map(); this.siatki = []; this.miejsca = []; this.najechane = -1;
     this.stol = this.zrobStol(); this.scene.add(this.stol);
     this.plytaG = new THREE.Group(); this.plytaG.visible = false; this.scene.add(this.plytaG); this.tryb = 'buduj'; this.plyta = this.zrobPlyte();
@@ -172,7 +173,7 @@ export class Viewer {
       const w = this._widokBuduj; if (w) { this.cam.position.copy(w.p); this.cam.quaternion.copy(w.q); this.cam.updateMatrixWorld(); this.moved = w.moved; }
     }
     for (const s of this.siatki) this.content.remove(s);
-    this.siatki = []; this.duch.clear();
+    this.siatki = []; this.duch.clear(); this.rysujPasy(model);
     // pamięć kształtów czyścimy tylko między rysowaniami, gdy żadna siatka z niej nie korzysta
     if (this.geo.size > 200) { for (const v of this.geo.values()) for (const x of v) { x.geo.dispose(); if (x.lin) x.lin.dispose(); } this.geo.clear(); }
     const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = opcje.wybrane || new Set(z ? [z.id, z.para] : []), zle = opcje.zle;
@@ -255,6 +256,36 @@ export class Viewer {
   oddal(k) { const c = this.bounds().getCenter(new THREE.Vector3()), d = this.cam.position.clone().sub(c); this.cam.position.copy(c).addScaledVector(d, k); this.cam.updateMatrixWorld(); this.redraw(); }
   // punkt modelu (jednostki LDraw) na ekranie, w pikselach
   naEkran(p) { const v = new THREE.Vector3(...p).applyMatrix4(this.content.matrixWorld).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
+  // Łańcuch i gumka: pętla po obwodach dwóch kół (otoczka wypukła punktów na obu okręgach), lina: od obwodu bębna pionowo
+  // w dół, na końcu hak. Rysowane w układzie modelu, razem z maszyną.
+  rysujPasy(model) {
+    for (const o of this.pasyG.children) o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
+    this.pasyG.clear(); if (!model || !model.pasy || !model.pasy.length) return;
+    const C = COL[this.motyw] || COL.dark, V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    for (const p of model.pasy) {
+      const a = model.el(p.a); if (!a) continue; const A = model.osPasa(a), n = V3(A.n).normalize();
+      if (p.rodzaj === 'lina') {
+        const z = new THREE.Vector3(0, 0, 1); let h = new THREE.Vector3().crossVectors(n, z); if (h.length() < 0.1) h = new THREE.Vector3(1, 0, 0); h.normalize();
+        const L = Math.max(12, model.dlugoscLiny(p)), gora = V3(A.c).addScaledVector(h, A.r), dol = gora.clone().addScaledVector(z, -L);
+        const lina = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(gora, dol), 2, 1.4, 8, false), new THREE.MeshLambertMaterial({ color: '#d9c9a3' })); this.pasyG.add(lina);
+        const hak = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: C['lacznik-ciemny'] });
+        const kula = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), mat); kula.position.copy(dol); hak.add(kula);
+        const luk = new THREE.Mesh(new THREE.TorusGeometry(7, 2.2, 8, 20, Math.PI * 1.4), mat); luk.position.copy(dol).addScaledVector(z, -12); luk.rotation.set(Math.PI / 2, 0, Math.atan2(h.y, h.x)); hak.add(luk);
+        this.pasyG.add(hak); continue;
+      }
+      const b = model.el(p.b); if (!b) continue; const B = model.osPasa(b);
+      // płaszczyzna pasa: oś u od a do b, v prostopadle (w płaszczyźnie kół); punkty na obu okręgach → otoczka wypukła
+      const ca = V3(A.c), cb = V3(B.c), u = cb.clone().sub(ca); u.addScaledVector(n, -u.dot(n)); if (u.length() < 1) continue; u.normalize(); const v = new THREE.Vector3().crossVectors(n, u);
+      const gr = p.rodzaj === 'lancuch' ? 2.5 : 1.6, pkt = [];
+      for (const [c, r] of [[ca, A.r + gr], [cb, B.r + gr]]) for (let i = 0; i < 48; i++) { const f = i / 48 * Math.PI * 2; const q = c.clone().addScaledVector(u, Math.cos(f) * r).addScaledVector(v, Math.sin(f) * r); pkt.push({ q, x: q.clone().sub(ca).dot(u), y: q.clone().sub(ca).dot(v) }); }
+      pkt.sort((s, t) => s.x - t.x || s.y - t.y); const kr = (o, s, t) => (s.x - o.x) * (t.y - o.y) - (s.y - o.y) * (t.x - o.x), dolne = [], gorne = [];
+      for (const q of pkt) { while (dolne.length >= 2 && kr(dolne[dolne.length - 2], dolne[dolne.length - 1], q) <= 0) dolne.pop(); dolne.push(q); }
+      for (const q of pkt.slice().reverse()) { while (gorne.length >= 2 && kr(gorne[gorne.length - 2], gorne[gorne.length - 1], q) <= 0) gorne.pop(); gorne.push(q); }
+      const obrys = [...dolne.slice(0, -1), ...gorne.slice(0, -1)].map(o => o.q);
+      const krzywa = new THREE.CatmullRomCurve3(obrys, true), kolor = p.rodzaj === 'lancuch' ? C['lacznik-ciemny'] : '#151517';
+      this.pasyG.add(new THREE.Mesh(new THREE.TubeGeometry(krzywa, Math.max(60, obrys.length * 2), gr, 8, true), new THREE.MeshLambertMaterial({ color: kolor })));
+    }
+  }
   // Podgląd części przed przypięciem: elementy ids z modelu m (kopii z dołożoną częścią) jako półprzezroczysta sylwetka.
   pokazDuch(m, ids) {
     this.duch.clear();

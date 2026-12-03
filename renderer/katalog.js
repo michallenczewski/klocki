@@ -271,6 +271,7 @@ export function sprawdzPrzepis(kat, x, swoj = false) {
   else c.mocowanie = x.mocowanie.map(m => m.slice());
   if (x.kolek === 'kolek-bez-tarcia') c.kolek = x.kolek;
   if (x.naOsi !== undefined && wyr(x.naOsi)) c.naOsi = x.naOsi;
+  if (x.pas !== undefined && wyr(x.pas)) c.pas = x.pas;   // promień, po którym biegnie łańcuch albo gumka
   // części mechaniczne: zębatka (liczba zębów), rodzaj zazębienia, listwa zębata, belki na kołkach
   if (x.zebatka !== undefined && wyr(x.zebatka)) { c.zebatka = x.zebatka; if (['czolowa', 'stozkowa', 'podwojna', 'koronowa', 'slimak'].includes(x.zazebienie)) c.zazebienie = x.zazebienie; if (x.osZebow === 'z') c.osZebow = 'z'; if (Array.isArray(x.srodekZebow) && x.srodekZebow.length === 3 && x.srodekZebow.every(Number.isFinite)) c.srodekZebow = x.srodekZebow.slice(); }
   if (x.listwa && wyr(x.listwa.dlugosc) && wyr(x.listwa.wysokosc)) c.listwa = { dlugosc: x.listwa.dlugosc, wysokosc: x.listwa.wysokosc };

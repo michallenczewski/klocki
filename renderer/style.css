@@ -90,6 +90,11 @@ header button{-webkit-app-region:no-drag}
 .tb svg{color:var(--muted);flex:none}
 /* wybór maszyny: osobna karta w lewym dolnym rogu (górny pasek ma tylko plik i ustawienia) */
 #maszynyKarta{position:fixed;left:20px;bottom:22px;padding:6px;z-index:4}
+/* Claude: osobna karta nad „Maszyny” (oddzielnie od skrzynki „Moje części”): zamów część, skonstruuj pojazd */
+#claudeKarta{position:fixed;left:20px;bottom:94px;padding:6px;z-index:4;display:flex;flex-direction:column;gap:2px}
+#claudeKarta .pk{width:auto;height:48px;padding:0 16px 0 12px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;color:var(--accent);justify-content:flex-start}
+#claudeKarta .pk>svg{width:26px;height:26px}
+body.galeria #claudeKarta,#claudeKarta[hidden]{display:none}
 
 #maszynyKarta .pk{width:auto;padding:0 18px 0 12px;display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px}
 #maszynyKarta .pk.on{background:var(--accent);color:#111}
@@ -110,7 +115,7 @@ header button{-webkit-app-region:no-drag}
 .pkre{height:1px;margin:4px 8px;background:var(--line);flex:none}
 #polka .pk{width:60px;height:60px;border-radius:15px}
 #polka .pk>svg{width:34px;height:34px}
-#polka{max-height:calc(100vh - 230px);overflow-y:auto;scrollbar-width:none}
+#polka{top:calc(50% - 60px);max-height:calc(100vh - 330px);overflow-y:auto;scrollbar-width:none}
 .pk{flex:none}
 .pk.on{background:var(--accent);color:#111}
 .pk.on:hover{background:var(--accent)}

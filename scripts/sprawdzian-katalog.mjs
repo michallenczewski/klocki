@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as K from '../renderer/katalog.js';
-import { Model } from '../renderer/model.js';
+import { Model, WERSJA } from '../renderer/model.js';
 import { punkt } from '../renderer/macierze.js';
 import { zbuduj, lacznik, probka, manifold } from '../renderer/bryly.js';
 import { Mechanika } from '../renderer/mechanika.js';
@@ -94,6 +94,30 @@ for (const [id, c] of Object.entries(kat.czesci)) {
   const na = (o, t) => m.dodaj(t, m.miejsca(t).filter(x => x.el === o).sort((p, q) => Math.abs(p.z.k - 4) - Math.abs(q.z.k - 4))[0]);
   const k1 = na(os('otw:2'), 'zebatka-koronowa'), k2 = na(os('otw:4'), 'zebatka-koronowa');
   ok(m.uwagi().has(k1.id) && m.uwagi().has(k2.id), 'dwie zębatki koronowe na sąsiednich osiach, w jednej płaszczyźnie, dostają ostrzeżenie'); }
+
+/* --- pasy (wersja 4): łańcuch między zębatkami, gumka między kołami pasowymi, lina na bębnie --- */
+{ const m = new Model(kat), b = m.dodaj('belka', null, { dl: 15 }), os = z => m.dodaj('os', m.miejsca('os').find(x => x.el === b && x.z.id === z), { dlugosc: 4 });
+  const na = (o, t, par) => m.dodaj(t, m.miejsca(t, null, par).filter(x => x.el === o).sort((p, q) => Math.abs(p.z.k - 2) - Math.abs(q.z.k - 2))[0], par);
+  const o1 = os('otw:1'), o2 = os('otw:9'), z1 = na(o1, 'zebatka', { zeby: 8 }), z2 = na(o2, 'zebatka', { zeby: 24 });
+  ok(m.pasPasuje('lancuch', z1, z2) && !m.pasPasuje('gumka', z1, z2), 'łańcuch pasuje na dwie zębatki w jednej płaszczyźnie, gumka nie');
+  const p = m.dodajPas('lancuch', z1, z2), me = new Mechanika(m); me.przelicz(); const w1 = me.wirnik(z1.id), w2 = me.wirnik(z2.id), k0 = o2.kat || 0; me.krec(w1, 90);
+  ok(!!p && w1.grupa === w2.grupa && Math.abs(((o2.kat - k0 + 540) % 360 - 180) - 30) < 1e-6, 'łańcuch: zębatka 8 obrócona o 90° obraca zębatkę 24 o 30° w tę samą stronę');
+  const t = JSON.stringify(m.doPliku()), m2 = new Model(kat); m2.zPliku(JSON.parse(t)); ok(JSON.parse(t).wersja === 4 && JSON.stringify(m2.doPliku()) === t, 'łańcuch zapisuje się w pliku (wersja 4) i wraca bez zmian');
+  // zgłoszone przez recenzenta 3.12.2026: pasy z pliku sprawdzane jak w oknie, pas na napędzie przeżywa przełącznik „Silnik”
+  { const d = JSON.parse(t); d.pasy.push({ id: 900, rodzaj: 'gumka', a: z1.id, b: z2.id }, { id: 901, rodzaj: 'lina', a: z1.id, dl: 100, nawin: 1e6 }); const m3 = new Model(kat); m3.zPliku(d);
+    ok(m3.pasy.map(x => x.rodzaj).join() === 'lancuch', 'z pliku nie wchodzi gumka na zębatkach ani lina na zwykłej zębatce: ' + m3.pasy.map(x => x.rodzaj));
+    d.pasy = d.pasy.slice(0, 1); d.naped = { silnik: [o1.id], reka: [], schowek: [], spiecia: [] }; const m4 = new Model(kat); m4.zPliku(d); m4.przelaczNaped();
+    const m5 = new Model(kat); m5.zPliku(JSON.parse(JSON.stringify(m4.doPliku()))); const bylo = m4.pasy.length; m5.przelaczNaped();
+    ok(bylo === 0 && m5.pasy.length === 1, 'łańcuch na zdjętym napędzie czeka w schowku (także po zapisie) i wraca z nim');
+    const m6 = new Model(kat); m6.zPliku(JSON.parse(t)); m6.el(z2.id).zaczepRodzica = m6.el(z2.id).zaczepRodzica === 'poz:3' ? 'poz:-3' : 'poz:3'; m6.zmiana();
+    ok((m6.uwagi().get(z1.id) || []).some(x => x.startsWith('Łańcuch nie leży')), 'łańcuch, który przestał leżeć, świeci na czerwono'); }
+  m.usun(z2.id); ok(m.pasy.length === 0, 'usunięcie zębatki zdejmuje łańcuch');
+  if (kat.czesci['kolo-pasowe']) { const k1 = na(os('otw:3'), 'kolo-pasowe', { rozmiar: 'male' }), k2 = na(os('otw:12'), 'kolo-pasowe', { rozmiar: 'duze' }); const g = m.dodajPas('gumka', k1, k2), mg = new Mechanika(m); mg.przelicz(); ok(!!g && mg.wirnik(k1.id).grupa === mg.wirnik(k2.id).grupa, 'gumka łączy dwa koła pasowe'); }
+  if (kat.czesci.beben) { const mb = new Model(kat), bb = mb.dodaj('belka', null, { dl: 9 }), ob = mb.dodaj('os', mb.miejsca('os').find(x => x.el === bb && x.z.id === 'otw:4'), { dlugosc: 6 });
+    const be = mb.dodaj('beben', mb.miejsca('beben').filter(x => x.el === ob)[0]), l = mb.dodajPas('lina', be), mm = new Mechanika(mb); mm.przelicz(); const L0 = mb.dlugoscLiny(l), w = mm.wirnik(be.id);
+    mm.krec(w, 180); const L1 = mb.dlugoscLiny(l); let koniec = 0; for (let i = 0; i < 200; i++) { if (!mm.krec(w, 30)) { koniec = i; break; } }
+    ok(!!l && Math.abs(L1 - L0) > 5 && koniec > 0 && mb.dlugoscLiny(l) >= 12, 'lina: obrót bębna nawija linę, a kręcenie staje, zanim hak dojedzie do bębna: ' + [Math.round(L0), Math.round(L1), koniec].join(' / '));
+    const dl = mb.doPliku(); dl.pasy[0].nawin = 1e6; const mc = new Model(kat); mc.zPliku(dl); ok(mc.dlugoscLiny(mc.pasy[0]) >= 12, 'lina z pliku z przesadnym nawinięciem zostaje w swoich granicach'); } }
 
 /* --- składanie --- */
 const m = new Model(kat);
@@ -476,7 +500,7 @@ for (const [n, r] of [['próbka', probka(W3)], ['kołek', lacznik(W3, 'kolek-tar
   m.rozepnij(s.id); mech.przelicz(); ok(mech.petle.length === 0, 'bez spięć nie ma pętli');
   // stary plik (wersja 1) dalej się otwiera
   const m1 = new Model(kat); m1.zPliku({ format: 'klocki', wersja: 1, elementy: [{ id: 1, typ: 'kadlub', parametry: {} }, { id: 2, typ: 'os', parametry: { dlugosc: 8 }, rodzic: 1, zaczep: 'poz:0', zaczepRodzica: 'bok:0' }], polaczenia: [] });
-  ok(m1.elementy.length === 2 && m1.wysun(m1.el(2)) === 0 && m1.doPliku().wersja === 3, 'plik w wersji 1 otwiera się w nowym programie');
+  ok(m1.elementy.length === 2 && m1.wysun(m1.el(2)) === 0 && m1.doPliku().wersja === WERSJA, 'plik w wersji 1 otwiera się w nowym programie');
   // wersja 3: napęd ręczny i silnikowy zapisane w pliku; zamiana tam i z powrotem nie gubi części
   { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8')));
     const ile = t => mw.elementy.filter(e => e.typ === t).length, n0 = mw.elementy.length, s0 = JSON.stringify(mw.doPliku());

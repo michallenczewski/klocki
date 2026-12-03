@@ -41,6 +41,16 @@ const SCENARIUSZ = `(async () => {
   // podgląd części przed przypięciem: najechanie na miejsce pokazuje sylwetkę, model się nie zmienia
   T.tryb('buduj'); T.wczytaj(lazik); await czekaj(200); { const n0 = T.model.elementy.length; T.wez('antena'); const ile = T.miejsca().length, duch = T.najedz(0), po = T.model.elementy.length, zgas = T.najedz(-1); w.duch = { ile, duch, zmiana: po - n0, zgas }; T.kliknij(null); }
   T.tryb('jedz'); await czekaj(300);
+  // łańcuch i koło pasowe z ręki, jak dziecko (zgłoszone przez recenzenta: koła pasowego nie dało się postawić z półki)
+  { await T.wczytaj(JSON.stringify({ format: 'klocki', wersja: 4, elementy: [], polaczenia: [] })); T.tryb('buduj'); await czekaj(200); T.wez('belka'); T.przypnij(0);
+    const b = T.model.elementy[0].id; T.kliknij(b); T.parametr('dl', 15); const os = z => { T.wez('os', { dlugosc: 4 }); const m = T.miejsca(), i = m.findIndex(k => k === b + '|' + z || k.startsWith(b + '|' + z + '|')); if (i >= 0) T.przypnij(i); else w.lancuchMiejsca = [z, m.length, ...m.slice(-4)]; return T.model.elementy.find(e => e.typ === 'os' && e.zaczepRodzica === z); };
+    const naOs = (o, typ, par) => { T.wez(typ, par); const i = T.miejsca().findIndex(k => k.startsWith(o.id + '|')); if (i >= 0) T.przypnij(i); return T.model.elementy.find(e => e.typ === typ && e.rodzic === o.id); };
+    const o1 = os('otw:1'), o2 = os('otw:8'), o3 = os('otw:12');
+    const z1 = o1 && naOs(o1, 'zebatka', { zeby: 8 }), z2 = o2 && naOs(o2, 'zebatka', { zeby: 24 }), kp = o3 && naOs(o3, 'kolo-pasowe');
+    T.wez('lancuch'); const m1 = T.miejsca(), i1 = z1 ? m1.findIndex(k => k.startsWith(z1.id + '|')) : -1; if (i1 >= 0) T.przypnij(i1);
+    const i2 = z2 ? T.miejsca().findIndex(k => k.startsWith(z2.id + '|')) : -1; if (i2 >= 0) T.przypnij(i2);
+    w.lancuch = { el: T.model.elementy.map(e => e.typ + ':' + e.zaczepRodzica + JSON.stringify(e.parametry)), mm: w.lancuchMiejsca, osie: !!(o1 && o2 && o3), zebatki: !!(z1 && z2), koloPasowe: !!kp, pasy: T.model.pasy.map(p => p.rodzaj), mech: T.mechStan().zazebienia }; T.kliknij(null); }
+  T.wczytaj(lazik); T.tryb('jedz'); await czekaj(300);
   // zabawka bez silnika: główny guzik „Popchnij” w Jedź popycha maszynę
   T.tor('plasko'); await czekaj(1500); { const g = document.querySelector('#glowny'), x0 = T.jazda().x; const napis = g.textContent; g.click(); let ruszyla = false; for (let i = 0; i < 40 && !ruszyla; i++) { await czekaj(100); ruszyla = Math.abs(T.jazda().x - x0) > 100; } w.popchnij = { napis, ruszyla }; }   // czeka do 4 s: okno sprawdzianu bywa wolne
   // przełącznik „Silnik”: w wózku zdejmuje silnik i zakłada go z powrotem
@@ -90,6 +100,7 @@ try {
   ok(wynik.pustyWJedz.kamera && wynik.pustyWJedz.galeria, '„Nowy model” w Jedź wraca do galerii i nie psuje widoku: ' + JSON.stringify(wynik.pustyWJedz));
   ok(wynik.poPustym.kamera && wynik.poPustym.jedzie, 'po „Nowym modelu” następna maszyna jedzie i ją widać: ' + JSON.stringify(wynik.poPustym));
   ok(wynik.jedzBezMaszyny.kamera && wynik.jedzBezMaszyny.galeria, '„Jedź” bez maszyny zostaje przy galerii: ' + JSON.stringify(wynik.jedzBezMaszyny));
+  ok(wynik.lancuch && wynik.lancuch.zebatki && wynik.lancuch.koloPasowe && wynik.lancuch.pasy.join() === 'lancuch', 'łańcuch i koło pasowe da się założyć z półki: ' + JSON.stringify(wynik.lancuch));
   ok(wynik.duch.ile > 0 && wynik.duch.duch > 0 && wynik.duch.zmiana === 0 && wynik.duch.zgas === 0, 'najechanie na miejsce pokazuje podgląd części, model się nie zmienia, zjechanie go chowa: ' + JSON.stringify(wynik.duch));
   ok(/Popchnij/.test(wynik.popchnij.napis) && wynik.popchnij.ruszyla, 'w Jedź łazik bez silnika ma guzik „Popchnij” i po nim rusza: ' + JSON.stringify(wynik.popchnij));
   ok(wynik.tory.length === 4 && wynik.tory.every(Boolean) && wynik.torPoKliknieciu === 'garby', 'guziki wyboru toru dają się kliknąć i zmieniają tor: ' + JSON.stringify(wynik.tory) + ' ' + wynik.torPoKliknieciu);

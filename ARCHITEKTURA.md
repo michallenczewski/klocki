@@ -78,16 +78,21 @@ mieć nie może. Przepis, którego przy jakichś wymiarach nie da się policzyć
 ## Model i plik `.klocki`
 
 ```
-{ format: 'klocki', wersja: 3, czesci?: [przepisy użytych części od Claude'a],
+{ format: 'klocki', wersja: 4, czesci?: [przepisy użytych części od Claude'a],
   polaczenia: [{ id, a, za, sa, b, zb, sb }],          // spięcia: otwór za (strona sa) części a z otworem zb części b
   elementy: [{ id, typ, parametry, rodzic, zaczep, zaczepRodzica, obrot, lustro, kat, strona?, para?, nalezy?, auto?,
                luz?, suw?, spina? }],
-  naped?: { silnik: [id], reka: [id], schowek: [elementy], spiecia: [spięcia schowanych części] } }
+  naped?: { silnik: [id], reka: [id], schowek: [elementy], spiecia: [spięcia schowanych części] },
+  pasy?: [{ id, rodzaj: 'lancuch'|'gumka'|'lina', a, b?, dl?, nawin? }] }
 ```
 Wersja 2 dodała spięcia, `luz`, `suw`, `spina` i parametr osi `wysun`; wersja 3 — `naped`: maszyna ma dwie odmiany
 napędu (silnik i ręka: korba, pokrętło albo korba przez przekładnię), w modelu jest jedna, druga leży w schowku
-(`przelaczNaped`, przełącznik „Silnik” w oknie). Schowek jest sprawdzany przy wczytaniu tak samo jak model. Pliki
-w wersjach 1 i 2 otwierają się bez zmian.
+(`przelaczNaped`, przełącznik „Silnik” w oknie). Schowek jest sprawdzany przy wczytaniu tak samo jak model. Wersja 4 — `pasy`:
+łańcuch i gumka opasują dwie części z polem `pas` w przepisie (promień biegu; zębatki czołowe mają go same: zęby × 1,25),
+lina z hakiem nawija się na bęben wyciągarki (`dl` — długość, `nawin` — kąt nawinięcia bez zawijania). Pas sprawdza
+`pasPasuje` (osie równoległe, części w jednej płaszczyźnie, nie za blisko); znika razem z opasaną częścią. Łańcuch,
+gumka i lina są w katalogu „łącznikami” (`LACZNIKI` w `model.js`) — wybiera się je z półki i klika części. Pliki
+w wersjach 1–3 otwierają się bez zmian.
 
 - **Złącze** (`zlacze(e)`) to stałe, z których wynika położenie i swoboda elementu: `sztywno`, `obrot` (kąt `kat`) albo
   `przesuw` (`suw` wzdłuż osi złącza). Korzysta z nich też mechanika.
@@ -147,7 +152,8 @@ okno ma CSP bez tych zgód.
 
 **Wirnik** to element z ruchomym złączem razem ze wszystkim, co siedzi na nim sztywno: oś w okrągłym otworze, część luźno
 na osi, część na jednym kołku bez tarcia (obrót) albo suwak w prowadnicy (przesuw). `przelicz()` po każdej zmianie modelu
-buduje wirniki, zazębienia i pętle.
+buduje wirniki, zazębienia i pętle. Łańcuch i gumka są zazębieniem rodzaju `pas` (ta sama strona obrotu,
+przełożenie ra/rb); lina zmienia przy kręceniu `nawin` i zatrzymuje bęben na końcach (`wGranicach`).
 
 **Zazębienia** wiążą dwa wirniki stałym przełożeniem (znak wynika z geometrii punktu styku):
 - czołowe: osie równoległe, rozstaw = (z₁ + z₂)/2 mm (moduł 1); program ustawia też kąty tak, żeby ząb trafiał w lukę,
@@ -188,7 +194,8 @@ Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele
 Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (klawisze 1, 2, 3), główne działanie trybu
 (Start–Stop tylko z silnikiem / Jedź / Popchnij / Zapisz 3MF), przełącznik „Silnik” i kostka Losuj.
 
-- **Buduj**: półka po lewej to kategorie (drukowane, za kreską LEGO z pudła, na końcu „Zamów u Claude'a”); kategoria
+- **Buduj**: półka po lewej to kategorie (drukowane, za kreską LEGO z pudła, „Moje części” tylko gdy jakieś są); pod
+  półką osobna karta Claude'a (`#claudeKarta`: „Zamów część” i „Skonstruuj pojazd”), niżej guzik „Maszyny”; kategoria
   wysuwa obok szufladę z częściami (`#szuflada`, wytyczne interakcji p. 7), kategoria z jedną częścią daje ją od razu.
   Panel zaznaczonej części po prawej: parametry jako pasek segmentów albo zakładki; czynności Obróć o 90° R, Lustro M,
   Powiel D, Przenieś G, Przesuń o otwór (strzałki w panelu i na klawiaturze: najbliższe wolne miejsce w stronę

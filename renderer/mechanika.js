@@ -119,10 +119,18 @@ export class Mechanika {
       const wo = os && this.wirniki.get(os.id), ws = su && this.wirniki.get(su.id);
       if (wo && ws && wo.rodzaj === 'obrot' && ws.rodzaj === 'przesuw') this.zazebienia.push({ A: { id: os.id, w: wo, z: 1, c: wo.p }, B: { id: su.id, w: ws, z: 0 }, rodzaj: 'sruba', C: wo.p, q: c.sruba.skok / 360 });
     }
+    // łańcuch i gumka (model.pasy): kręcą obie części w tę samą stronę, przełożenie z promieni (zębów albo rowków)
+    for (const p of m.pasy || []) {
+      if (p.rodzaj === 'lina') continue;
+      const a = m.el(p.a), b = m.el(p.b), wa = a && this._wl.get(a.id), wb = b && this._wl.get(b.id);
+      if (!wa || !wb || wa === wb || wa.rodzaj !== 'obrot' || wb.rodzaj !== 'obrot') continue;
+      const ra = m.promienPasa(a), rb = m.promienPasa(b); if (!(ra > 0 && rb > 0)) continue;
+      this.zazebienia.push({ A: { id: a.id, w: wa, z: 0, c: wa.p }, B: { id: b.id, w: wb, z: 0 }, rodzaj: 'pas', C: wa.p, q: (skal(wa.os, wb.os) > 0 ? 1 : -1) * ra / rb, pas: p.id });
+    }
     // współczynnik zazębienia: ruch B na jednostkę ruchu A (stopnie albo jednostki długości)
     for (const zz of this.zazebienia) {
       const { A, B, C } = zz, vA = krz(A.w.os, odj(C, A.c));
-      if (zz.rodzaj === 'sruba') continue;
+      if (zz.rodzaj === 'sruba' || zz.rodzaj === 'pas') continue;
       if (zz.rodzaj === 'listwa') zz.q = RAD * skal(vA, B.w.os);
       else if (zz.rodzaj === 'slimak') zz.q = zz.f * zz.znak;
       else zz.q = zz.f * (skal(vA, krz(B.w.os, odj(C, B.c))) >= 0 ? 1 : -1);
@@ -214,9 +222,20 @@ export class Mechanika {
   // przesuwa całą grupę o dt (w jednostkach wirnika w)
   // członkowie grup zapamiętani (rusz woła się setki razy na krok przy domykaniu pętli)
   grupaCzl(g) { if (this._czlZ !== this.wirniki) { this._czl = new Map(); for (const x of this.wirniki.values()) { if (!this._czl.has(x.grupa)) this._czl.set(x.grupa, []); this._czl.get(x.grupa).push(x); } this._czlZ = this.wirniki; } return this._czl.get(g) || []; }
-  rusz(w, dt) { for (const x of this.grupaCzl(w.grupa)) this.daj(x, this.wez(x) + dt * x.k / w.k); }
+  rusz(w, dt) {
+    for (const x of this.grupaCzl(w.grupa)) this.daj(x, this.wez(x) + dt * x.k / w.k);
+    // lina na bębnie: nawija się razem z obrotem (kąt bez zawijania co 360°, w stopniach)
+    for (const p of this.model.pasy || []) if (p.rodzaj === 'lina') { const x = this._wl && this._wl.get(p.a); if (x && x.grupa === w.grupa) p.nawin = (p.nawin || 0) + dt * x.k / w.k; }
+  }
+  // długość liny pod bębnem (jednostki): skraca się, gdy bęben nawija
+  dlugoscLiny(p) { return this.model.dlugoscLiny(p); }
   // czy suwaki zespołu (albo wszystkie) mieszczą się w skoku swoich prowadnic
-  wGranicach(zespol) { for (const w of this.wirniki.values()) if (w.rodzaj === 'przesuw' && (zespol === undefined || w.zespol === zespol) && Math.abs(w.el.suw || 0) > w.z.skok / 2 + 0.01) return false; return true; }
+  wGranicach(zespol) {
+    for (const w of this.wirniki.values()) if (w.rodzaj === 'przesuw' && (zespol === undefined || w.zespol === zespol) && Math.abs(w.el.suw || 0) > w.z.skok / 2 + 0.01) return false;
+    // lina: hak nie wjedzie w bęben ani nie zjedzie niżej, niż pozwala jej długość
+    for (const p of this.model.pasy || []) if (p.rodzaj === 'lina') { const x = this._wl && this._wl.get(p.a); if (zespol !== undefined && (!x || x.zespol !== zespol)) continue; const L = this.dlugoscLiny(p); if (L < 12 || L > p.dl * 2 + 40) return false; }
+    return true;
+  }
   // Domyka pętle zespołu: zmienia grupy inne niż stała (ta, którą ktoś kręci), aż spięte otwory się pokryją.
   // Metoda Levenberga–Marquardta z pochodnymi liczonymi różnicowo. false — nie da się domknąć.
   rozwiaz(zespol, stala) {
@@ -298,17 +317,17 @@ export class Mechanika {
   // krok jest cofany — tak jak w prawdziwym modelu ramię oprze się o podwozie, a lufa o antenę.
   krec(w, delta) {
     if (this.zablokowana(w) || this.zaSlimakiem(w)) return false;
-    const start = [...this.wirniki.values()].map(x => [x, this.wez(x)]), przedtem = new Set(this.model.uwagi().keys());
+    const start = [...this.wirniki.values()].map(x => [x, this.wez(x)]), liny = (this.model.pasy || []).map(p => [p, p.nawin]), przedtem = new Set(this.model.uwagi().keys());
     const wynik = this.rusz2(w, delta);
-    if (wynik) { let nowa = false; for (const id of this.model.uwagi().keys()) if (!przedtem.has(id)) { nowa = true; break; } if (nowa) { for (const [x, v] of start) this.daj(x, v); this.model.zmiana(); return false; } }
+    if (wynik) { let nowa = false; for (const id of this.model.uwagi().keys()) if (!przedtem.has(id)) { nowa = true; break; } if (nowa) { for (const [x, v] of start) this.daj(x, v); for (const [p, n] of liny) p.nawin = n; this.model.zmiana(); return false; } }
     return wynik;
   }
   rusz2(w, delta) {
     const petle = this.wPetli(w), kroki = petle ? Math.max(1, Math.ceil(Math.abs(delta) / 3)) : 1;
     for (let i = 0; i < kroki; i++) {
-      const przed = [...this.wirniki.values()].map(x => [x, this.wez(x)]);
+      const przed = [...this.wirniki.values()].map(x => [x, this.wez(x)]), liny = (this.model.pasy || []).map(p => [p, p.nawin]);
       this.rusz(w, delta / kroki);
-      if ((petle && !this.rozwiaz(w.zespol, w.grupa)) || !this.wGranicach(w.zespol)) { for (const [x, v] of przed) this.daj(x, v); this.model.zmiana(); return i > 0; }
+      if ((petle && !this.rozwiaz(w.zespol, w.grupa)) || !this.wGranicach(w.zespol)) { for (const [x, v] of przed) this.daj(x, v); for (const [p, n] of liny) p.nawin = n; this.model.zmiana(); return i > 0; }
     }
     this.model.zmiana();
     return true;

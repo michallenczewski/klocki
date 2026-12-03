@@ -1,0 +1,23 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "kierownica", "nazwa": "Kierownica", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 10 }], ["circle", { "cx": 14, "cy": 14, "r": 2.5 }], ["path", { "d": "M14 16.5V24M11.8 12.8L5.3 9M16.2 12.8L22.7 9" }]],
+  "parametry": [
+    { "id": "rozmiar", "nazwa": "Rozmiar", "typ": "lista", "opcje": [{ "id": "mala", "nazwa": "Mała" }, { "id": "duza", "nazwa": "Duża" }], "domyslnie": "duza" }
+  ],
+  "zmienne": { "R": "rozmiar == 'mala' ? 30 : 40", "Ri": "R - 8", "W": "M - LUZ", "A": 7 },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": 9, "h": "W", "segmenty": 32 },
+    { "ksztalt": "powtorz", "os": "y", "ile": 3, "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": [0, 0, "(R - 4)/2"], "rozmiar": [6, 6, "R - 4"] }
+    ] },
+    { "ksztalt": "powtorz", "os": "y", "ile": 30, "elementy": [
+      { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": 8, "punkty": [["-Ri*sin(A)", "Ri*cos(A)"], ["Ri*sin(A)", "Ri*cos(A)"], ["R*sin(A)", "R*cos(A)"], ["-R*sin(A)", "R*cos(A)"]] }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 1,
+  "druk": { "gora": [0, 1, 0] }
+}

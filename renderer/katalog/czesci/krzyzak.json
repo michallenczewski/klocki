@@ -1,0 +1,20 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "krzyzak", "nazwa": "Krzyżak", "pochodzenie": "lego", "rola": "lego",
+  "ikona": [["path", { "d": "M11 4h6v7h7v6h-7v7h-6v-7H4v-6h7z" }], ["path", { "d": "M14 12.5v3M12.5 14h3" }], ["path", { "d": "M6.3 14a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0M19.3 14a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0M12.8 7.5a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0M12.8 20.5a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0" }]],
+  "parametry": [],
+  "zmienne": { "T": "M - LUZ", "G": "M/2 - 1", "D": "M/2 - LUZ" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "T/2", "h": "G", "segmenty": 32 },
+    { "ksztalt": "powtorz", "os": "y", "ile": 4, "elementy": [
+      { "ksztalt": "prostopadloscian", "srodek": [0, 0, "M/2"], "rozmiar": ["T", "G", "M"] },
+      { "ksztalt": "walec", "os": "y", "srodek": [0, 0, "M"], "r": "T/2", "h": "G", "segmenty": 32 }
+    ] }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "D", "p": [0, 0, 0], "n": [0, 1, 0] },
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "D", "i": [0, 3], "p": ["i == 0 ? M : i == 2 ? -M : 0", 0, "i == 1 ? M : i == 3 ? -M : 0"], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": 0.5,
+  "druk": { "gora": [0, 1, 0] }
+}

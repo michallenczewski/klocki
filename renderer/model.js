@@ -4,7 +4,7 @@
 import * as K from './katalog.js';
 import { JEDN, razy, przesun, obrot, zWektoraNaWektor, punkt, kierunek, odwroc, OSIE } from './macierze.js';
 
-export const FORMAT = 'klocki', WERSJA = 3;
+export const FORMAT = 'klocki', WERSJA = 4;
 const M = 20;
 
 // łączniki LEGO (kupione albo drukowane) opisuje program, a nie przepis z katalogu
@@ -14,6 +14,10 @@ const LACZNIKI = {
     ikona: [['path', { d: 'M4 14h20' }], ['path', { d: 'M4 11v6M24 11v6' }]] },
   'kolek-tarcie': { id: 'kolek-tarcie', nazwa: 'Kołek z tarciem', lacznik: true, parametry: [] },
   'kolek-bez-tarcia': { id: 'kolek-bez-tarcia', nazwa: 'Kołek bez tarcia', lacznik: true, parametry: [] },
+  // Pasy (wersja 4): nie są elementami, tylko połączeniami w model.pasy — na półce wyglądają jak części.
+  lancuch: { id: 'lancuch', nazwa: 'Łańcuch', lacznik: true, pas: 'lancuch', pochodzenie: 'lego', parametry: [], ikona: [['circle', { cx: 8, cy: 14, r: 4.5 }], ['circle', { cx: 21, cy: 14, r: 3 }], ['path', { d: 'M8 9.5L21 11M8 18.5L21 17' }]] },
+  gumka: { id: 'gumka', nazwa: 'Gumka', lacznik: true, pas: 'gumka', pochodzenie: 'lego', parametry: [], ikona: [['circle', { cx: 8, cy: 14, r: 4 }], ['circle', { cx: 20, cy: 14, r: 4 }], ['path', { d: 'M8 10h12M8 18h12' }]] },
+  lina: { id: 'lina', nazwa: 'Lina z hakiem', lacznik: true, pas: 'lina', pochodzenie: 'lego', parametry: [], ikona: [['rect', { x: 7, y: 3, width: 14, height: 6, rx: 2 }], ['path', { d: 'M14 9v11' }], ['path', { d: 'M14 20a3 3 0 1 1-3 3' }]] },
 };
 // miejsce na osi: k to odległość od środka osi w połówkach modułu
 const pozOsi = (k, poza) => ({ id: 'poz:' + k, grupa: 'poz', typ: 'os', rola: 'gniazdo', p: [0, k * M / 2, 0], n: [0, 1, 0], przelotowy: false, dlugosc: 0, poza: !!poza, k });
@@ -67,7 +71,7 @@ function obbNachodza(A, B) {
 const blisko = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.5;
 
 export class Model {
-  constructor(kat) { this.kat = kat; this.elementy = []; this.spiecia = []; this.naped = null; this.nast = 1; this._uklad = null; }
+  constructor(kat) { this.kat = kat; this.elementy = []; this.spiecia = []; this.pasy = []; this.naped = null; this.nast = 1; this._uklad = null; }
 
   // łączniki programu mają pierwszeństwo przed katalogiem (część z półki nie może ich przesłonić)
   czesc(el) { const t = el && el.typ; return typeof t !== 'string' ? null : Object.hasOwn(LACZNIKI, t) ? LACZNIKI[t] : Object.hasOwn(this.kat.czesci, t) ? this.kat.czesci[t] : null; }
@@ -297,6 +301,8 @@ export class Model {
         if (Math.abs(t) < L + 8 && Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t) < 3) { dodaj(k.nalezy, 'Kołek tej części siedzi w otworze, przez który przechodzi oś.'); dodaj(os.id, 'Ta oś przechodzi przez kołek innej części.'); }
       }
     }
+    // łańcuch albo gumka, które po zmianie w modelu już nie leżą (osie nierównoległe, części za blisko)
+    for (const p of this.pasy) if (p.b != null) { const a = this.el(p.a), b = this.el(p.b); if (a && b && !this.pasLezy(a, b)) { const t = p.rodzaj === 'lancuch' ? 'Łańcuch nie leży: koła muszą stać w jednej płaszczyźnie i nie za blisko.' : 'Gumka nie leży: koła muszą stać w jednej płaszczyźnie i nie za blisko.'; dodaj(a.id, t); dodaj(b.id, t); } }
     PROG = 1.5; this._uwagi = out; return out;
   }
 
@@ -480,6 +486,63 @@ export class Model {
     }
     return null;
   }
+  // ---------- pasy: łańcuch, gumka, lina z hakiem ----------
+  // promień, na którym pracuje pas: zębatka — promień podziałowy (zęby × 1,25), koło pasowe i bęben — pole „pas” przepisu
+  promienPasa(e) {
+    const c = e && this.czesc(e); if (!c) return 0;
+    try { if (!c.lacznik && (typeof c.pas === 'string' || typeof c.pas === 'number')) return K.wartosc(this.kat, c, this.parametry(e), c.pas); } catch (err) { return 0; }
+    try { if (c.zebatka !== undefined && (!c.zazebienie || ['czolowa', 'podwojna'].includes(c.zazebienie)) && !c.osZebow) return K.wartosc(this.kat, c, this.parametry(e), c.zebatka) * 1.25; } catch (err) { return 0; }
+    return 0;
+  }
+  // części, na które da się założyć pas danego rodzaju: łańcuch — zębatki czołowe, gumka — koła pasowe, lina — bęben
+  dlaPasa(rodzaj, e) {
+    const c = this.czesc(e); if (!c || c.lacznik || e.rodzic == null) return false;
+    if (rodzaj === 'lancuch') return c.zebatka !== undefined && this.promienPasa(e) > 0;
+    if (rodzaj === 'gumka') return e.typ === 'kolo-pasowe' && this.promienPasa(e) > 0;
+    if (rodzaj === 'lina') return c.pas !== undefined && e.typ !== 'kolo-pasowe' && this.promienPasa(e) > 0 && !this.pasy.some(p => p.rodzaj === 'lina' && p.a === e.id);
+    return false;
+  }
+  // oś i środek części, na której pracuje pas (w świecie)
+  osPasa(e) { const m = this.uklad().get(e.id).m; return { c: punkt(m, [0, 0, 0]), n: kierunek(m, [0, 1, 0]), r: this.promienPasa(e) }; }
+  // czy pas między a i b ma sens: osie równoległe, jedna płaszczyzna, części nie stykają się (pas idzie między nimi)
+  pasPasuje(rodzaj, a, b) {
+    if (!a || !b || a === b || !this.dlaPasa(rodzaj, a) || !this.dlaPasa(rodzaj, b)) return false;
+    if (this.pasy.some(p => (p.a === a.id && p.b === b.id) || (p.a === b.id && p.b === a.id))) return false;
+    return this.pasLezy(a, b);
+  }
+  // ułożenie: osie równoległe, obie części w jednej płaszczyźnie, nie za blisko i nie za daleko
+  pasLezy(a, b) {
+    const A = this.osPasa(a), B = this.osPasa(b); if (Math.abs(A.n[0] * B.n[0] + A.n[1] * B.n[1] + A.n[2] * B.n[2]) < 0.999) return false;
+    const d = [0, 1, 2].map(i => B.c[i] - A.c[i]), wz = d[0] * A.n[0] + d[1] * A.n[1] + d[2] * A.n[2], odl = Math.hypot(...d.map((v, i) => v - wz * A.n[i]));
+    return Math.abs(wz) <= 4 && odl >= A.r + B.r + 6 && odl <= 600;
+  }
+  dodajPas(rodzaj, a, b) {
+    if (rodzaj === 'lina' ? !this.dlaPasa('lina', a) : !this.pasPasuje(rodzaj, a, b)) return null;
+    const p = { id: this.nast++, rodzaj, a: a.id }; if (rodzaj === 'lina') { p.dl = 120; p.nawin = 0; } else p.b = b.id;
+    this.pasy.push(p); this.zmiana(); return p;
+  }
+  // długość liny pod bębnem (jednostki): skraca się albo wydłuża razem z obrotem bębna (nawin — stopnie, bez zawijania)
+  // pasy z pliku: tylko między istniejącymi częściami, które mogą je nosić (te same warunki co przy zakładaniu
+  // w oknie, poza ułożeniem — to, że pas przestał pasować, pokazuje ostrzeżenie); lina w granicach swojej długości
+  czytajPasy(lista, el, sid) {
+    const out = [];
+    for (const x of Array.isArray(lista) ? lista.slice(0, 200) : []) {
+      if (!x || !Number.isInteger(x.id) || x.id < 1 || x.id > 1e9 || sid.has(x.id) || !['lancuch', 'gumka', 'lina'].includes(x.rodzaj)) continue;
+      const a = el(x.a), b = x.rodzaj === 'lina' ? null : el(x.b); if (!a || (x.rodzaj !== 'lina' && (!b || a === b))) continue;
+      if (!this.dlaPasa(x.rodzaj, a) || (b && !this.dlaPasa(x.rodzaj, b))) continue;
+      if (x.rodzaj === 'lina' && out.some(p => p.rodzaj === 'lina' && p.a === a.id)) continue;
+      const p = { id: x.id, rodzaj: x.rodzaj, a: a.id }; if (b) p.b = b.id;
+      if (x.rodzaj === 'lina') {
+        p.dl = Math.max(20, Math.min(2000, Number.isFinite(+x.dl) ? +x.dl : 120));
+        const st = this.promienPasa(a) * Math.PI / 180, n = Number.isFinite(+x.nawin) ? +x.nawin : 0;
+        p.nawin = Math.max((-p.dl - 40) / st, Math.min((p.dl - 12) / st, n));   // 12 ≤ długość pod bębnem ≤ 2·dl + 40
+      }
+      sid.add(x.id); out.push(p);
+    }
+    return out;
+  }
+  dlugoscLiny(p) { const b = this.el(p.a), r = b ? this.promienPasa(b) : 0; return p.dl - r * (p.nawin || 0) * Math.PI / 180; }
+  usunPas(id) { const n = this.pasy.length; this.pasy = this.pasy.filter(p => p.id !== id); this.zmiana(); return this.pasy.length !== n; }
   // Napęd maszyny w dwóch odmianach: silnik (z tym, co go trzyma i łączy z osią napędową) i ręka (korba albo pokrętło,
   // czasem z własną przekładnią). W modelu jest zawsze jedna z nich, druga leży w schowku — przełącznik „Silnik” je
   // zamienia. this.naped = { silnik: [id…], reka: [id…], schowek: [elementy], spiecia: [spięcia schowanych części] }.
@@ -507,6 +570,10 @@ export class Model {
     while (zmiana) { zmiana = false; for (const e of zywe.slice()) { const r = e.rodzic; if (r != null && !this.el(r) && !zywe.some(x => x.id === r)) { zywe = zywe.filter(x => x !== e); zmiana = true; } } }
     this.elementy.push(...zywe); const zy = new Set(this.elementy.map(e => e.id));
     this.spiecia.push(...wracaSp.filter(x => zy.has(x.a) && zy.has(x.b)));
+    // pasy (łańcuch, gumka, lina) na zdejmowanych częściach idą do schowka i wracają razem z nimi
+    const wracaPasy = this.naped.pasy || [], naPasie = p => zdejmij.has(p.a) || (p.b != null && zdejmij.has(p.b));
+    this.naped.pasy = this.pasy.filter(naPasie); this.pasy = this.pasy.filter(p => !naPasie(p));
+    this.pasy.push(...wracaPasy.filter(p => zy.has(p.a) && (p.b == null || zy.has(p.b))));
     this.zmiana(); return true;
   }
   // Silnik, który da się zdjąć jednym ruchem: przypięty do części (nie do osi), nic na nim nie siedzi, a oś, którą
@@ -828,6 +895,7 @@ export class Model {
     for (const e of this.elementy) if (e.spina != null && out.has(e.id)) this.spiecia = this.spiecia.filter(s => s.id !== e.spina);   // usunięty kołek spięcia
     this.elementy = this.elementy.filter(e => !out.has(e.id));
     this.spiecia = this.spiecia.filter(s => !out.has(s.a) && !out.has(s.b));
+    this.pasy = this.pasy.filter(p => !out.has(p.a) && !(p.b != null && out.has(p.b)));   // łańcuch, gumka, lina znikają z częścią
     { const sa = new Set(this.spiecia.map(s => s.id)); this.elementy = this.elementy.filter(e => e.spina == null || sa.has(e.spina)); }
     for (const e of this.elementy) if (e.para != null && out.has(e.para)) delete e.para;
     this.zmiana(); return out;
@@ -838,7 +906,8 @@ export class Model {
     // przepisy części spoza programu (od Claude'a) jadą razem z modelem, żeby plik otwierał się na każdym komputerze
     const wlasne = [...new Set(this.elementy.map(e => e.typ))].map(t => this.kat.czesci[t]).filter(c => c && c.pochodzenie === 'claude');
     const plik = { format: FORMAT, wersja: WERSJA, elementy: this.elementy.map(e => { const o = { ...e, parametry: { ...e.parametry } }; for (const k of ['para', 'nalezy']) if (o[k] == null) delete o[k]; if (!o.suw) delete o.suw; return o; }), polaczenia: this.spiecia.map(s => ({ ...s })), ...(wlasne.length ? { czesci: wlasne } : {}) };
-    if (this.naped) plik.naped = { silnik: [...this.naped.silnik], reka: [...this.naped.reka], schowek: this.naped.schowek.map(e => ({ ...e, parametry: { ...e.parametry } })), spiecia: this.naped.spiecia.map(x => ({ ...x })) };
+    if (this.pasy.length) plik.pasy = this.pasy.map(p => ({ ...p }));
+    if (this.naped) plik.naped = { silnik: [...this.naped.silnik], reka: [...this.naped.reka], schowek: this.naped.schowek.map(e => ({ ...e, parametry: { ...e.parametry } })), spiecia: this.naped.spiecia.map(x => ({ ...x })), ...(this.naped.pasy && this.naped.pasy.length ? { pasy: this.naped.pasy.map(p => ({ ...p })) } : {}) };
     return plik;
   }
   // { ok, pominiete } — elementy nieznanego typu pomijamy, ale resztę wczytujemy
@@ -878,6 +947,8 @@ export class Model {
       sid.add(x.id); this.spiecia.push({ id: x.id, a: a.id, za: String(x.za), sa: st(x.sa), b: b.id, zb: String(x.zb), sb: st(x.sb) });
     }
     this.sprzatnijKolki();
+    // pasy (wersja 4): łańcuch, gumka, lina — tylko między istniejącymi częściami, które mogą je nosić
+    this.pasy = []; this.pasy = this.czytajPasy(d.pasy, id => this.el(id), sid);
     // napęd ręczny i silnikowy (wersja 3): identyfikatory części obu napędów i ten, który jest teraz zdjęty.
     // Schowek sprawdzamy tak samo jak model: części znane, bez powtórzonych identyfikatorów, bez sierot, spięcia tylko
     // między istniejącymi (w modelu albo w schowku) częściami i ich okrągłymi otworami.
@@ -897,7 +968,7 @@ export class Model {
         const st = v => (v === 1 || v === -1 ? v : 0); sid.add(x.id); sp.push({ id: x.id, a: a.id, za: String(x.za), sa: st(x.sa), b: b.id, zb: String(x.zb), sb: st(x.sb) });
       }
       for (const e of schowek) { sid.add(e.id); if (e.spina != null && !sp.some(x => x.id === e.spina) && !this.spiecia.some(x => x.id === e.spina)) delete e.spina; }
-      this.naped = { silnik: lista(d.naped.silnik), reka: lista(d.naped.reka), schowek, spiecia: sp };
+      this.naped = { silnik: lista(d.naped.silnik), reka: lista(d.naped.reka), schowek, spiecia: sp, pasy: this.czytajPasy(d.naped.pasy, elS, sid) };
     }
     { const zyja = new Set(this.elementy.map(e => e.id)); for (const e of this.elementy) { if (e.para != null && !zyja.has(e.para)) delete e.para; if (e.nalezy != null && !zyja.has(e.nalezy)) delete e.nalezy; } }
     this.nast = Math.max(0, ...sid) + 1; this.zmiana();

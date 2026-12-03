@@ -72,7 +72,7 @@ function ikona(dane) {
 }
 // Półka: kategorie części (najpierw drukowane, za kreską klocki LEGO „z pudła”). Kategoria wysuwa szufladę z częściami;
 // kategoria z jedną częścią daje ją od razu do ręki. Części od Claude'a mają własną kategorię.
-const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.czesci[t].pochodzenie === 'claude'); return [...kat.kategorie, ...[{ id: 'moje', nazwa: 'Moje części', czesci: moje.slice().reverse(), ikona: [['path', { d: 'M4 11h20v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' }], ['path', { d: 'M3 7h22v4H3z' }], ['path', { d: 'M11 15h6' }]] }]]; };   // skrzynka jest zawsze: w niej zamawia się nowe części
+const kategorie = () => { const moje = Object.keys(kat.czesci).filter(t => kat.czesci[t].pochodzenie === 'claude'); return [...kat.kategorie.map(k => (k.id === 'mechanizmy' ? { ...k, czesci: [...k.czesci, 'lancuch', 'gumka', 'lina'] } : k)), ...[{ id: 'moje', nazwa: 'Moje części', czesci: moje.slice().reverse(), ikona: [['path', { d: 'M4 11h20v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' }], ['path', { d: 'M3 7h22v4H3z' }], ['path', { d: 'M11 15h6' }]] }].filter(k => k.czesci.length)]; };   // skrzynka „Moje części” jest, gdy masz swoje części
 const kategoriaTypu = typ => kategorie().find(k => k.czesci.includes(typ)) || null;
 const przyciskTypu = typ => { const k = kategoriaTypu(typ); return k ? $('#polka').querySelector(`[data-kat="${k.id}"]`) : null; };
 let szuflada = null;   // id otwartej kategorii
@@ -88,7 +88,7 @@ function polka() {
     b.onclick = () => { if (k.czesci.length === 1 && k.id !== 'moje') { otworzSzuflade(null); wezDoReki(k.czesci[0], b); } else otworzSzuflade(szuflada === k.id ? null : k.id); };
     n.append(b);
   }
-  // zamawianie nowych części u Claude'a: pierwszy kafel w skrzynce „Moje części”
+  // zamawianie u Claude'a ma osobną kartę nad „Maszyny” (#claudeKarta): Zamów część i Skonstruuj pojazd
   if (szuflada) otworzSzuflade(szuflada);
 }
 let szukajMoje = '';
@@ -105,11 +105,6 @@ function otworzSzuflade(id) {
     pole.oninput = () => { szukajMoje = pole.value; for (const b of sz.querySelectorAll('.sz')) b.hidden = !!szukajMoje && !b.textContent.toLowerCase().includes(szukajMoje.toLowerCase()); };
     sz.append(pole); setTimeout(() => pole.focus({ focusVisible: false }), 50);
   }
-  if (siatka) {   // pierwszy kafel: zamów nową część u Claude'a
-    const b = document.createElement('button'), s = document.createElement('span'), o = document.createElement('span'); b.className = 'sz mini zamow'; o.className = 'obr';
-    o.append(ikona([['path', { d: 'M14 3.5l2.4 6.6 6.6 2.4-6.6 2.4L14 21.5l-2.4-6.6L5 12.5l6.6-2.4z' }], ['path', { d: 'M22 18.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z' }]])); s.textContent = _t('Zamów nową część');
-    b.append(o, s); b.onclick = () => { otworzSzuflade(null); toggleClaude(true); }; sz.append(b);
-  }
   for (const typ of lista) {
     const c = model.czesc({ typ }), b = document.createElement('button'), s = document.createElement('span'), on = reka === typ && rekaPrzenies == null;
     b.className = 'sz' + (on ? ' on' : ''); b.dataset.typ = typ; b.setAttribute('aria-pressed', String(on));
@@ -121,7 +116,7 @@ function otworzSzuflade(id) {
   }
   // szuflada wysuwa się obok swojej kategorii; przy dole okna podjeżdża do góry
   if (siatka && szukajMoje) for (const b of sz.querySelectorAll('.sz')) b.hidden = !b.textContent.toLowerCase().includes(szukajMoje.toLowerCase());
-  const r = $('#polka').querySelector(`[data-kat="${k.id}"]`).getBoundingClientRect(), h = siatka ? Math.min(innerHeight - 160, Math.ceil((k.czesci.length + 1) / 3) * 118 + 70) : k.czesci.length * 56 + 12;
+  const r = $('#polka').querySelector(`[data-kat="${k.id}"]`).getBoundingClientRect(), h = siatka ? Math.min(innerHeight - 160, Math.ceil(k.czesci.length / 3) * 118 + 70) : k.czesci.length * 56 + 12;
   sz.style.top = Math.max(60, Math.min(r.top - 6, innerHeight - h - 90)) + 'px';
   sz.classList.add('on');
 }
@@ -163,9 +158,19 @@ async function sprawdzDokladnie(klucz, typ, par, lista, przenies) {
   miejscaPam.lista = dobre; viewer.pokazDuch(null); pokaz();
   if (!dobre.length) { reka = null; ustawReke(null); toast(_t('Nie ma wolnego miejsca dla tej części')); }
 }
+// Pasy (łańcuch, gumka, lina): kropki na częściach, na które da się je założyć — łańcuch i gumka: najpierw pierwsza
+// część, potem druga (tylko pasujące do pierwszej), lina: jeden klik na bęben.
+let pasStart = null;
+const ZACZEP_PASA = { id: 'pas', grupa: 'pas', typ: 'os', rola: 'gniazdo', p: [0, 0, 0], n: [0, 1, 0], przelotowy: false, dlugosc: 0 };
+function miejscaPasa(rodzaj) {
+  const s = pasStart != null && model.el(pasStart);
+  const lista = model.elementy.filter(e => (s ? e !== s && model.pasPasuje(rodzaj, s, e) : model.dlaPasa(rodzaj, e) && (rodzaj === 'lina' || model.elementy.some(f => f !== e && model.pasPasuje(rodzaj, e, f)))));
+  return lista.map(e => ({ el: e, z: ZACZEP_PASA }));
+}
 function miejscaReki() {
   if (spinam) return spinam.a ? spinam.cele : spinam.moje;
   if (!reka) return [];
+  { const pr = pasReki(reka); if (pr) return miejscaPasa(pr); }
   const klucz = reka + '|' + JSON.stringify(rekaPar) + '|' + rekaPrzenies + '|' + model.elementy.length + '|' + cofnij.length;
   if (miejscaPam && miejscaPam.klucz === klucz) return miejscaPam.lista;
   const e = rekaPrzenies != null && model.el(rekaPrzenies), c = model.czesc({ typ: reka });
@@ -180,12 +185,13 @@ function miejscaReki() {
 let rekaObrot = 0;   // ile razy obrócić część w ręce o 90° (klawisz R przed przypięciem)
 function ustawReke(typ, par = null, przenies = null) {
   if (typ !== reka) rekaObrot = 0;
-  spinam = null; reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null;
+  spinam = null; reka = typ; rekaPar = typ ? par : null; rekaPrzenies = typ ? przenies : null; pasStart = null;
   for (const b of $('#polka').querySelectorAll('[data-kat]')) { const k = typ && !przenies && kategoriaTypu(typ), on = !!k && k.id === b.dataset.kat; b.classList.toggle('on', on || b.dataset.kat === szuflada); b.setAttribute('aria-pressed', String(on)); }
   $('#reka').hidden = !typ;
   if (typ) {
     $('#rekaNazwa').textContent = _t(model.czesc({ typ }).nazwa);
-    $('#rekaRada').textContent = _t(przenies ? 'kliknij pomarańczową kropkę' : 'kliknij pomarańczową kropkę · R obraca');
+    const pas = pasReki(typ);
+    $('#rekaRada').textContent = _t(pas === 'lina' ? 'kliknij bęben wyciągarki' : pas ? 'kliknij pierwszą, potem drugą' : przenies ? 'kliknij pomarańczową kropkę' : 'kliknij pomarańczową kropkę · R obraca');
     const b = przyciskTypu(typ) || $('#polka'), r = b.getBoundingClientRect();
     if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
     $('#reka').style.top = (r.top + r.height / 2) + 'px';
@@ -223,6 +229,8 @@ function sesja() { store.set('sesja', JSON.stringify({ plik, zapisany, model: mo
 const czesciowe = () => model.elementy.filter(e => !model.czesc(e).lacznik);
 const zPudla = el => model.czesc(el).pochodzenie === 'lego';
 const mech = new Mechanika(model);
+// łącznik-pas (łańcuch, gumka, lina) w ręce: jego rodzaj; w przepisach części „pas” to promień biegu, nie rodzaj
+const pasReki = typ => { const c = typ && model.czesc({ typ }); return c && c.lacznik && typeof c.pas === 'string' ? c.pas : null; };
 const zablokowane = () => new Set(mech.konflikty.flatMap(k => k.ids));
 function pokaz() {
   if (!viewer || tryb === 'druk') return;
@@ -489,7 +497,7 @@ function ustawTryb(m) {
   if (byl === 'buduj') trybKrec(false);
   if (byl === 'jedz') trybJedz(false);
   if (m !== 'buduj') { otworzSzuflade(null); reka = null; ustawReke(null); }
-  $('#polka').hidden = m !== 'buduj'; if (m !== 'buduj') { $('#panel').hidden = true; $('#pusto').hidden = true; }
+  $('#polka').hidden = m !== 'buduj'; $('#claudeKarta').hidden = m !== 'buduj'; if (m !== 'buduj') { $('#panel').hidden = true; $('#pusto').hidden = true; }
   if (m === 'druk') druk.wejdz();
   if (m === 'buduj') trybKrec(true);
   if (m !== 'jedz' && m !== 'buduj') $('#mechPanel').hidden = true;
@@ -631,7 +639,7 @@ function zaznacz(id) {
 // Podgląd części przed przypięciem: najechanie na miejsce pokazuje, jak część tam stanie (na kopii modelu).
 let duchPam = new Map();
 if (viewer) viewer.onNajedz = i => {
-  if (!reka || i < 0) { viewer.pokazDuch(null); return; }
+  if (!reka || i < 0 || pasReki(reka)) { viewer.pokazDuch(null); return; }
   const mj = miejscaReki()[i]; if (!mj) { viewer.pokazDuch(null); return; }
   const klucz = reka + JSON.stringify(rekaPar) + '|' + rekaPrzenies + '|' + mj.el.id + '|' + mj.z.id + '|' + (mj.strona || 0) + '|' + model.zmian + '|' + rekaObrot;   // każda zmiana modelu i obrót unieważniają podgląd
   if (!duchPam.has(klucz)) {
@@ -649,6 +657,13 @@ if (viewer) viewer.onNajedz = i => {
 if (viewer) viewer.onPick = t => {
   closeMenu();
   if (spinam) { if (t && t.miejsce !== undefined) spnijKlik(t.miejsce); else { spinam = null; pokaz(); } return; }
+  if (reka && t && t.miejsce !== undefined && pasReki(reka)) {   // łańcuch, gumka, lina
+    const m = miejscaReki()[t.miejsce], rodzaj = pasReki(reka); if (!m) return;
+    if (rodzaj !== 'lina' && pasStart == null) { pasStart = m.el.id; zaz = m.el.id; pokaz(); $('#rekaRada').textContent = _t('teraz kliknij drugą'); return; }
+    const a = rodzaj === 'lina' ? m.el : model.el(pasStart), b = rodzaj === 'lina' ? null : m.el; reka = null; ustawReke(null);
+    zmien(() => { model.dodajPas(rodzaj, a, b); zaz = null; });
+    return;
+  }
   if (reka && t && t.miejsce !== undefined) {
     const m = miejscaReki()[t.miejsce]; if (!m) return;
     const typ = reka, par = rekaPar, prz = rekaPrzenies != null && model.el(rekaPrzenies); reka = null; ustawReke(null);
@@ -671,6 +686,7 @@ function czynnosci(el) {
     // Po zamocowaniu tylko drobne korekty, jak przy prawdziwych klockach (zgłoszenie 3.12.2026: „zrozumiałe dla dziecka”):
     // wymiary i „przesuń o otwór” są wyżej w panelu, tu Obróć i Usuń. Reszta (lustro, powiel, przenieś, luz, spinanie)
     // zostaje tylko pod klawiszami dla dorosłych.
+    ...model.pasy.filter(p => p.a === el.id || p.b === el.id).map(p => [_t({ lancuch: 'Zdejmij łańcuch', gumka: 'Zdejmij gumkę', lina: 'Zdejmij linę' }[p.rodzaj]), '', () => zmien(() => model.usunPas(p.id)), true, true]),
     ['Obróć', 'R', obroc, model.naKolkach(el) || (model.naKrzyzu(el) && !model.parami(el.typ) && model.czesc(el).zebatka === undefined)],
     ['Usuń', 'Backspace', usun, true],
   ].filter(c => c[3]);
@@ -964,13 +980,14 @@ async function claudeWyslij() {
   if (claudeTrwa) return;
   if (opis.length < 3) { zagraj($('#claudeWyslij'), 'nie'); claudeKomunikat([], _t('Najpierw opisz, czego potrzebujesz')); return; }
   claudeTrwa = true; claudeMa = null; claudeKomunikat([], ''); claudeRysuj();
+  const co = claudeCo;   // rodzaj zamówienia z chwili wysłania
   const moje = ++claudeNr; czekanie(true);
   const zapytaj = window.klockiTest && window.klockiTest.claudeUdawaj ? window.klockiTest.claudeUdawaj : (system, messages) => api.claudeAsk(system, messages);
   const postep = nr => { if (moje === claudeNr) { czk.proba = nr; czk.etap = 'claude'; czekanie(); } };
   const etap = (e, c) => { if (moje === claudeNr) { czk.etap = e; if (c && c.zebatka !== undefined) czk.zeby = true; czekanie(); } };
   let r;
   try {
-    r = claudeCo === 'czesc'
+    r = co === 'czesc'
       ? await nowaCzesc(kat, opis, { zapytaj, postep, etap, zajete: Object.keys(kat.czesci), policzBryle: async d => { const w = await bryly.czekaj('C:' + JSON.stringify(d), () => d); return w || { blad: 'bryła nie jest szczelna' }; },
           przetnij: async (a, b) => { const w = await bryly.czekaj('P:' + Math.random(), () => ({ przeciecie: { a, b } })); return w ? w.objetosc : Infinity; } })
       : await zbudujModel(kat, opis, { zapytaj, postep });
@@ -980,7 +997,7 @@ async function claudeWyslij() {
   if (r.blad) claudeKomunikat([_t(CLAUDE_BLEDY[r.blad] || CLAUDE_BLEDY.api)]);
   else if (r.bledy.length) claudeKomunikat([_t('Po trzech próbach wciąż coś się nie zgadza. Spróbuj opisać to prościej albo inaczej.'), ...r.bledy.slice(0, 3)]);
   else {
-    claudeMa = claudeCo === 'czesc' ? { rodzaj: 'czesc', nazwa: r.wynik.nazwa, czesc: r.wynik } : { rodzaj: 'model', nazwa: r.wynik.nazwa || 'Model od Claude\'a', model: r.wynik.model };
+    claudeMa = co === 'czesc' ? { rodzaj: 'czesc', nazwa: r.wynik.nazwa, czesc: r.wynik } : { rodzaj: 'model', nazwa: r.wynik.nazwa || 'Model od Claude\'a', model: r.wynik.model };
     claudeKomunikat([], _t('Gotowe') + (r.proby > 1 ? ' · ' + _ile(r.proby - 1, 'poprawka', 'poprawki', 'poprawek') : ''));
   }
   claudeRysuj();
@@ -1034,6 +1051,10 @@ $('#claudeCo').onclick = e => { const b = e.target.closest('button'); if (b && !
 $('#claudeClose').onclick = () => toggleClaude(false);
 $('#claudeModal .scrim').onclick = () => toggleClaude(false);
 $('#claudeWyslij').onclick = claudeWyslij;
+// guziki karty Claude'a: trwające zamówienie albo gotowy, niewzięty wynik zostaje (zapytanie jest już opłacone)
+const otworzClaude = co => { otworzSzuflade(null); if (!claudeTrwa && !claudeMa && claudeCo !== co) { claudeCo = co; claudeKomunikat([], ''); } toggleClaude(true); };
+$('#claudeCzesc').onclick = () => otworzClaude('czesc');
+$('#claudeModelBtn').onclick = () => otworzClaude('model');
 $('#claudeBierz').onclick = claudeBierz;
 $('#claudeOdrzuc').onclick = () => { claudeMa = null; claudeKomunikat([], ''); claudeRysuj(); };
 $('#claudePrzerwij').onclick = () => { if (!claudeTrwa) return; claudeNr++; claudeTrwa = false; czekanie(false); claudeKomunikat([], _t('Przerwane')); claudeRysuj(); };
