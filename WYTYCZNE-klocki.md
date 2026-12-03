@@ -34,6 +34,28 @@ także dla niego samego. W domu jest kilka tysięcy klocków LEGO.
   i programowanie ruchu.
 - **Program ostrzega, nie zabrania** (kolizje, blokady, części poza stołem drukarki).
 
+## Jak się programu używa (decyzje z 3.12.2026)
+
+Odpowiedzi Michała: to **symulator do zabawy i druku brakujących części** (nie plan budowy z prawdziwych klocków);
+Stefan ma **brać gotowe maszyny, przerabiać je i drukować części**; silników w domu jeszcze nie ma.
+
+- **Zaczyna się od galerii** gotowych maszyn z miniaturami (jeżdżą / chodzą / pracują w miejscu) albo od „Losuj”.
+  Budowanie od zera jest możliwe, ale nie jest główną drogą.
+- **Przerabianie ma być łatwe:** zamień część na inną w tym samym miejscu, zmień wymiary, przesuń o otwór, dołóż
+  dodatek, wydrukuj to, czego brakuje („Mam / Drukuj” przy każdym klocku).
+- **Trzy tryby:** Buduj (z ruchem: ruchomą część łapie się i kręci, „Start” puszcza napęd), Jedź (tor z przeszkodami),
+  Do druku. Osobnego trybu do kręcenia nie ma.
+- **Silnik można dołożyć w dowolnej chwili.** Maszyna zawsze działa „z ręki”; silnik tylko zastępuje rękę. Żadnej
+  wymuszonej kolejności etapów. Maszyny i pojazdy nie są osobnymi kategoriami — pojazd to maszyna z kołami;
+  podział jest tylko w galerii.
+- **Na półce nie ma atrap:** część, która wygląda, ale nie działa (np. dyferencjał bez różnicowania), czeka, aż zadziała.
+- **Odłożone:** przebudowa środka programu tak, żeby część mogła trzymać się kilku sąsiadów naraz (dziś ma jednego
+  „rodzica”, stąd polecenia „Zepnij” i „Niech się obraca”). Przy przerabianiu gotowych maszyn nie jest warta kosztu;
+  wróci, gdy budowanie od zera stanie się ważne.
+- **Napęd do kupienia** (research 3.12.2026): najtaniej i najłatwiej w Polsce — zestaw zgodny z Power Functions
+  (Mould King, CaDA): akumulator z pilotem, dwa silniki L i serwo za ok. 120–200 zł; te same otwory co LEGO.
+  Droga LEGO (Technic Hub + silnik L Powered Up) to ok. 500 zł i znikające zapasy.
+
 ## Czego się nauczyliśmy z próby w OpenSCAD (i czego nie powtarzać)
 
 Pierwsza wersja była jednym plikiem `.scad` z ~80 parametrami w Majstrze. Nie działało, bo:
