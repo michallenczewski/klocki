@@ -235,14 +235,16 @@ function jazdaRysuj(bezKamery) { if (jazda) viewer.pokaz(model, null, [], { poza
 function jazdaStart() {
   cancelAnimationFrame(jRaf); jRaf = 0; mech.przelicz();
   const w = wyborNapedu(), kola = napedKol(w); jazda = new Jazda(model, mech, jTor, w, w ? predkoscNapedu(w) : 0, kola ? [kola] : []);
-  viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true);
+  viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true); viewer.oddal(1.6);   // szerszy kadr: widać tor przed maszyną
   jazdaRuch(true);
 }
 function jazdaRuch(v) {
   cancelAnimationFrame(jRaf); jRaf = 0;
   if (v && jazda) { jT = performance.now(); const krok = t => {
-    const stan = jazda.krok((t - jT) / 1000); jT = t; jazdaRysuj();
-    if (stan) { jRaf = 0; glowny(); toast(_t(stan === 'meta' ? 'Meta! Koniec toru.' : 'Maszyna wypadła z toru.')); return; }   // na końcu toru stajemy
+    const stan = jazda.krok((t - jT) / 1000); jT = t;
+    if (jazda.nowyTor) viewer.pokazTor(jazda.pudla);   // tor dokłada się w miarę jazdy
+    jazdaRysuj();
+    if (stan) { jRaf = 0; glowny(); toast(_t(stan === 'spadla' ? 'Maszyna wpadła w dziurę.' : 'Maszyna utknęła. Główny przycisk zaczyna od nowa.')); return; }
     jRaf = requestAnimationFrame(krok);
   }; jRaf = requestAnimationFrame(krok); }
   glowny();

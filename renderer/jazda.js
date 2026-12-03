@@ -9,17 +9,26 @@ const G = 24525;          // przyspieszenie ziemskie w jednostkach LDraw na s² 
 const K_N = G * 1.5, C_N = 2 * Math.sqrt(K_N) * 0.6, C_T = 250, MI = 0.9;   // sprężyna i tłumienie styku, tarcie
 const DT = 1 / 600;
 
-// Tory: lista prostokątów [x0, x1, z0, z1] w jednostkach LDraw; start w x = 0, tor kończy się w ±koniec (meta).
-// Przeszkody są po obu stronach, bo maszyna może ruszyć w każdą z nich.
-const lustro = l => [...l, ...l.map(([a, b, c, d]) => [-b, -a, c, d])];
-const ziemia = k => [-k - 260, k + 260, -200, 0];
+// Tory są nieskończone w obie strony (maszyna może ruszyć w każdą): przeszkody powstają w miarę jazdy.
+// gen(a, b): prostokąty [x0, x1, z0, z1] (jednostki LDraw) dla odcinka a…b po dodatniej stronie startu (x ≥ 0).
+const ROZBIEG = 450;
 export const TORY = {
-  plasko: { nazwa: 'Płasko', koniec: 2400, pudla: k => [ziemia(k)] },
-  garby: { nazwa: 'Garby', koniec: 2700, pudla: k => [ziemia(k), ...lustro([0, 1, 2, 3, 4, 5].map(i => [450 + i * 320, 450 + i * 320 + 70, 0, 14 + i * 7]))] },
-  schody: { nazwa: 'Schody', koniec: 2000, pudla: k => [ziemia(k), ...lustro([0, 1, 2, 3, 4].map(i => [450 + i * 170, k + 260, i * 34, (i + 1) * 34]))] },
-  szczelina: { nazwa: 'Dziura', koniec: 2900, pudla: k => [[-500, 500, -200, 0], ...lustro([[640, 1700, -200, 0], [1940, k + 260, -200, 0]])] },
+  plasko: { nazwa: 'Płasko', gen: (a, b) => [[a - 50, b + 50, -200, 0]] },
+  garby: { nazwa: 'Garby', gen: (a, b) => { const o = [[a - 50, b + 50, -200, 0]]; for (let n = Math.max(0, Math.floor((a - ROZBIEG) / 320) - 1); ROZBIEG + n * 320 < b; n++) o.push([ROZBIEG + n * 320, ROZBIEG + n * 320 + 70, 0, 14 + (n % 6) * 7]); return o; } },
+  // schody bez końca: każdy stopień to słupek o 34 jednostki (ok. 14 mm) wyższy od poprzedniego
+  schody: { nazwa: 'Schody', gen: (a, b) => { const o = a < ROZBIEG ? [[a - 50, ROZBIEG, -200, 0]] : []; for (let n = Math.max(0, Math.floor((a - ROZBIEG) / 170) - 1); ROZBIEG + n * 170 < b; n++) o.push([ROZBIEG + n * 170, ROZBIEG + (n + 1) * 170, -200, (n + 1) * 34]); return o; } },
+  // dziury coraz szersze: 48 mm, 64 mm, 80 mm… — każda maszyna w końcu trafi na swoją
+  szczelina: { nazwa: 'Dziura', gen: (a, b) => { const o = []; let x = -50, n = 0, dl = ROZBIEG + 50; while (x < b) { if (x + dl > a) o.push([x, x + dl, -200, 0]); x += dl + 120 + n * 40; n++; dl = 900; } return o; } },
 };
+// tor w oknie x0…x1 wokół maszyny (obie strony startu)
+export function odcinek(tor, x0, x1) {
+  const g = TORY[tor].gen, o = [];
+  if (x1 > 0) o.push(...g(Math.max(0, x0), x1));
+  if (x0 < 0) o.push(...g(Math.max(0, -x1), -x0).map(([a, b, c, d]) => [-b, -a, c, d]));
+  return o;
+}
 const START = 260;   // z tej wysokości (ok. 10 cm) maszyna spada na tor
+const OKNO = 1200;   // tor jest gotowy na tyle w każdą stronę od maszyny
 
 // punkty obrysu prostej bryły w układzie części
 function probki(b) {
@@ -37,7 +46,7 @@ export class Jazda {
   // naped: wirnik, którym kręci silnik; predkosc: stopnie (albo jednostki) na sekundę;
   // dodatkowe: inne napędy [{ w, v }] — np. koła, gdy główny napęd kręci czymś innym
   constructor(model, mech, tor, naped, predkosc, dodatkowe = []) {
-    this.model = model; this.mech = mech; this.tor = TORY[tor] ? tor : 'plasko'; this.koniec = TORY[this.tor].koniec; this.pudla = TORY[this.tor].pudla(this.koniec);
+    this.model = model; this.mech = mech; this.tor = TORY[tor] ? tor : 'plasko'; this.srodek = null; this.pudla = []; this.ulozTor(0);
     this.naped = naped; this.predkosc = predkosc; this.dodatkowe = dodatkowe;
     this.lokalne = new Map();
     for (const e of model.elementy) {
@@ -47,6 +56,13 @@ export class Jazda {
     }
     this.reset();
   }
+  // tor wokół miejsca x; true, gdy trzeba go narysować od nowa (maszyna odjechała o pół okna)
+  ulozTor(x) {
+    const sr = Math.round(x / (OKNO / 2)) * (OKNO / 2); if (sr === this.srodek) return false;
+    this.srodek = sr; this.pudla = odcinek(this.tor, sr - OKNO * 1.5, sr + OKNO * 1.5); return true;
+  }
+  // wysokość toru pod maszyną (najwyższy prostokąt pod punktem x); −∞ nad dziurą
+  poziom(x) { let z = -Infinity; for (const [x0, x1, , z1] of this.pudla) if (x >= x0 && x <= x1) z = Math.max(z, z1); return z; }
   // punkty obrysu całej maszyny w układzie modelu: [x, z, x, z, …]
   punkty() {
     const u = this.model.uklad(), out = [];
@@ -64,7 +80,7 @@ export class Jazda {
     let minZ = Infinity; for (let i = 1; i < this.P.length; i += 2) minZ = Math.min(minZ, this.P[i]);
     // maszyna zawisa nad torem środkiem w x = 0 i spada na niego
     this.s = { x: 0, z: (Number.isFinite(minZ) ? cz - minZ : 0) + START, kat: 0, vx: 0, vz: 0, w: 0 };
-    this.czas = 0; this.stan = null;   // stan: null — jedzie, 'meta' — dojechała do końca toru, 'spadla' — wypadła z toru
+    this.czas = 0; this.stan = null; this.dno = 0; this.znakT = 0; this.znakX = 0; this.ulozTor(0);   // stan: null — jedzie, 'spadla' — wpadła w dziurę, 'utknela' — stoi w miejscu
   }
   // położenie początku układu modelu na torze i pochylenie (dla widoku)
   poza() { const { cx, cz } = this.masa(this.P), c = Math.cos(this.s.kat), s = Math.sin(this.s.kat); return { x: this.s.x - (cx * c + cz * s), z: this.s.z - (-cx * s + cz * c), kat: this.s.kat }; }
@@ -109,7 +125,11 @@ export class Jazda {
     }
     this.P = P1; this.czas += dt;
     if (![st.x, st.z, st.kat, st.vx, st.vz, st.w].every(Number.isFinite)) { this.reset(); return null; }   // coś poszło źle: od nowa
-    if (st.z < -500) this.stan = 'spadla'; else if (Math.abs(st.x) >= this.koniec) this.stan = 'meta';
+    this.nowyTor = this.ulozTor(st.x);
+    const p = this.poziom(st.x); if (Number.isFinite(p)) this.dno = p;
+    if (st.z < this.dno - 500) this.stan = 'spadla';   // wpadła w dziurę: jazda staje
+    // przez 4 sekundy prawie bez ruchu: maszyna utknęła (zawisła na krawędzi, oparła się o stopień) albo nie umie jechać
+    if (this.czas - this.znakT >= 4) { if (Math.abs(st.x - this.znakX) < 25 && this.czas > 5) this.stan = 'utknela'; this.znakT = this.czas; this.znakX = st.x; }
     return this.stan;
   }
 }

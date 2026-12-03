@@ -11,3 +11,10 @@ description: Sprawdziany Klocków — katalog, składanie, pliki i prawdziwy pro
 4. Prawdziwy program: `~/.local/node/bin/node scripts/sprawdzian-program.mjs` — uruchamia Electron na osobnych, tymczasowych ustawieniach (`KLOCKI_DANE`), bez sieci, i przez port narzędzi programisty wykonuje scenariusz: adres `klocki://`, wątek brył pod CSP, mechanizm, druk, fonty, Claude bez klucza. Nie dotyka okna ani ustawień Michała.
    Po zmianie katalogu albo formatu: `~/.local/node/bin/node scripts/gotowe-modele.mjs` (gotowe modele od nowa, bez ostrzeżeń).
 5. Ikony po zmianie `projekt/logo/klocki.svg`: `../modo/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron scripts/ikony.js` — oba pliki muszą być „zgodnie z wytycznymi”.
+
+## Przegląd kolizji na prawdziwych bryłach
+
+Po zmianie w mechanice, w maszynach (`renderer/maszyny.js`), w losowaniu albo w przepisach części uruchom
+`~/.local/node/bin/node scripts/przeglad-kolizji.mjs 60` (15 gotowych maszyn i 60 losowań; każdy ruchomy zespół kręcony
+osobno przez pełny obrót; kolizja to ponad 12 mm³ wspólnej objętości brył policzonych Manifoldem). Ma kończyć się
+„Bez kolizji”. Zaczyna od próby kontrolnej (koło wsunięte w kadłub) — gdy jej nie widzi, przegląd jest zepsuty.

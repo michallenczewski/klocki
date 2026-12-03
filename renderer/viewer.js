@@ -183,8 +183,9 @@ export class Viewer {
     }
     // jazda po torze: maszyna stoi tam, gdzie postawiła ją fizyka (położenie i pochylenie), kamera jedzie za nią
     if (opcje.poza) {
-      const p = opcje.poza, x = p.x * LDU; if (this._jazdaX !== undefined && !opcje.bezKamery) this.cam.position.x += x - this._jazdaX;
-      this._jazdaX = x; this.content.position.set(x, 0, p.z * LDU); this.content.rotation.set(0, p.kat, 0);
+      // kamera trzyma maszynę w środku: jedzie za nią w poziomie i w pionie (schody)
+      const p = opcje.poza, x = p.x * LDU, z = p.z * LDU; if (this._jazdaX !== undefined && !opcje.bezKamery) { this.cam.position.x += x - this._jazdaX; this.cam.position.z += z - this._jazdaZ; }
+      this._jazdaX = x; this._jazdaZ = z; this.content.position.set(x, 0, z); this.content.rotation.set(0, p.kat, 0);
       this.content.updateMatrixWorld(true); this.ustawMiejsca(model, []); this._box = null; this.redraw(); return;
     }
     if (this._jazdaX !== undefined) { this._jazdaX = undefined; this.content.position.set(0, 0, 0); this.content.rotation.set(0, 0, 0); }
@@ -220,12 +221,14 @@ export class Viewer {
     if (!pudla) { this.redraw(); return; }
     this.tor = new THREE.Group(); const SZ = 260;
     for (const [x0, x1, z0, z1] of pudla) {
-      const a = Math.max(x0, -6000) * LDU, b = Math.min(x1, 6000) * LDU, g = new THREE.BoxGeometry(b - a, SZ, (z1 - z0) * LDU), m = new THREE.Mesh(g, this.material('tor', 'zwykly'));
+      const a = x0 * LDU, b = x1 * LDU, g = new THREE.BoxGeometry(b - a, SZ, (z1 - z0) * LDU), m = new THREE.Mesh(g, this.material('tor', 'zwykly'));
       m.position.set((a + b) / 2, 0, (z0 + z1) / 2 * LDU); this.tor.add(m);
       this.tor.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), this.material('krawedz', 'zwykly')).translateX((a + b) / 2).translateZ((z0 + z1) / 2 * LDU));
     }
     this.scene.add(this.tor); this.redraw();
   }
+  // odsuwa kamerę od tego, na co patrzy (k > 1 — dalej)
+  oddal(k) { const c = this.bounds().getCenter(new THREE.Vector3()), d = this.cam.position.clone().sub(c); this.cam.position.copy(c).addScaledVector(d, k); this.cam.updateMatrixWorld(); this.redraw(); }
   // punkt modelu (jednostki LDraw) na ekranie, w pikselach
   naEkran(p) { const v = new THREE.Vector3(...p).applyMatrix4(this.content.matrixWorld).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
   podswietl(i) {

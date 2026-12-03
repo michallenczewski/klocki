@@ -279,8 +279,16 @@ export class Mechanika {
   }
   // rusza wirnik o delta (stopnie albo jednostki) razem ze wszystkim, co jest z nim związane;
   // false, gdy mechanizm jest zablokowany albo doszedł do końca ruchu
+  // Ruch zatrzymuje się też na przeszkodzie: gdyby po kroku coś nowego w coś weszło (część w część, oś w belkę),
+  // krok jest cofany — tak jak w prawdziwym modelu ramię oprze się o podwozie, a lufa o antenę.
   krec(w, delta) {
     if (this.zablokowana(w) || this.zaSlimakiem(w)) return false;
+    const start = [...this.wirniki.values()].map(x => [x, this.wez(x)]), przedtem = new Set(this.model.uwagi().keys());
+    const wynik = this.rusz2(w, delta);
+    if (wynik) { let nowa = false; for (const id of this.model.uwagi().keys()) if (!przedtem.has(id)) { nowa = true; break; } if (nowa) { for (const [x, v] of start) this.daj(x, v); this.model.zmiana(); return false; } }
+    return wynik;
+  }
+  rusz2(w, delta) {
     const petle = this.wPetli(w), kroki = petle ? Math.max(1, Math.ceil(Math.abs(delta) / 3)) : 1;
     for (let i = 0; i < kroki; i++) {
       const przed = [...this.wirniki.values()].map(x => [x, this.wez(x)]);

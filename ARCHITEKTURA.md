@@ -157,7 +157,8 @@ wirnikami to **blokada**; za mały rozstaw to „wchodzą w siebie”.
 **Pętle** (spięcia) wiążą grupy w zespół. Po każdym ruchu `rozwiaz()` szuka takich kątów i przesunięć pozostałych grup,
 żeby spięte otwory dalej się pokrywały (Levenberg–Marquardt na szybkich położeniach liczonych ze stałych złączy, kroki
 po 3°). Gdy się nie da — mechanizm doszedł do końca ruchu i `krec()` oddaje false (w „Kręć” ruch wtedy zawraca).
-Pierwsze domknięcie po spięciu próbuje kilku wychyleń; spięcie, które nie sięga, jest konfliktem `spiecie`. Suwak nie
+**Ruch staje na przeszkodzie**: `krec()` cofa krok, po którym pojawiłaby się nowa kolizja (`uwagi()`), więc ramię opiera
+się o podwozie, a lufa wieżyczki o antenę; „Kręć” wtedy zawraca. Pierwsze domknięcie po spięciu próbuje kilku wychyleń; spięcie, które nie sięga, jest konfliktem `spiecie`. Suwak nie
 wyjeżdża poza skok prowadnicy. Fizyki nie ma: żadnych sił, tarcia ani kolizji w ruchu.
 
 ## Maszyny i losowanie
@@ -189,7 +190,9 @@ Wygląd „Hala” (`projekt/makiety/`): widok na całe okno, pływające panele
   razem” przez dźwignie; Kręć / Stop (spacja) rusza samo i zawraca na końcu ruchu.
 - **Jedź** (`jazda.js`): maszyna na torze z przeszkodami (Płasko, Garby, Schody, Dziura). Prosta fizyka w widoku z boku:
   cała maszyna to jedna bryła sztywna (położenie, pochylenie), mechanizm kręci się ze stałą prędkością, a punkty obrysów
-  części (obwody kół, rogi belek) wciśnięte w prostokąty toru dostają siłę sprężystą i tarcie. Kamera jedzie za maszyną.
+  części (obwody kół, rogi belek) wciśnięte w prostokąty toru dostają siłę sprężystą i tarcie. Tor nie ma końca: układa się
+  w miarę jazdy w obie strony (`odcinek`), a kamera trzyma maszynę w środku. Jazda staje, gdy maszyna wpadnie w dziurę
+  albo utknie (4 s bez ruchu).
   Bez sił w mechanizmie i bez wywracania na bok. Koła mają własny napęd, gdy główny rusza czymś innym.
   W „Pokręć” i „Jedź” obok głównego przycisku jest mały „Losuj”.
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%

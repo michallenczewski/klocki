@@ -95,7 +95,14 @@ export class Model {
     const k = this.elementy.filter(x => x.nalezy === e.id && x.typ !== 'os' && this.czesc(x).lacznik);
     return k.length === 1 && k[0].typ === 'kolek-bez-tarcia';
   }
-  bryla(el) { const c = this.czesc(el); return c.lacznik ? [] : this.licz(el, () => K.bryla(this.kat, c, this.parametry(el)), []); }
+  // proste bryły części; pamiętane dla danych wymiarów (ruch mechanizmu pyta o nie w każdej klatce)
+  bryla(el) {
+    const c = this.czesc(el); if (c.lacznik) return [];
+    const pam = this._bryly || (this._bryly = new Map()), k = el.typ + '|' + JSON.stringify(this.parametry(el)), w = pam.get(k);
+    if (w && w.c === c) return w.b;
+    const b = this.licz(el, () => K.bryla(this.kat, c, this.parametry(el)), null); if (!b) return [];
+    if (pam.size > 400) pam.clear(); pam.set(k, { c, b }); return b;
+  }
   // ile modułów osi zajmuje część nasadzona na oś (koło: swoją szerokość); 0 = tej części nie nasadza się na oś
   naOsi(typ, par) { const c = this.kat.czesci[typ]; if (!c || c.naOsi === undefined || Object.hasOwn(LACZNIKI, typ)) return 0; try { const v = K.wartosc(this.kat, c, par || K.domyslne(c), c.naOsi); return v > 0 && v < 0.75 ? 0.5 : Math.min(8, Math.max(1, Math.round(v) || 1)); } catch (e) { return 1; } }   // 0,5: część grubości pół modułu (półtulejka)
   // pudełko elementu w świecie (elementy stoją pod kątami prostymi, więc pudełko jest dokładne dla prostopadłościanów)
