@@ -2,7 +2,16 @@
 
 Stan na 3 grudnia 2026, wersja 0.1 (niewydana): budowanie z części drukowanych i LEGO, prawdziwe bryły z otworami Technic,
 mechanizmy z trybem „Pokręć”, widok „Do druku” z eksportem 3MF/STL, ostrzeżenia o kolizjach, „Losuj”, gotowe modele
-i zamawianie części oraz modeli słowami przez Claude API. Silniki LEGO Power Functions M, L i XL (obroty 405, 390 i 220 na minutę), prosta fizyka jazdy po torze.
+i zamawianie części oraz modeli słowami przez Claude API. Silniki LEGO Power Functions M, L i XL (obroty 405, 390 i 220 na minutę) z pojemnikiem na baterie 88000, prosta fizyka jazdy po torze.
+
+**Dwie bazy maszyn (3.12.2026):** „Na korbę” (bez silnika: korba, pokrętło, popchnięcie) i „Na baterię” (silnik i
+pojemnik `bateria-aaa` na pokładzie). Silnik kręci tylko wtedy, gdy w modelu jest część z `zasila` w przepisie
+(`Model.zasilany()`, `bezBaterii()`); bez niej silnik świeci na czerwono, Start jest wyszarzony, a w Jedź maszyna jest
+zabawką. Maszyna z pliku w `renderer/maszyny/` deklaruje `zasilanie = 'bateria'` (mapa `ZASILANIE` w maszyny.js, pole
+`zasilanie` w `katalog/modele/spis.json` i w `losowe.json`); reszta to baza „na korbę”. Pomocnik `naped` zostawia w
+modelu tylko napęd ręczny (`opcje.dwaNapedy` — dawny zapis dwóch odmian, tylko dla sprawdzianów formatu); przełącznik
+„Silnik” jest wyłączony, a stary plik z silnikiem w schowku i bez baterii otwiera się na korbę. Galeria ma zakładki baz
+(`BAZY`, `baza` w ustawieniach okna), kostki losują z wybranej.
 
 ## Z czego się składa
 

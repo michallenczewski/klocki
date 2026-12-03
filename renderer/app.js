@@ -240,7 +240,7 @@ function pokaz() {
   if (!viewer || tryb === 'druk') return;
   if (tryb === 'jedz') { jazdaRysuj(true); return; }
   if (tryb === 'buduj' && (sam || chwycony)) { const w = chwycony || (sam && ostatni && mech.wirniki.get(ostatni.id)) || null; viewer.pokaz(model, null, [], { wybrane: new Set(w ? mech.zespol(w).flatMap(x => x.czlonkowie) : []), zle: zablokowane(), stoj: krecStoi }); krecStoi = true; return; }
-  viewer.pokaz(model, zaz, miejscaReki(), { zle: new Set([...zablokowane(), ...model.uwagi().keys()]) });
+  viewer.pokaz(model, zaz, miejscaReki(), { zle: new Set([...zablokowane(), ...model.uwagi().keys(), ...model.bezBaterii()]) });
 }
 
 /* ---------- tryb „Pokręć”: mechanizm w ruchu ---------- */
@@ -297,6 +297,7 @@ const GAZ_STALY = 10;
 let gaz = GAZ_STALY;
 function silniki() {
   const out = [], grupy = new Set();
+  if (!model.zasilany()) return out;   // bez skrzynki baterii silnik stoi
   for (const e of model.elementy) {
     const c = model.czesc(e); if (!c || !c.silnik || !model.silnikTrzyma(e)) continue;   // silnik wiszący na samej osi niczego nie napędza
     const os = model.osSilnika(e), w = os && mech.wirniki.get(os.id);   // oś w wyjściu silnika albo przechodząca przez nie
@@ -323,10 +324,10 @@ function jazdaStart() {
   cancelAnimationFrame(jRaf); jRaf = 0; mech.przelicz();
   const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w)), maSilnik = model.elementy.some(e => { const c = model.czesc(e); return !!(c && c.silnik); });
   // maszyna z silnikiem rusza się tylko tym, co kręci silnik (z prawdziwymi obrotami); bez silnika koła kręcą się same
-  if (maSilnik) jazda = new Jazda(model, mech, jTor, sl[0] ? sl[0].w : null, sl[0] ? sl[0].v : 0, sl.slice(1).map(x => ({ w: x.w, v: x.v })));
+  if (maSilnik && model.zasilany()) jazda = new Jazda(model, mech, jTor, sl[0] ? sl[0].w : null, sl[0] ? sl[0].v : 0, sl.slice(1).map(x => ({ w: x.w, v: x.v })));
   else {   // bez silnika: zabawka — stoi, a główny guzik ją popycha (koła się toczą, maszyna powoli zwalnia)
     const kola = napedKol(null); jazda = new Jazda(model, mech, jTor, kola ? kola.w : null, 0, []); jazda.jakoZabawka(kola ? kola.v * 1.6 : 0);
-    if (!kola) toast(_t('Bez silnika i bez kół maszyna sama nie pojedzie. Załóż silnik.'));
+    if (!kola) toast(_t(maSilnik ? 'Silnik potrzebuje baterii. Przypnij pojemnik na baterie z półki „Silnik”.' : 'Bez silnika i bez kół maszyna sama nie pojedzie.'));
   }
   if (maSilnik && silnikBezRoboty(model, mech)) toast(_t('Silnik niczego nie napędza. Przypnij go do ramy i połącz z kołami.'));
   viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true); viewer.oddal(1.3);   // trochę szerszy kadr: widać tor przed maszyną
@@ -392,7 +393,7 @@ function krecSam(v) {
   cancelAnimationFrame(sam); const szedl = !!sam; sam = 0; zwolnienie = 1; if (!v) { glowny(); if (szedl && tryb === 'buduj') { $('#mechPanel').hidden = true; pokaz(); } return; }
   if (krecSilniki()) return;   // maszyna z silnikami: kręcą wszystkie naraz, każdy swoją osią
   // bez silnika nic nie kręci się samo: maszynę porusza ręka (chwyć korbę albo dowolną ruchomą część i przeciągnij)
-  if (v !== 'cicho') { zagraj($('#glowny'), 'nie'); toast(_t(mech.wirniki.size ? 'Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą. Albo załóż silnik.' : 'Nic się tu jeszcze nie rusza')); }
+  if (v !== 'cicho') { zagraj($('#glowny'), 'nie'); toast(_t(mech.wirniki.size ? 'Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą.' : 'Nic się tu jeszcze nie rusza')); }
   glowny();
 }
 function trybKrec(v) {
@@ -412,17 +413,14 @@ const druk = drukOkno({ model, kat, bryly, viewer, api, store, nazwaModelu, poZm
 const IKONY = { losuj: 'M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.6 5.6h.01M10.4 10.4h.01M8 8h.01', zapisz: 'M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10', krec: 'M5 3.5v9l7.5-4.5z', stop: 'M4.5 4.5h7v7h-7z', pchnij: 'M2 8h7M6.5 5.5 9 8l-2.5 2.5M11.5 3.5v9M14 5v6' };
 // główne działanie trybu (pomarańczowy przycisk w pastylce)
 function silBtnStan() {
-  const lb = $('#losBtn');
-  // przełącznik „Silnik”: jest, gdy maszyna ma silnik do zdjęcia albo oś, na którą można go założyć
-  const sb = $('#silBtn'), maS = model.elementy.some(e => model.czesc(e).silnik), zdejm = model.elementy.some(e => model.silnikZdejmowalny(e));
-  sb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta || !(model.mozePrzelaczycNaped() || zdejm || (!maS && model.osieNaSilnik().length > 0 && !!miejsceNaSilnik()));   // nie pokazujemy guzika, który nic nie zrobi
-  sb.classList.toggle('on', maS); sb.setAttribute('aria-pressed', String(maS)); sb.setAttribute('aria-label', _t('Silnik'));
+  // przełącznik „Silnik” wyłączony (dwie bazy, 3.12.2026): nie liczymy dla niego miejsc
+  $('#silBtn').hidden = true;
 }
 function glowny() {
   const b = $('#glowny'), d = tryb === 'druk' ? { t: 'Zapisz 3MF', i: IKONY.zapisz } : tryb === 'jedz' ? (jazda && jazda.zabawka ? { t: 'Popchnij', i: IKONY.pchnij } : jRaf ? { t: 'Stop', i: IKONY.stop } : { t: 'Jedź', i: IKONY.krec }) : sam ? { t: 'Stop', i: IKONY.stop } : silniki().some(x => x.v) ? { t: 'Start', i: IKONY.krec } : null;   // Start jest tylko w maszynie z silnikiem
   // bez silnika Start jest wyszarzony (nie znika — pasek ma zawsze tę samą szerokość); maszynę kręci się wtedy korbą
   b.hidden = $('#psep').hidden = false; b.disabled = !d; b.classList.toggle('wyl', !d);
-  if (!d) b.dataset.tip = _t('Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą. Albo załóż silnik.'); else delete b.dataset.tip;
+  if (!d) b.dataset.tip = _t(model.bezBaterii().length ? 'Silnik potrzebuje baterii. Przypnij pojemnik na baterie z półki „Silnik”.' : 'Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą.'); else delete b.dataset.tip;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
   // kostka obok „Maszyny”: nowa losowa maszyna w Buduj i w Jedź (w druku i w galerii schowana)
   const tb = $('#tempoBtn'); tb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; tb.classList.toggle('on', tempo < 1); tb.setAttribute('aria-pressed', String(tempo < 1)); tb.setAttribute('aria-label', _t('Żółw: zwolnione tempo'));
@@ -471,6 +469,7 @@ $('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($
 // Losowana maszyna pochodzi z biblioteki sprawdzonych maszyn (katalog/losowe.json — każda przeszła dokładny przegląd
 // kolizji i próbę jazdy; buduje ją scripts/przeglad-kolizji.mjs --biblioteka). Bez biblioteki losuje generator.
 let losowe = null, ostatniLos = -1;
+const zapasLos = {};
 async function losowaMaszyna(ziarno, rodzaj) {
   if (!losowe) { try { const r = await fetch('katalog/losowe.json'); losowe = r.ok ? await r.json() : []; } catch (e) { losowe = []; } if (!Array.isArray(losowe)) losowe = [];
     // bezpiecznik: maszyna z silnikiem, który niczego nie napędza, nie trafia do losowania, nawet gdy jest w bibliotece
@@ -478,14 +477,18 @@ async function losowaMaszyna(ziarno, rodzaj) {
   if (!losowe.length) return losuj(kat, ziarno);
   // losowanie z jednej grupy (jeżdżą, chodzą, pracują w miejscu) albo ze wszystkich; bez powtórki pod rząd;
   // numer (w sprawdzianach) wybiera zawsze tę samą
-  const pula = rodzaj && losowe.some(d => d.rodzaj === rodzaj) ? losowe.filter(d => d.rodzaj === rodzaj) : losowe, bez = pula.length > 1 ? pula.filter(d => d !== ostatniLos) : pula;
+  // losuje z wybranej bazy (na korbę / na baterię); gdy biblioteka nie ma jeszcze maszyn tej bazy — z gotowych modeli
+  let zb = losowe.filter(zBazy);
+  if (!zb.length) zb = zapasLos[baza] || (zapasLos[baza] = (await Promise.all(kat.modele.filter(zBazy).map(async x => { try { const d = await (await fetch('katalog/modele/' + x.id + '.klocki')).json(); d.rodzaj = x.rodzaj; d.zasilanie = x.zasilanie; return d; } catch (e) { return null; } }))).filter(Boolean));
+  if (!zb.length) return baza === 'korba' ? losuj(kat, ziarno) : null;
+  const pula = rodzaj && zb.some(d => d.rodzaj === rodzaj) ? zb.filter(d => d.rodzaj === rodzaj) : zb, bez = pula.length > 1 ? pula.filter(d => d !== ostatniLos) : pula;
   ostatniLos = ziarno != null ? pula[Math.abs(Math.round(ziarno)) % pula.length] : bez[Math.floor(Math.random() * bez.length)];
   return ostatniLos;
 }
 const losujModel = (ziarno, rodzaj) => kolej(async () => {
   if (plik && !(await pytaj())) return false;
   ustawReke(null);
-  const dane = await losowaMaszyna(ziarno, rodzaj);
+  const dane = await losowaMaszyna(ziarno, rodzaj); if (!dane) return false;
   galeriaOtwarta = false;   // wylosowana maszyna od razu widoczna (galeria nad modelem się zamyka)
   zmien(() => { model.zPliku(JSON.parse(JSON.stringify(dane))); zaz = null; }, true);
   if (plik) { plik = null; zapisany = false; api.fileCurrent(null); }
@@ -546,7 +549,7 @@ function tytul() {
   const nz = !(!model.elementy.length && !plik) && !zapisany; $('#stan').textContent = ''; $('#stan').classList.toggle('kropka', nz); if (nz) $('#stan').dataset.tip = _t('niezapisany'); else delete $('#stan').dataset.tip;
 }
 // wszystko, przed czym program ostrzega przy tej części: zgubione miejsce, kolizja, rozmiar stołu, zablokowane zębatki
-const ostrzezenia = el => [...model.uklad().get(el.id).ostrzezenia, ...(model.uwagi().get(el.id) || []), ...(mech.konflikty.some(k => k.rodzaj !== 'spiecie' && k.ids.includes(el.id)) ? ['Ta zębatka blokuje się z inną albo w nią wchodzi.'] : []), ...(mech.konflikty.some(k => k.rodzaj === 'spiecie' && k.ids.includes(el.id)) ? ['Ta część jest spięta z inną, ale ich otwory się nie spotykają.'] : [])];
+const ostrzezenia = el => [...model.uklad().get(el.id).ostrzezenia, ...(model.uwagi().get(el.id) || []), ...(model.bezBaterii().includes(el.id) ? ['Silnik potrzebuje baterii. Przypnij pojemnik na baterie z półki „Silnik”.'] : []), ...(mech.konflikty.some(k => k.rodzaj !== 'spiecie' && k.ids.includes(el.id)) ? ['Ta zębatka blokuje się z inną albo w nią wchodzi.'] : []), ...(mech.konflikty.some(k => k.rodzaj === 'spiecie' && k.ids.includes(el.id)) ? ['Ta część jest spięta z inną, ale ich otwory się nie spotykają.'] : [])];
 const wartosc = (p, v) => (p.typ === 'moduly' ? (v * 8) + ' mm' : p.typ === 'pol' ? (v * 4) + ' mm' : p.typ === 'mm' ? v + ' mm' : String(v));
 function panel() {
   const el = zaz != null && model.el(zaz), pan = $('#panel');
@@ -788,7 +791,11 @@ function wczytaj(text, p) {
   const m2 = new Model(kat); let w;
   try { w = m2.zPliku(d); m2.uklad(); m2.uwagi(); new Mechanika(m2).przelicz(); }   // próba na kopii: uszkodzony plik nie rusza otwartego modelu
   catch (e) { toast(_t(/nowszej/.test(e.message) ? 'Ten model jest z nowszej wersji programu' : 'To nie jest model Klocków')); return false; }
-  model.zPliku(d); zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = []; galeriaOtwarta = false; odZera = false;
+  model.zPliku(d);
+  // stary plik z dwoma napędami (silnik + korba w schowku), bez baterii: przełącznika „Silnik” już nie ma, więc
+  // maszyna otwiera się na korbę, a schowek znika (zgłoszenie recenzenta 3.12.2026)
+  if (model.naped && !model.zasilany()) { if (model.mozePrzelaczycNaped() && model.napedTeraz() === 'silnik') model.przelaczNaped(); model.naped = null; model.zmiana(); }
+  zaz = null; reka = null; ustawReke(null); cofnij = []; ponow = []; galeriaOtwarta = false; odZera = false;
   plik = p; zapisany = true; nazwaWlasna = null;
   if (viewer) viewer.moved = false;
   // model wczytany bez części, których ten komputer nie zna, nie zostaje podpięty do pliku — zapis nie zgubi ich po cichu
@@ -829,10 +836,16 @@ function galeriaPokaz(v) {
   odswiez();
 }
 const GRUPY = [['jezdzi', 'Jeżdżą'], ['chodzi', 'Chodzą'], ['pracuje', 'Pracują w miejscu']];
+// Dwie bazy maszyn (Michał, 3.12.2026): „Na korbę” (bez baterii: korba, pokrętło, popchnięcie) i „Na baterię” (silnik
+// i pojemnik na baterie na pokładzie). Zakładka w galerii wybiera bazę; kostki losują z niej.
+const BAZY = [['korba', 'Na korbę'], ['bateria', 'Na baterię']];
+let baza = store.get('baza', 'korba') === 'bateria' ? 'bateria' : 'korba';
+const zBazy = x => (x.zasilanie || 'korba') === baza;
+function ustawBaze(b) { baza = b; store.set('baza', b); const g = $('#galeria'); if (g) g.dataset.stan = ''; galeria(); }
 let galeriaNr = 0;
 function galeria() {
   const g = $('#galeria'); if (!g) return;
-  const stan = root.dataset.theme + '|' + _lang + '|' + kat.modele.length; if (g.dataset.stan === stan && g.childElementCount) return;   // już narysowana
+  const stan = root.dataset.theme + '|' + _lang + '|' + kat.modele.length + '|' + baza; if (g.dataset.stan === stan && g.childElementCount) return;   // już narysowana
   g.dataset.stan = stan; g.textContent = ''; const nr = ++galeriaNr, obrazki = [];
   // Na górze: tytuł i dwa duże guziki (losowa maszyna, budowanie od zera); niżej trzy grupy maszyn. Kostka przy nazwie
   // grupy losuje maszynę z tej grupy (zgłoszenie 3.12.2026: ekran startowy był niezrozumiały).
@@ -842,14 +855,17 @@ function galeria() {
   const duzy = (napis, ik, f, klasa) => { const b = document.createElement('button'), s = document.createElement('span'), k = ikona(ik); b.className = 'gduzy ' + klasa; s.textContent = napis; b.append(k, s); b.onclick = f; return b; };
   gora.append(h, duzy(_t('Losuj maszynę'), KOSTKA, () => losujModel(), 'los'), duzy(_t('Zacznij od zera'), [['path', { d: 'M14 7v14M7 14h14' }]], () => nowy(true), 'zero'),
     duzy(_t('Skonstruuj pojazd'), [['path', { d: 'M3 17h22v-3l-3-1h-4l-2-4H9l-1 4H5l-2 1z' }], ['circle', { cx: 8.5, cy: 20, r: 3 }], ['circle', { cx: 20, cy: 20, r: 3 }], ['path', { d: 'M23 3l.7 2 2 .7-2 .7L23 8.4l-.7-2-2-.7 2-.7z' }]], () => otworzClaude('model'), 'claude'));
-  g.append(gora);
+  // zakładki baz pod tytułem
+  const bz = document.createElement('div'); bz.className = 'seg gbazy'; bz.setAttribute('role', 'group');
+  for (const [id, n] of BAZY) { const b = document.createElement('button'); b.textContent = _t(n); b.dataset.baza = id; b.classList.toggle('on', id === baza); b.setAttribute('aria-pressed', String(id === baza)); b.onclick = () => { if (id !== baza) ustawBaze(id); }; bz.append(b); }
+  g.append(gora, bz); segInit(bz);
   const przycisk = (napis, f, klasa, id) => {
     const b = document.createElement('button'), s = document.createElement('span'); b.className = 'gm' + (klasa ? ' ' + klasa : ''); s.textContent = napis; b.onclick = f;
     if (id) { const m = kat.modele.find(x => x.id === id), ik = ikona(m && Array.isArray(m.ikona) && m.ikona.length ? m.ikona : [['rect', { x: 6, y: 9, width: 16, height: 10, rx: 2 }]]); ik.classList.add('gik'); b.append(ik); } else if (klasa === 'zero') { const k = ikona([['path', { d: 'M14 7v14M7 14h14' }]]); k.classList.add('gik'); b.append(k); } else if (klasa === 'los') { const k = ikona([['rect', { x: 4, y: 4, width: 20, height: 20, rx: 4.5 }], ...[[9.5, 9.5], [18.5, 9.5], [14, 14], [9.5, 18.5], [18.5, 18.5]].map(([cx, cy]) => ['circle', { cx, cy, r: 1.2 }])]); k.classList.add('gkostka'); b.append(k); }
     b.append(s); return b;
   };
   for (const [id, nazwa] of GRUPY) {
-    const lista = kat.modele.filter(m => (m.rodzaj || 'pracuje') === id); if (!lista.length) continue;
+    const lista = kat.modele.filter(m => (m.rodzaj || 'pracuje') === id && zBazy(m)); if (!lista.length) continue;
     const gr = document.createElement('div'), n = document.createElement('div'), k = document.createElement('div'); gr.className = 'ggr'; n.className = 'gnag'; k.className = 'gk';
     const nn = document.createElement('span'); nn.textContent = _t(nazwa); const kb = document.createElement('button'); kb.className = 'gkost'; kb.append(ikona(KOSTKA)); kb.dataset.tip = _t('Losuj') + ': ' + _t(nazwa); kb.setAttribute('aria-label', _t('Losuj') + ': ' + _t(nazwa)); kb.onclick = () => losujModel(undefined, id); n.append(nn, kb);
     for (const m of lista) k.append(przycisk(_t(m.nazwa), () => otworzGotowy(m.id), '', m.id));
@@ -1261,6 +1277,7 @@ window.klockiTest = {
   losuj: losujModel, gotowy: otworzGotowy,
   usun, cofnij: () => historia(true), ponow: () => historia(false), nowy, wczytaj: t => wczytaj(t, null), tekst: stanModelu,
   claude: toggleClaude, claudeWyslij, claudeBierz, claudeStan: () => ({ trwa: claudeTrwa, ma: claudeMa && { rodzaj: claudeMa.rodzaj, nazwa: claudeMa.nazwa }, stan: $('#claudeStan').textContent, bledy: [...document.querySelectorAll('#claudeBledy .ostrz')].map(d => d.textContent), wlasne: wlasne().map(c => c.id) }),
+  baza: b => { if (b) ustawBaze(b); return baza; },
   tempo: v => { if (v !== undefined) { tempo = v; glowny(); } return tempo; },
   najedz: i => { viewer.podswietl(-1); viewer.podswietl(i); return viewer.duch.children.length; }, gaz: g => { if (g !== undefined) { gaz = g; ustawGaz(); } return gaz; }, silnik: przelaczSilnik, silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),

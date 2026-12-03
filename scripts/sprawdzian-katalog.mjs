@@ -11,6 +11,9 @@ import { Mechanika } from '../renderer/mechanika.js';
 import { losuj, jedzie, napedy, silnikBezRoboty } from '../renderer/losuj.js';
 import { Jazda, TORY, odcinek } from '../renderer/jazda.js';
 import { wykonaj } from '../renderer/budowa.js';
+import { budowa, MODELE } from '../renderer/maszyny.js';
+// maszyna z obiema odmianami napędu w pliku (silnik + korba w schowku) — format wersji 3; gotowe modele są już „na korbę”
+const zNapedem = id => { const b = budowa(kat, null, { dwaNapedy: true }); MODELE[id][1](b); new Mechanika(b.m).przelicz(); return b.m.doPliku(); };
 import { nowaCzesc, zbudujModel, zbudujPojazd, NOWE_NA_POJAZD, wyjmijJson, systemCzesci, systemModelu, ratujModel, probaModelu } from '../renderer/claude.js';
 import { doDruku, uloz, mf3, stl, STOL, MARGINES } from '../renderer/druk.js';
 
@@ -516,14 +519,14 @@ for (const [n, r] of [['próbka', probka(W3)], ['kołek', lacznik(W3, 'kolek-tar
   const m1 = new Model(kat); m1.zPliku({ format: 'klocki', wersja: 1, elementy: [{ id: 1, typ: 'kadlub', parametry: {} }, { id: 2, typ: 'os', parametry: { dlugosc: 8 }, rodzic: 1, zaczep: 'poz:0', zaczepRodzica: 'bok:0' }], polaczenia: [] });
   ok(m1.elementy.length === 2 && m1.wysun(m1.el(2)) === 0 && m1.doPliku().wersja === WERSJA, 'plik w wersji 1 otwiera się w nowym programie');
   // wersja 3: napęd ręczny i silnikowy zapisane w pliku; zamiana tam i z powrotem nie gubi części
-  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8')));
+  { const mw = new Model(kat); mw.zPliku(zNapedem('wozek'));
     const ile = t => mw.elementy.filter(e => e.typ === t).length, n0 = mw.elementy.length, s0 = JSON.stringify(mw.doPliku());
     ok(mw.napedTeraz() === 'silnik' && ile('silnik') === 1 && ile('korba') === 0 && mw.mozePrzelaczycNaped(), 'wózek zaczyna z silnikiem, a korba czeka w schowku');
     mw.przelaczNaped(); ok(mw.napedTeraz() === 'reka' && ile('silnik') === 0 && ile('korba') === 1 && mw.uwagi().size === 0, 'po przełączeniu wózek ma korbę zamiast silnika i nic nie koliduje');
     const m2 = new Model(kat); m2.zPliku(JSON.parse(JSON.stringify(mw.doPliku()))); m2.przelaczNaped();
     ok(m2.napedTeraz() === 'silnik' && m2.elementy.length === n0 && JSON.stringify(m2.doPliku()) === s0, 'zapisany z korbą i otwarty od nowa wózek wraca do silnika bez zmian'); }
   // recenzja 3.12.2026: spięcie silnika z ramą nie gubi kołka przy zamianie napędu i zapisie
-  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8')));
+  { const mw = new Model(kat); mw.zPliku(zNapedem('wozek'));
     const sil = mw.elementy.find(e => e.typ === 'silnik'), r = mw.el(sil.rodzic), A = mw.otworyDoSpiecia(sil), B = mw.otworyDoSpiecia(r);
     let sp = null; for (const a of A) { for (const b of B) { try { sp = mw.spnij(a, b); break; } catch (e) {} } if (sp) break; }
     const kolek = () => mw.elementy.filter(e => e.spina === (sp && sp.id)).length;
@@ -531,13 +534,13 @@ for (const [n, r] of [['próbka', probka(W3)], ['kołek', lacznik(W3, 'kolek-tar
       ok(k0 === 1 && wisi === 0 && m3.spiecia.some(x => x.id === sp.id) && m3.elementy.filter(e => e.spina === sp.id).length === 1, 'kołek spięcia silnika z ramą znika i wraca razem z silnikiem, także po zapisie: ' + [k0, wisi, m3.elementy.filter(e => e.spina === sp.id).length].join('/')); }
     else ok(false, 'nie udało się spiąć silnika wózka z ramą (przygotowanie sprawdzianu)'); }
   // recenzja: uszkodzony schowek napędu nie wprowadza do modelu złych spięć ani powtórzonych identyfikatorów
-  { const d = JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8')); const id0 = d.polaczenia.length ? d.polaczenia[0].id : null;
+  { const d = zNapedem('wozek'); const id0 = d.polaczenia.length ? d.polaczenia[0].id : null;
     d.naped.spiecia = [{ id: 999001, a: 1, za: 'nie-ma', b: 1, zb: 'x' }, { id: 999002, a: 424242, za: 'otw:0', b: 1, zb: 'bok:0:0' }];
     d.naped.schowek = [...d.naped.schowek, { id: d.elementy[0].id + 0, typ: 'belka', parametry: {}, rodzic: null }];
     const mz = new Model(kat); mz.zPliku(d); mz.przelaczNaped(); const ile = new Map(); for (const e of mz.elementy) ile.set(e.id, (ile.get(e.id) || 0) + 1);
     ok(!mz.spiecia.some(x => x.id >= 999001) && [...ile.values()].every(v => v === 1), 'złe spięcia i powtórzone identyfikatory ze schowka napędu są odrzucane'); }
   // recenzja: zamiana napędu nie wyrzuca po cichu części, które nie mają gdzie wrócić
-  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8'))); const ileS = mw.naped.schowek.length;
+  { const mw = new Model(kat); mw.zPliku(zNapedem('wozek')); const ileS = mw.naped.schowek.length;
     const rodzic = mw.naped.schowek.map(e => e.rodzic).find(r => r != null && mw.el(r) && mw.el(r).typ === 'os');
     if (rodzic) { mw.usun(rodzic); const mozna = mw.mozePrzelaczycNaped(), przed = mw.naped.schowek.length, wynik = mw.przelaczNaped();
       ok(!mozna && !wynik && mw.naped.schowek.length === przed && przed === ileS, 'gdy korba nie ma już osi, zamiana napędu jest niedostępna i nic nie znika'); }
@@ -641,7 +644,7 @@ for (const g of kat.modele) {
   ok(a.zaczepRodzica === 'gora:5:2' && mm.uklad().get(a.id).ostrzezenia.length === 0 && mm.elementy.filter(e => e.nalezy === a.id).length === 2, 'po przesunięciu o otwór część stoi na dwóch kołkach'); }
 
 /* --- przypadki z recenzji mechanizmów 3.12.2026 --- */
-{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
+{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(zNapedem(id)); return mm; };
   // usunięcie kołka spięcia usuwa spięcie
   const m1 = wczytaj('machacz'), kolek = m1.elementy.find(e => e.spina != null), ile = m1.spiecia.length; m1.usun(kolek.id);
   ok(m1.spiecia.length === ile - 1 && m1.elementy.filter(e => e.spina != null).length === ile - 1, 'usunięcie kołka spięcia usuwa też spięcie');
@@ -682,7 +685,7 @@ for (const g of kat.modele) {
 
 const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik), os = sil && mm.osSilnika(sil); return os && mech.wirniki.get(os.id); };   // oś, którą kręci silnik
 /* --- maszyny z klocków Technic --- */
-{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
+{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(zNapedem(id)); return mm; };
   const mw = wczytaj('wieza'), mech = new Mechanika(mw); mech.przelicz();
   const os1 = mw.osSilnika(mw.elementy.find(e => e.typ === 'silnik')), wsk = mw.elementy.find(e => e.typ === 'belka-z-osia'), w1 = mech.wirnik(os1.id), w5 = mech.wirnik(wsk.id);
   ok(mech.zazebienia.length === 4 && !mech.konflikty.length && w1.grupa === w5.grupa && Math.abs(Math.abs(w1.k / w5.k) - 625) < 1e-6, 'wieża: cztery stopnie 8 → 40 dają 1:625 (' + Math.abs(w1.k / w5.k) + ')');
@@ -699,7 +702,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   ok(mechp.zazebienia.length >= 2 && !mechp.konflikty.length && mp.elementy.filter(e => e.typ === 'belka-katowa').every(l => mp.elementy.filter(k => k.nalezy === l.id).length === 2 && !mp.luzny(l)), 'pełzak: łapy trzymają się zębatek dwoma kołkami, przód i tył spięte zębatką pośrednią'); }
 
 /* --- jazda po torze: prosta fizyka w widoku z boku --- */
-{ const start = (id, tor) => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); const mech = new Mechanika(mm); mech.przelicz();
+{ const start = (id, tor) => { const mm = new Model(kat); mm.zPliku(zNapedem(id)); const mech = new Mechanika(mm); mech.przelicz();
     const ws = [...mech.wirniki.values()], w = ws.find(x => x.czlonkowie.some(i => mm.el(i).typ === 'korba')) || ws.find(x => x.czlonkowie.some(i => mm.parami(mm.el(i).typ))) || ws[0];
     return new Jazda(mm, mech, tor, w, 300); };
   const jedz = (j, s) => { let maxKat = 0, minZ = 1e9; for (let i = 0; i < s * 60; i++) { j.krok(1 / 60); maxKat = Math.max(maxKat, Math.abs(j.s.kat)); minZ = Math.min(minZ, j.s.z); } return { maxKat, minZ }; };
@@ -737,7 +740,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   const f = start('czworonog', 'plasko'); jedz(f, 6); ok(Math.abs(f.s.x) > 60 && [f.s.x, f.s.z, f.s.kat].every(Number.isFinite), 'czworonóg przestawia się na nogach: ' + Math.round(Math.abs(f.s.x) * 0.4) + ' mm w 6 s'); }
 
 /* --- maszyny z klocków Technic: pojazd na szprychach, sześcionóg, nogi Jansena --- */
-{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8'))); return mm; };
+{ const wczytaj = id => { const mm = new Model(kat); mm.zPliku(zNapedem(id)); return mm; };
   // napęd maszyny: oś silnika (maszyny zaczynają z silnikiem) albo korba
   // napęd nóg: oś z korbami nóg (belka z osią); inaczej oś silnika albo korba ręczna
   const korba = (mm, mech) => [...mech.wirniki.values()].find(w => w.czlonkowie.some(id => mm.el(id).typ === 'belka-z-osia') && !mech.zablokowana(w)) || kr0(mm, mech) || [...mech.wirniki.values()].find(w => w.czlonkowie.some(id => ['korba', 'pokretlo'].includes(mm.el(id).typ)));
@@ -812,10 +815,10 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
     const on = mr.dodaj('os', mr.miejsca('os').find(x => x.el === sil && x.z.id === 'wyjscie'), { dlugosc: 6 }), mech = new Mechanika(mr); mech.przelicz();
     ok(/^czolo/.test(sil.zaczep) && mr.elementy.filter(x => x.nalezy === sil.id).length === 2 && mr.silnikTrzyma(sil), 'silnik przypięty do ramy staje do niej czołem na dwóch kołkach: ' + sil.zaczep);
     const pr = mr.uklad().get(r.id).m, po = mr.uklad().get(on.id).m; ok(Math.abs(po[12] - pr[12]) % 20 < 1e-6 && mech.wirniki.has(on.id) && !mech.wirnik(sil.id) && mr.uwagi().size === 0, 'oś z wyjścia silnika przechodzi przez otwór ramy i się kręci, korpus stoi'); }
-  { const mw = new Model(kat); mw.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/wozek.klocki'), 'utf8'))); const mech = new Mechanika(mw); mech.przelicz(); const sil = mw.elementy.find(e => e.typ === 'silnik');
+  { const mw = new Model(kat); mw.zPliku(zNapedem('wozek')); const mech = new Mechanika(mw); mech.przelicz(); const sil = mw.elementy.find(e => e.typ === 'silnik');
     ok(mw.el(sil.rodzic).typ === 'rama' && !silnikBezRoboty(mw, mech) && jedzie(mw), 'wózek: silnik jest przypięty do ramy, kręci kołami przez zębatki i wózek jedzie'); }
   // przełącznik „Silnik”: w wózku, wieży i czworonogu silnik da się zdjąć i założyć z powrotem w to samo miejsce
-  for (const id of ['wozek', 'wieza', 'czworonog']) { const mx = new Model(kat); mx.scisle = true; mx.zPliku(JSON.parse(readFileSync(join(R, 'katalog/modele/' + id + '.klocki'), 'utf8')));
+  for (const id of ['wozek', 'wieza', 'czworonog']) { const mx = new Model(kat); mx.scisle = true; mx.zPliku(zNapedem(id));
     const sil = mx.elementy.find(e => e.typ === 'silnik'), os = mx.osSilnika(sil), n0 = mx.elementy.length, poz0 = mx.dzieci(os.id).map(c => mx.uklad().get(c.id).m.slice(12, 15).map(Math.round).join()).join(';');
     ok(mx.silnikZdejmowalny(sil) && mx.el(sil.rodzic).typ !== 'os', id + ': silnik jest przypięty do ramy i da się go zdjąć');
     mx.usun(sil.id); const mech1 = new Mechanika(mx); mech1.przelicz();
@@ -844,7 +847,10 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   const d2 = m.doPliku(); d2.elementy.push({ ...JSON.parse(JSON.stringify(e)), id }); const m2 = new Model(kat); m2.zPliku(d2);
   const przed = probaModelu(m2).length, u = ratujModel(m2);
   ok(przed > 0 && Array.isArray(u) && u.length === 1 && !m2.el(id) && probaModelu(m2).length === 0, 'ratunek modelu zdejmuje część, która wchodzi w inną, i zostawia resztę: ' + JSON.stringify({ przed, u }));
-  const m3 = new Model(kat); m3.zPliku({ format: 'klocki', wersja: 4, elementy: [], polaczenia: [] }); ok(ratujModel(m3) === null, 'z pustego modelu nie ma czego ratować'); }
+  const m3 = new Model(kat); m3.zPliku({ format: 'klocki', wersja: 4, elementy: [], polaczenia: [] }); ok(ratujModel(m3) === null, 'z pustego modelu nie ma czego ratować');
+  // recenzja 3.12.2026: model od Claude'a z silnikiem bez baterii nie przepada — ratunek zdejmuje silnik
+  const m4 = new Model(kat); m4.zPliku(zNapedem('wozek')); m4.naped = null; const u4 = ratujModel(m4);
+  ok(Array.isArray(u4) && !m4.elementy.some(e => e.typ === 'silnik') && probaModelu(m4).length === 0, 'ratunek zdejmuje silnik bez baterii i zostawia pojazd: ' + JSON.stringify(u4)); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

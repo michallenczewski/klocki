@@ -1,0 +1,686 @@
+{
+ "format": "klocki",
+ "wersja": 4,
+ "elementy": [
+  {
+   "id": 1,
+   "typ": "bateria-aaa",
+   "parametry": {},
+   "rodzic": null,
+   "zaczep": null,
+   "zaczepRodzica": null,
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 2,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 16,
+    "wysun": 0
+   },
+   "rodzic": 1,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 3,
+   "typ": "belka",
+   "parametry": {
+    "dl": 15
+   },
+   "rodzic": 2,
+   "zaczep": "otw:8",
+   "zaczepRodzica": "poz:7",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "luz": false
+  },
+  {
+   "id": 4,
+   "typ": "belka",
+   "parametry": {
+    "dl": 15
+   },
+   "rodzic": 2,
+   "zaczep": "otw:8",
+   "zaczepRodzica": "poz:-7",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "luz": false
+  },
+  {
+   "id": 5,
+   "typ": "belka",
+   "parametry": {
+    "dl": 3
+   },
+   "rodzic": 1,
+   "zaczep": "otw:0",
+   "zaczepRodzica": "otw:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "strona": 1
+  },
+  {
+   "id": 6,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 5,
+   "strona": 1
+  },
+  {
+   "id": 7,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 5,
+   "strona": 1
+  },
+  {
+   "id": 11,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 3,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:12",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "strona": -1,
+   "spina": 10
+  },
+  {
+   "id": 12,
+   "typ": "belka",
+   "parametry": {
+    "dl": 3
+   },
+   "rodzic": 1,
+   "zaczep": "otw:0",
+   "zaczepRodzica": "otw:2",
+   "obrot": 2,
+   "lustro": false,
+   "kat": 0,
+   "strona": -1
+  },
+  {
+   "id": 16,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 12,
+   "strona": -1
+  },
+  {
+   "id": 17,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 1,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 12,
+   "strona": -1
+  },
+  {
+   "id": 19,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 4,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:12",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "strona": 1,
+   "spina": 18
+  },
+  {
+   "id": 20,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 5,
+    "wysun": -4
+   },
+   "rodzic": 3,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 21,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 5,
+    "wysun": -4
+   },
+   "rodzic": 3,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:14",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 22,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 3,
+    "wysun": 0
+   },
+   "rodzic": 3,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 22.5
+  },
+  {
+   "id": 23,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 8
+   },
+   "rodzic": 22,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 24,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 20,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-2",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 25,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 20,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 26,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 21,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 28,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 32,
+    "szer": 2,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 20,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 29,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 32,
+    "szer": 2,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:14",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 30,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 32,
+    "szer": 2,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 21,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 31,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 5,
+    "wysun": 4
+   },
+   "rodzic": 4,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 32,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 5,
+    "wysun": 4
+   },
+   "rodzic": 4,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:14",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 33,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 3,
+    "wysun": 0
+   },
+   "rodzic": 4,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "otw:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 22.5
+  },
+  {
+   "id": 34,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 8
+   },
+   "rodzic": 33,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-2",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 35,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 31,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 36,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 31,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 37,
+   "typ": "zebatka",
+   "parametry": {
+    "zeby": 24
+   },
+   "rodzic": 32,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 39,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 32,
+    "szer": 2,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 31,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-3",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 40,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 32,
+    "szer": 2,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 2,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-14",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 41,
+   "typ": "kolo",
+   "parametry": {
+    "srednica": 32,
+    "szer": 2,
+    "opona": "terenowa",
+    "felga": "dziurki"
+   },
+   "rodzic": 32,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-3",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
+  },
+  {
+   "id": 42,
+   "typ": "belka-cienka",
+   "parametry": {
+    "dl": 7,
+    "konce": "krzyzowe"
+   },
+   "rodzic": 2,
+   "zaczep": "otw:1",
+   "zaczepRodzica": "poz:5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 270,
+   "luz": false
+  },
+  {
+   "id": 43,
+   "typ": "belka-cienka",
+   "parametry": {
+    "dl": 7,
+    "konce": "krzyzowe"
+   },
+   "rodzic": 2,
+   "zaczep": "otw:1",
+   "zaczepRodzica": "poz:-5",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 270,
+   "luz": false
+  },
+  {
+   "id": 44,
+   "typ": "os",
+   "parametry": {
+    "dlugosc": 6,
+    "wysun": 10
+   },
+   "rodzic": 42,
+   "zaczep": "poz:0",
+   "zaczepRodzica": "krzyz:1",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 45,
+   "typ": "lacznik-prostopadly",
+   "parametry": {},
+   "rodzic": 44,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:5",
+   "obrot": 1,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 46,
+   "typ": "obrotnica",
+   "parametry": {
+    "rozmiar": "mala"
+   },
+   "rodzic": 45,
+   "zaczep": "spod",
+   "zaczepRodzica": "bok",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "strona": 1
+  },
+  {
+   "id": 47,
+   "typ": "kolek-bez-tarcia",
+   "parametry": {},
+   "rodzic": 45,
+   "zaczep": "srodek",
+   "zaczepRodzica": "bok",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 46,
+   "strona": 1
+  },
+  {
+   "id": 48,
+   "typ": "belka",
+   "parametry": {
+    "dl": 7
+   },
+   "rodzic": 46,
+   "zaczep": "otw:0",
+   "zaczepRodzica": "gora:3:3",
+   "obrot": 2,
+   "lustro": false,
+   "kat": 0
+  },
+  {
+   "id": 53,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 46,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:3:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 48
+  },
+  {
+   "id": 54,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 46,
+   "zaczep": "srodek",
+   "zaczepRodzica": "gora:2:3",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 48
+  },
+  {
+   "id": 55,
+   "typ": "silnik",
+   "parametry": {
+    "rozmiar": "sredni",
+    "bieg": "przod",
+    "moc": 30
+   },
+   "rodzic": 3,
+   "zaczep": "czolo:0",
+   "zaczepRodzica": "otw:4",
+   "obrot": 2,
+   "lustro": false,
+   "kat": 0,
+   "strona": -1
+  },
+  {
+   "id": 62,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 3,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:4",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 55,
+   "strona": -1
+  },
+  {
+   "id": 63,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 3,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:6",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 55,
+   "strona": -1
+  },
+  {
+   "id": 64,
+   "typ": "silnik",
+   "parametry": {
+    "rozmiar": "sredni",
+    "bieg": "przod",
+    "moc": 30
+   },
+   "rodzic": 4,
+   "zaczep": "czolo:0",
+   "zaczepRodzica": "otw:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "strona": 1
+  },
+  {
+   "id": 68,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 4,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:0",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 64,
+   "strona": 1
+  },
+  {
+   "id": 69,
+   "typ": "kolek-tarcie",
+   "parametry": {},
+   "rodzic": 4,
+   "zaczep": "srodek",
+   "zaczepRodzica": "otw:2",
+   "obrot": 0,
+   "lustro": false,
+   "kat": 0,
+   "nalezy": 64,
+   "strona": 1
+  }
+ ],
+ "polaczenia": [
+  {
+   "id": 10,
+   "a": 5,
+   "za": "otw:0",
+   "sa": 1,
+   "b": 3,
+   "zb": "otw:12",
+   "sb": -1
+  },
+  {
+   "id": 18,
+   "a": 12,
+   "za": "otw:0",
+   "sa": 1,
+   "b": 4,
+   "zb": "otw:12",
+   "sb": 1
+  }
+ ],
+ "pasy": [
+  {
+   "id": 27,
+   "rodzaj": "lancuch",
+   "a": 25,
+   "b": 26
+  },
+  {
+   "id": 38,
+   "rodzaj": "lancuch",
+   "a": 36,
+   "b": 37
+  }
+ ]
+}

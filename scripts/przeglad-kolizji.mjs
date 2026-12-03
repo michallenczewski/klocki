@@ -8,7 +8,7 @@ import * as K from '../renderer/katalog.js';
 import { Model } from '../renderer/model.js';
 import { Mechanika } from '../renderer/mechanika.js';
 import { losuj, jedzie, los, sprawna, silnikBezRoboty } from '../renderer/losuj.js';
-import { budowa, MODELE, RODZAJ } from '../renderer/maszyny.js';
+import { budowa, MODELE, RODZAJ, ZASILANIE } from '../renderer/maszyny.js';
 import { zbuduj, manifold, przeciecie, osSiatka } from '../renderer/bryly.js';
 import { dokladneMiejsca } from '../renderer/dokladnie.js';
 
@@ -103,7 +103,9 @@ if (proba > 0) {
   const id = process.argv[proba + 1], ile = +process.argv[proba + 2] || 12; if (!MODELE[id]) { console.log('nie ma maszyny ' + id); process.exit(2); }
   const rodzaj = RODZAJ[id] || 'pracuje', bledy = [], odmiany = new Set(); let zbudowane = 0;
   const blad = (z, t) => bledy.push((z == null ? 'bez losowania' : 'odmiana ' + z) + ': ' + t);
-  for (let z = -1; z < ile; z++) for (const silnik of [true, false]) {
+  // baza „na baterię”: tylko odmiana z silnikiem i pojemnikiem; baza „na korbę”: tylko ręczna (Michał, 3.12.2026)
+  const zBateria = ZASILANIE[id] === 'bateria';
+  for (let z = -1; z < ile; z++) for (const silnik of zBateria ? [true] : [false]) {
     let m; try { const b = budowa(kat, z < 0 ? null : los(z * 7919 + 17), { silnik }); b.m.scisle = true; MODELE[id][1](b); m = b.m; new Mechanika(m).przelicz(); }
     catch (e) { blad(z < 0 ? null : z, (silnik ? 'z silnikiem' : 'ręcznie') + ' — nie buduje się: ' + e.message); continue; }
     zbudowane++; const nz = z < 0 ? null : z, jak = silnik ? 'z silnikiem' : 'ręcznie', dane = m.doPliku();
@@ -116,18 +118,22 @@ if (proba > 0) {
     const ma = m.elementy.some(e => m.czesc(e).silnik);
     if (silnik && !ma && m.naped) blad(nz, 'odmiana z silnikiem nie ma silnika');
     if (ma && silnikBezRoboty(m, mech)) blad(nz, jak + ' — silnik niczego nie napędza (albo w maszynie z kołami nie kręci kołami)');
-    if (!m.naped) blad(nz, 'maszyna nie ma zapisanego napędu (pomocnik naped / napedNaOsi)');
+    if (zBateria && !ma) blad(nz, 'maszyna na baterię nie ma silnika');
+    if (zBateria && !m.zasilany()) blad(nz, 'maszyna na baterię nie ma pojemnika na baterie (bateria-aaa)');
+    if (!zBateria && ma) blad(nz, 'maszyna na korbę ma silnik');
     // napęd porusza wszystkie ruchome części (poza swobodnymi: luźne belki, koła toczące się same)
     const nap = m.elementy.filter(e => m.czesc(e).silnik).map(e => m.osSilnika(e)).filter(Boolean).map(o => mech.wirniki.get(o.id)).filter(Boolean)[0]
       || [...mech.wirniki.values()].find(w => w.czlonkowie.some(i => ['korba', 'pokretlo'].includes(m.el(i).typ)));
     if (!nap) blad(nz, jak + ' — nie widzę osi napędowej (silnik albo korba / pokrętło)');
-    else { const obce = [...mech.wirniki.values()].filter(w => w.grupa !== nap.grupa && w.zespol !== nap.zespol && !w.luzny && !w.czlonkowie.some(i => m.parami(m.el(i).typ))); if (obce.length) blad(nz, jak + ' — części ruchome, których napęd nie rusza: ' + obce.map(w => m.el(w.id).typ + '#' + w.id).join(', ')); }
+    else { const obce = [...mech.wirniki.values()].filter(w => w.grupa !== nap.grupa && w.zespol !== nap.zespol && !w.luzny && !w.czlonkowie.some(i => m.parami(m.el(i).typ))
+      // drugi mechanizm ręczny (kierownica, korba skrzyni) w maszynie na baterię jest w porządku: tym kręci się ręką
+      && !(zBateria && [...mech.wirniki.values()].some(x => (x.grupa === w.grupa || x.zespol === w.zespol) && x.czlonkowie.some(i => ['kierownica', 'korba', 'pokretlo'].includes(m.el(i).typ))))); if (obce.length) blad(nz, jak + ' — części ruchome, których napęd nie rusza: ' + obce.map(w => m.el(w.id).typ + '#' + w.id).join(', ')); }
     if (przeglad('', dane, 12, true)) { przeglad((nz == null ? 'bez losowania' : 'odmiana ' + nz) + ' ' + jak + ' — kolizje na bryłach', dane, 12); blad(nz, jak + ' — kolizje na prawdziwych bryłach (wyżej)'); }
     if (silnik && rodzaj !== 'pracuje' && !jedzie(m)) blad(nz, 'z silnikiem nie jedzie / nie idzie (próba: 4 s po płaskim, bez przewrotki)');
     // zamiana napędu w obie strony
     if (m.naped && z < 1) { const s0 = JSON.stringify(m.doPliku()); m.przelaczNaped(); new Mechanika(m).przelicz(); if (m.uwagi().size || !sprawna(m)) blad(nz, jak + ' — po zamianie napędu coś koliduje albo się zacina'); m.przelaczNaped(); new Mechanika(m).przelicz(); }
   }
-  console.log(`${id} (${rodzaj}): zbudowane ${zbudowane} z ${(ile + 1) * 2}, różnych odmian ${odmiany.size}`);
+  console.log(`${id} (${rodzaj}, ${zBateria ? 'na baterię' : 'na korbę'}): zbudowane ${zbudowane} z ${ile + 1}, różnych odmian ${odmiany.size}`);
   console.log(bledy.length ? 'BŁĘDY:\n  ' + bledy.join('\n  ') : 'W porządku.');
   process.exit(bledy.length ? 1 : 0);
 }
@@ -157,19 +163,21 @@ if (bib > 0) {
   // dokładnym przeglądzie; jeżdżące muszą jeszcze przejechać próbę.
   // wszystkie maszyny z klocków Technic: te z plików (renderer/maszyny/) i te z maszyny.js bez drukowanego kadłuba
   const TECHNIC = Object.keys(MODELE).filter(id => !['lazik', 'latajacy-czolg', 'helikopter-potwor', 'rakieta-wyscigowa', 'lodz-pajak', 'koparka'].includes(id));
-  const dodajM = (dane, rodzaj, opis) => {
+  const dodajM = (dane, rodzaj, opis, zasilanie = 'korba') => {
     const kl = JSON.stringify(dane.elementy.map(e => [e.typ, e.parametry, e.zaczepRodzica])); if (byly.has(kl)) return; byly.add(kl);
     const m = new Model(kat); m.scisle = true; m.zPliku(dane); const mech = new Mechanika(m); mech.przelicz();
     const zSilnikiem = m.elementy.some(e => m.czesc(e).silnik);
     if (silnikBezRoboty(m, mech) || !sprawna(m) || przeglad('', dane, 12, true) || (rodzaj !== 'pracuje' && zSilnikiem && !jedzie(m))) { odrzucone++; return; }
-    rodzaje[opis] = (rodzaje[opis] || 0) + 1; dane.rodzaj = rodzaj; wybrane.push(dane);
+    // baza (Michał, 3.12.2026): na baterię — silnik i pojemnik; na korbę — bez silnika
+    if (zasilanie === 'bateria' ? !(zSilnikiem && m.zasilany()) : zSilnikiem) { odrzucone++; return; }
+    rodzaje[opis] = (rodzaje[opis] || 0) + 1; dane.rodzaj = rodzaj; if (zasilanie === 'bateria') dane.zasilanie = 'bateria'; wybrane.push(dane);
   };
   // każda maszyna w losowanych odmianach, połowa z silnikiem, połowa z napędem ręcznym (z zapisanym drugim napędem —
   // przełącznik „Silnik” w oknie je zamienia)
   for (const id of TECHNIC) for (let z = 1; z <= 16; z++) {
     let dane; const silnik = z % 2 === 1;
     try { const b = budowa(kat, los(z * 7919 + id.length), { silnik }); b.m.scisle = true; MODELE[id][1](b); new Mechanika(b.m).przelicz(); dane = b.m.doPliku(); } catch (e) { continue; }
-    dodajM(dane, RODZAJ[id] || 'pracuje', id + (dane.elementy.some(e => e.typ === 'silnik') ? '' : ' bez silnika'));
+    dodajM(dane, RODZAJ[id] || 'pracuje', id + (ZASILANIE[id] === 'bateria' ? ' na baterię' : ''), ZASILANIE[id] || 'korba');
   }
   writeFileSync(join(R, 'katalog', 'losowe.json'), JSON.stringify(wybrane) + '\n');
   console.log('Biblioteka: ' + wybrane.length + ' maszyn (' + Object.entries(rodzaje).map(([k, v]) => k + ' ' + v).join(', ') + '); odrzucone po przeglądzie: ' + odrzucone + ', powtórki: ' + powtorki);
@@ -183,7 +191,8 @@ biblioteka.forEach((dane, i) => {
   const m = new Model(kat); m.zPliku(dane); const r = rodzajMaszyny(m); rodzaje[r] = (rodzaje[r] || 0) + 1;
   // jeżdżące muszą przejechać próbę; każda maszyna z silnikiem musi nim coś napędzać
   // maszyna z napędem ręcznym (zapisany silnik w schowku) w Jedź stoi i czeka na „Popchnij” — próbę jazdy robi wersja z silnikiem
-  const reczna = !!(dane.naped && !m.elementy.some(e => m.czesc(e).silnik));
+  // maszyna bez silnika (baza „na korbę”, Michał 3.12.2026) w Jedź stoi i czeka na „Popchnij” — próbę jazdy robią tylko maszyny z silnikiem
+  const reczna = !m.elementy.some(e => m.czesc(e).silnik);
   if ((dane.rodzaj || 'jezdzi') === 'jezdzi' && !reczna && !jedzie(m)) { stoi++; console.log('biblioteka ' + i + ' (' + r + '): NIE JEDZIE'); }
   { const mech = new Mechanika(m); mech.przelicz(); if (silnikBezRoboty(m, mech)) { stoi++; console.log('biblioteka ' + i + ' (' + r + '): SILNIK NICZEGO NIE NAPĘDZA'); } }
   grupy[dane.rodzaj || 'jezdzi'] = (grupy[dane.rodzaj || 'jezdzi'] || 0) + 1;

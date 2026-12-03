@@ -625,49 +625,7 @@
    "strona": 1
   },
   {
-   "id": 91,
-   "typ": "silnik",
-   "parametry": {
-    "rozmiar": "sredni",
-    "bieg": "przod",
-    "moc": 30
-   },
-   "rodzic": 7,
-   "zaczep": "czolo:0",
-   "zaczepRodzica": "otw:8",
-   "obrot": 2,
-   "lustro": false,
-   "kat": 0,
-   "strona": 1
-  },
-  {
-   "id": 99,
-   "typ": "kolek-tarcie",
-   "parametry": {},
-   "rodzic": 7,
-   "zaczep": "srodek",
-   "zaczepRodzica": "otw:8",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0,
-   "nalezy": 91,
-   "strona": 1
-  },
-  {
-   "id": 100,
-   "typ": "kolek-tarcie",
-   "parametry": {},
-   "rodzic": 7,
-   "zaczep": "srodek",
-   "zaczepRodzica": "otw:6",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0,
-   "nalezy": 91,
-   "strona": 1
-  },
-  {
-   "id": 101,
+   "id": 102,
    "typ": "tulejka",
    "parametry": {},
    "rodzic": 4,
@@ -676,47 +634,21 @@
    "obrot": 0,
    "lustro": false,
    "kat": 0
+  },
+  {
+   "id": 103,
+   "typ": "korba",
+   "parametry": {
+    "rodzaj": "raczka",
+    "dl": 2
+   },
+   "rodzic": 4,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:-8",
+   "obrot": 0,
+   "lustro": true,
+   "kat": 0
   }
  ],
- "polaczenia": [],
- "naped": {
-  "silnik": [
-   91,
-   99,
-   100,
-   101
-  ],
-  "reka": [
-   102,
-   103
-  ],
-  "schowek": [
-   {
-    "id": 102,
-    "typ": "tulejka",
-    "parametry": {},
-    "rodzic": 4,
-    "zaczep": "piasta",
-    "zaczepRodzica": "poz:0",
-    "obrot": 0,
-    "lustro": false,
-    "kat": 0
-   },
-   {
-    "id": 103,
-    "typ": "korba",
-    "parametry": {
-     "rodzaj": "raczka",
-     "dl": 2
-    },
-    "rodzic": 4,
-    "zaczep": "piasta",
-    "zaczepRodzica": "poz:-8",
-    "obrot": 0,
-    "lustro": true,
-    "kat": 0
-   }
-  ],
-  "spiecia": []
- }
+ "polaczenia": []
 }

@@ -1323,46 +1323,18 @@
    "kat": 0
   },
   {
-   "id": 155,
-   "typ": "silnik",
+   "id": 161,
+   "typ": "korba",
    "parametry": {
-    "rozmiar": "sredni",
-    "bieg": "przod",
-    "moc": 30
+    "rodzaj": "raczka",
+    "dl": 2
    },
-   "rodzic": 1,
-   "zaczep": "czolo:0",
-   "zaczepRodzica": "bok:4:0",
+   "rodzic": 4,
+   "zaczep": "piasta",
+   "zaczepRodzica": "poz:0",
    "obrot": 0,
    "lustro": false,
-   "kat": 0,
-   "strona": 1
-  },
-  {
-   "id": 159,
-   "typ": "kolek-tarcie",
-   "parametry": {},
-   "rodzic": 1,
-   "zaczep": "srodek",
-   "zaczepRodzica": "bok:4:0",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0,
-   "nalezy": 155,
-   "strona": 1
-  },
-  {
-   "id": 160,
-   "typ": "kolek-tarcie",
-   "parametry": {},
-   "rodzic": 1,
-   "zaczep": "srodek",
-   "zaczepRodzica": "bok:6:0",
-   "obrot": 0,
-   "lustro": false,
-   "kat": 0,
-   "nalezy": 155,
-   "strona": 1
+   "kat": 0
   }
  ],
  "polaczenia": [
@@ -1546,32 +1518,5 @@
    "zb": "otw:6",
    "sb": 1
   }
- ],
- "naped": {
-  "silnik": [
-   155,
-   159,
-   160
-  ],
-  "reka": [
-   161
-  ],
-  "schowek": [
-   {
-    "id": 161,
-    "typ": "korba",
-    "parametry": {
-     "rodzaj": "raczka",
-     "dl": 2
-    },
-    "rodzic": 4,
-    "zaczep": "piasta",
-    "zaczepRodzica": "poz:0",
-    "obrot": 0,
-    "lustro": false,
-    "kat": 0
-   }
-  ],
-  "spiecia": []
- }
+ ]
 }

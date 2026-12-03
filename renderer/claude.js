@@ -99,6 +99,7 @@ JAK TO DZIAŁA
 - Listwa zębata jeździ w prowadnicy (miejsce „tor”); zębatka nad nią na osi w odległości (zęby/2) mm + 1 moduł od środka prowadnicy.
 - Dźwignie: belka przypięta jednym otworem („luz”: true) obraca się. Krok „spnij” łączy wolny otwór jednej części z wolnym otworem drugiej (obie strony otworu przelotowego mają numer 1 albo −1; spinane strony muszą patrzeć na siebie). Korba + belka + druga belka spięte w pętlę dają wahacz; program sam ustawi kąty i odrzuci spięcie, które nie sięga.
 - Części nie mogą w siebie wchodzić. Program sprawdzi plan i odeśle listę błędów z wolnymi miejscami — wtedy popraw tylko to, co trzeba.
+- Silnik („silnik”) kręci tylko z pojemnikiem na baterie („bateria-aaa”, 8 × 4 moduły, około 38 mm wysokości) w tym samym modelu. Pojemnik przypnij nisko, między osiami, do sztywnej ramy albo belki — nie do tego, co się kręci. Bez silnika maszynę się popycha albo kręci korbą.
 - Ma być dziwnie i zabawnie, ale tak, żeby dało się to złożyć: 6–20 kroków.
 
 PÓŁKA
@@ -155,6 +156,7 @@ export function probaModelu(m) {
   for (const w of kola) if (mech.zablokowana(w)) { bledy.push('Koła na osi #' + w.id + ' nie mogą się kręcić — coś je blokuje (oś na sztywno w dwóch częściach, zębatki w zamkniętym kole). Koła mają kręcić się swobodnie albo z napędu.'); break; }
   const ruchome = m.elementy.some(e => m.parami(e.typ)) && !kola.length;
   if (ruchome) bledy.push('Koła stoją na sztywno — oś kół musi siedzieć w okrągłym otworze, żeby się kręciła.');
+  if (m.bezBaterii().length) bledy.push('Silnik nie ma baterii: przypnij do ramy albo belki pojemnik na baterie (bateria-aaa), najlepiej nisko między osiami.');
   if (silnikBezRoboty(m, mech)) bledy.push('Silnik niczego nie napędza: przypnij go czołem do belki albo ramy, a jego oś połącz zębatkami z kołami albo mechanizmem.');
   // napęd (silnik, korba, pokrętło) ma kręcić mechanizmem przez cały obrót bez zacięcia
   const naped = m.elementy.some(e => m.czesc(e).silnik || e.typ === 'korba' || e.typ === 'pokretlo');
@@ -175,6 +177,8 @@ export function ratujModel(m) {
     const mech = new Mechanika(m); mech.przelicz();
     if (mech.konflikty.length) { zdejmij(Math.max(...mech.konflikty.flatMap(k => k.ids))); continue; }
     if (silnikBezRoboty(m, mech)) { const s = m.elementy.filter(e => m.czesc(e).silnik); if (s.length && zdejmij(s[s.length - 1].id)) continue; }
+    // silnik bez baterii: zdejmujemy go — pojazd zostaje na popchnięcie albo na korbę
+    if (m.bezBaterii().length) { zdejmij(m.bezBaterii().pop()); continue; }
     break;
   }
   const n = czesci();

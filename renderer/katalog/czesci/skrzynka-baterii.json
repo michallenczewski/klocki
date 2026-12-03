@@ -18,6 +18,7 @@
   ],
   "mocowanie": [["otw", 0, 0]],
   "mozeSam": true,
+  "zasila": true,
   "kolkiWszedzie": true,
   "druk": { "gora": [0, 0, 1] }
 }

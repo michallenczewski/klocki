@@ -1,0 +1,22 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "bateria-aaa", "nazwa": "Pojemnik na baterie", "pochodzenie": "lego", "rola": "lego",
+  "uwaga": "LEGO Power Functions 88000 (6 × AAA). Wymiary z Brickipedii: 8 × 4 moduły, 4 klocki wysokości. Położenie otworów na kołki przyjęte (wzdłuż dłuższych boków, przy dole) — do sprawdzenia na prawdziwym klocku.",
+  "ikona": [["rect", { "x": 3, "y": 9, "width": 22, "height": 13, "rx": 2 }], ["path", { "d": "M8 9V7h3v2M17 9V7h3v2" }], ["path", { "d": "M9 15.5h3M16 15.5h3M17.5 14v3" }]],
+  "parametry": [],
+  "zmienne": { "L": "8*M - LUZ", "S": "4*M - LUZ", "H": "96 - LUZ" },
+  "bryla": [
+    { "ksztalt": "prostopadloscian", "srodek": [0, 0, "H/2"], "rozmiar": ["L", "S", "H"] },
+    { "ksztalt": "walec", "os": "z", "srodek": ["-2*M", "-M", "H + 1.5"], "r": 6, "h": 3, "segmenty": 24 },
+    { "ksztalt": "prostopadloscian", "srodek": ["M", "-M", "H + 2"], "rozmiar": [16, 8, 4] },
+    { "ksztalt": "prostopadloscian", "srodek": ["2.5*M", "M", "H + 3"], "rozmiar": ["1.5*M", "M", 6] }
+  ],
+  "zaczepy": [
+    { "grupa": "otw", "typ": "okragly", "rola": "gniazdo", "przelotowy": true, "dlugosc": "S", "i": [0, 3],
+      "p": ["(i*2 - 3)*M", 0, 10], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["otw", 1], ["otw", 2]],
+  "mozeSam": true,
+  "kolkiWszedzie": true,
+  "zasila": true,
+  "druk": { "gora": [0, 0, 1] }
+}

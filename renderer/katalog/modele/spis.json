@@ -3,6 +3,7 @@
   "id": "lazik",
   "nazwa": "Łazik",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -46,6 +47,7 @@
   "id": "latajacy-czolg",
   "nazwa": "Latający czołg",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -97,6 +99,7 @@
   "id": "helikopter-potwor",
   "nazwa": "Helikopter-potwór",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -132,6 +135,7 @@
   "id": "rakieta-wyscigowa",
   "nazwa": "Rakieta wyścigowa",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -167,6 +171,7 @@
   "id": "lodz-pajak",
   "nazwa": "Łódź-pająk",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -192,6 +197,7 @@
   "id": "silnik",
   "nazwa": "Silnik dwutłokowy",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "rect",
@@ -239,6 +245,7 @@
   "id": "przekladnia",
   "nazwa": "Przekładnia",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "circle",
@@ -276,6 +283,7 @@
   "id": "machacz",
   "nazwa": "Robot machający",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "rect",
@@ -325,6 +333,7 @@
   "id": "koparka",
   "nazwa": "Koparka",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "rect",
@@ -362,8 +371,9 @@
  },
  {
   "id": "wozek",
-  "nazwa": "Wózek z silnikiem",
+  "nazwa": "Wózek na korbę",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "rect",
@@ -421,6 +431,7 @@
   "id": "wieza",
   "nazwa": "Wieża przełożeń 1:625",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -458,6 +469,7 @@
   "id": "czworonog",
   "nazwa": "Czworonóg",
   "rodzaj": "chodzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "rect",
@@ -481,6 +493,7 @@
   "id": "pelzak",
   "nazwa": "Pełzak",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "rect",
@@ -530,6 +543,7 @@
   "id": "szprychy",
   "nazwa": "Pojazd na szprychach",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -581,6 +595,7 @@
   "id": "szescionog",
   "nazwa": "Sześcionóg",
   "rodzaj": "chodzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "rect",
@@ -620,6 +635,7 @@
   "id": "strandbeest",
   "nazwa": "Noga Jansena",
   "rodzaj": "chodzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -647,6 +663,7 @@
   "id": "dzwig",
   "nazwa": "Dźwig",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -696,6 +713,7 @@
   "id": "wiatrak",
   "nazwa": "Wiatrak",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -735,6 +753,7 @@
   "id": "podnosnik",
   "nazwa": "Podnośnik",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -760,6 +779,7 @@
   "id": "katapulta",
   "nazwa": "Katapulta",
   "rodzaj": "pracuje",
+  "zasilanie": "korba",
   "ikona": [
    [
     "path",
@@ -801,6 +821,7 @@
   "id": "ciagnik",
   "nazwa": "Ciągnik",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "circle",
@@ -844,6 +865,7 @@
   "id": "kombajn",
   "nazwa": "Kombajn",
   "rodzaj": "jezdzi",
+  "zasilanie": "korba",
   "ikona": [
    [
     "circle",
@@ -879,6 +901,402 @@
     "path",
     {
      "d": "M10 13V6h7v4h8v8"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "auto",
+  "nazwa": "Auto",
+  "rodzaj": "jezdzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "circle",
+    {
+     "cx": 20,
+     "cy": 19,
+     "r": 5
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 7,
+     "cy": 20,
+     "r": 4
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M2 15h24v-4H13l-2-3H6l-2 3H2z"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M7 8V4M4 4h6"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "monster-truck",
+  "nazwa": "Monster truck",
+  "rodzaj": "jezdzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "circle",
+    {
+     "cx": 7,
+     "cy": 20,
+     "r": 6
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 21,
+     "cy": 20,
+     "r": 6
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M2 12h24v-3H17l-2-4H9l-1 4H2z"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M7 12v2M21 12v2"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "czolg",
+  "nazwa": "Czołg",
+  "rodzaj": "jezdzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "rect",
+    {
+     "x": 3,
+     "y": 15,
+     "width": 22,
+     "height": 8,
+     "rx": 4
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 8,
+     "cy": 19,
+     "r": 2
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 14,
+     "cy": 19,
+     "r": 2
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 20,
+     "cy": 19,
+     "r": 2
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M20 15v-4h-8v4M12 12H3"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "trojkolowiec",
+  "nazwa": "Trójkołowiec",
+  "rodzaj": "jezdzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "rect",
+    {
+     "x": 3,
+     "y": 4,
+     "width": 4,
+     "height": 8,
+     "rx": 1.5
+    }
+   ],
+   [
+    "rect",
+    {
+     "x": 3,
+     "y": 16,
+     "width": 4,
+     "height": 8,
+     "rx": 1.5
+    }
+   ],
+   [
+    "rect",
+    {
+     "x": 21,
+     "y": 10,
+     "width": 4,
+     "height": 8,
+     "rx": 1.5
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M7 9h12l2 5-2 5H7"
+    }
+   ],
+   [
+    "rect",
+    {
+     "x": 9,
+     "y": 11,
+     "width": 7,
+     "height": 6,
+     "rx": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "krab",
+  "nazwa": "Krab",
+  "rodzaj": "chodzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "rect",
+    {
+     "x": 8,
+     "y": 11,
+     "width": 12,
+     "height": 8,
+     "rx": 3
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M8 13l-5-3M8 15H3M8 17l-5 3M20 13l5-3M20 15h5M20 17l5 3"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M11 11L9 6l3 1M17 11l2-5-3 1"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "robak",
+  "nazwa": "Robak",
+  "rodzaj": "chodzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "rect",
+    {
+     "x": 9,
+     "y": 8,
+     "width": 10,
+     "height": 8,
+     "rx": 2
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M9 10L3 20M19 10l6 10"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M2 21h3M23 21h3"
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 14,
+     "cy": 12,
+     "r": 1.5
+    }
+   ]
+  ]
+ },
+ {
+  "id": "klann",
+  "nazwa": "Koń Klanna",
+  "rodzaj": "chodzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "rect",
+    {
+     "x": 8,
+     "y": 5,
+     "width": 12,
+     "height": 8,
+     "rx": 1.5
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 14,
+     "cy": 7,
+     "r": 1.2
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M18 9l5 2-6 12M10 9l-5 2 6 12"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M14 7l6 4M14 7l-6 4"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "dwunozny",
+  "nazwa": "Robot dwunożny",
+  "rodzaj": "chodzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "rect",
+    {
+     "x": 7,
+     "y": 3,
+     "width": 14,
+     "height": 10,
+     "rx": 1.5
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 14,
+     "cy": 6.5,
+     "r": 1.5
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M10 13v10h6M18 13v8h6"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "wywrotka",
+  "nazwa": "Wywrotka",
+  "rodzaj": "jezdzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "circle",
+    {
+     "cx": 7,
+     "cy": 21,
+     "r": 3.5
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 21,
+     "cy": 21,
+     "r": 3.5
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M3 18v-7h6v7"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M11 15l13-8 2 4-12 7z"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M3 18h23"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "ladowarka",
+  "nazwa": "Ładowarka",
+  "rodzaj": "jezdzi",
+  "zasilanie": "bateria",
+  "ikona": [
+   [
+    "circle",
+    {
+     "cx": 10,
+     "cy": 21,
+     "r": 4.5
+    }
+   ],
+   [
+    "circle",
+    {
+     "cx": 22,
+     "cy": 21,
+     "r": 4.5
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M17 15V8h6v7"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M15 11L6 17"
+    }
+   ],
+   [
+    "path",
+    {
+     "d": "M2 15h5l1 5H3z"
     }
    ]
   ]

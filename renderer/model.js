@@ -460,6 +460,10 @@ export class Model {
   }
   // Korpus silnika jest trzymany, gdy silnik jest przypięty do części (kołkami), a nie wisi na samej osi; silnik na osi
   // trzyma dopiero spięcie z czymś jeszcze. Tylko trzymany silnik napędza — inaczej kręciłby sam sobą.
+  // Zasilanie (Michał, 3.12.2026: „a gdzie w tym wszystkim jest bateria?”): silnik kręci tylko wtedy, gdy w modelu jest
+  // skrzynka baterii (część z „zasila” w przepisie). bezBaterii() — silniki, które z tego powodu stoją.
+  zasilany() { return this.elementy.some(e => { const c = this.czesc(e); return !!(c && c.zasila); }); }
+  bezBaterii() { return this.zasilany() ? [] : this.elementy.filter(e => { const c = this.czesc(e); return !!(c && c.silnik); }).map(e => e.id); }
   silnikTrzyma(e) { const r = e.rodzic != null && this.el(e.rodzic); return !r || r.typ !== 'os' || this.spiecia.some(s => s.a === e.id || s.b === e.id); }
   // Silnik przypięty do belki albo ramy staje do niej czołem: wyjście trafia w sąsiedni otwór (oś przejdzie przez belkę),
   // a dwa otwory czoła biorą kołki. Gdy tak się nie da (za mało otworów), zostaje przypięty bokiem.

@@ -87,13 +87,18 @@ export function budowa(kat, r, opcje) {
   // (gdy silnik jest już zdjęty). Obie odmiany trafiają do modelu (m.naped), a zostaje ta, o którą proszono
   // (opcje.silnik, domyślnie silnik). Oś napędowa ma siedzieć w ramie, nie w silniku — zostaje przy obu odmianach.
   // Wołać na końcu budowy: po drodze model bywa wczytywany od nowa, więc wcześniejsze zmienne z częściami tracą ważność.
-  const naped = (silnik, reka) => {
+  // Baza „na korbę” (Michał, 3.12.2026: osobna baza bez baterii i osobna z baterią): maszyny z tego pliku mają tylko
+  // napęd ręczny. Budujemy jak dawniej (silnik, potem zdjęcie go — silnik bywa potrzebny, bo wydłuża oś pod korbę),
+  // ale do modelu trafia wyłącznie ręka: bez schowka i bez przełącznika „Silnik”.
+  // opcje.dwaNapedy: dawny zapis obu odmian (silnik + schowek z korbą) — tylko dla sprawdzianów formatu pliku
+  const naped = (silnik, reka) => { if (opcje && opcje.dwaNapedy) return napedDwa(silnik, reka); napedDwa(silnik, reka, false); m.naped = null; m.zmiana(); new Mechanika(m).przelicz(); };
+  const napedDwa = (silnik, reka, zSilnikiem = !opcje || opcje.silnik !== false) => {
     const ids = () => new Set(m.elementy.map(e => e.id)); let przed = ids(); silnik();
     m.naped = { silnik: m.elementy.filter(e => !przed.has(e.id)).map(e => e.id), reka: [], schowek: [], spiecia: [] };
     if (!m.naped.silnik.some(id => m.czesc(m.el(id)).silnik)) throw new Error('odmiana z silnikiem nie ma silnika');
     m.przelaczNaped(); przed = ids(); reka(); m.naped.reka = m.elementy.filter(e => !przed.has(e.id)).map(e => e.id);
     if (!m.naped.reka.length) throw new Error('odmiana ręczna nie ma korby ani pokrętła');
-    if (!opcje || opcje.silnik !== false) m.przelaczNaped();
+    if (zSilnikiem) m.przelaczNaped();
     new Mechanika(m).przelicz();
   };
   // Najprostszy napęd: silnik przypięty czołem do ramy na osi os (siedzącej w otworze ramy); ręcznie — korba z rączką
@@ -148,6 +153,8 @@ export const IKONY_ = {
 };
 export const IKONY = { ...IKONY_, ...Object.fromEntries(MASZYNY_PLIKI.filter(x => x.ikona).map(x => [x.id, x.ikona])) };
 for (const x of MASZYNY_PLIKI) if (x.rodzaj) RODZAJ[x.id] = x.rodzaj;
+// baza w galerii: 'korba' (bez baterii, domyślnie) albo 'bateria' (silnik i pojemnik na baterie na pokładzie)
+export const ZASILANIE = Object.fromEntries(MASZYNY_PLIKI.filter(x => x.zasilanie).map(x => [x.id, x.zasilanie]));
 export const MODELE = {
   lazik: ['Łazik', ({ na }) => {
     const h = na('kadlub', null, null, { ksztalt: 'skrzynia', dl: 13, sz: 5, wys: 2 });
@@ -257,7 +264,7 @@ export const MODELE = {
     m.ustawLuz(ly, false);   // łyżka na sztywno: kręcąc się swobodnie, zahaczałaby łopatą o ramię
   }],
   // --- maszyny z samych klocków Technic ---
-  wozek: ['Wózek z silnikiem', ({ m, na, naOsi, wybor, kNaOsi, naped }) => {
+  wozek: ['Wózek na korbę', ({ m, na, naOsi, wybor, kNaOsi, naped }) => {
     // Rama 5 × 11 stoi bokiem; dwie osie z kołami w dolnej belce, po kole z każdej strony ramy. Przekładnia jest na
     // zewnątrz, za kołami strony B, cała na widoku: silnik na górnej belce kręci osią z górną zębatką, ta środkową
     // zębatkę w dolnej belce, a środkowa obie zębatki na osiach kół.
