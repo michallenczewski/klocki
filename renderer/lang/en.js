@@ -139,8 +139,6 @@ window.KLOCKI_EN = {
   'Wieża przełożeń 1:625': 'Gear tower 1:625', 'Czworonóg': 'Four-legged walker', 'Pełzak': 'Crawler',
   // jazda po torze
   'Jedź': 'Drive', 'Od nowa': 'Start over', 'Tor': 'Track', 'Płasko': 'Flat', 'Garby': 'Bumps', 'Schody': 'Stairs', 'Dziura': 'Gap',
-  'Najpierw coś zbuduj.': 'Build something first.', 'Ta maszyna nie ma nic ruchomego — postoi na torze.': 'This machine has nothing that moves — it will just stand on the track.',
-  'Maszyna jedzie po torze sama. Koła, nogi i szprychy odpychają się od podłoża i przeszkód.': 'The machine drives along the track by itself. Wheels, legs and spokes push against the ground and the obstacles.',
   'Półtulejka': 'Half bush', 'Łącznik potrójny': 'Triple connector', 'Kostka narożna': 'Corner block', 'Łącznik osi z kołkami': 'Axle and pin connector', 'Przegub': 'Universal joint',
   'Belka podwójnie zgięta': 'Double bent beam', 'Belka trójkątna': 'Triangle beam', '7 × 11': '7 × 11', 'Dyferencjał': 'Differential', 'Zębatka z garbami': 'Knob gear',
   'Siłownik': 'Linear actuator', 'Tłoczysko': 'Piston rod', 'Amortyzator': 'Shock absorber', 'Koło z oponą': 'Wheel with tyre',

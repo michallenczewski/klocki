@@ -162,6 +162,12 @@ header button{-webkit-app-region:no-drag}
 .pl.wcis{transform:scale(.95);transition:transform .09s ease-out}
 .pl svg{width:42px;height:42px}
 .pl .mono{position:absolute;right:5px;bottom:3px;font-size:10px}
+/* Jedź: sam wybór toru ikonami i „od nowa” */
+#mechPanel.jedz{width:auto;flex-direction:row;align-items:center;gap:8px;padding:8px}
+#mechPanel.jedz .phead,#mechPanel.jedz #mOstrz{display:none}
+#mechPanel.jedz #jTor button{width:44px;height:38px;flex:none;display:grid;place-items:center}
+#mechPanel.jedz #jTor svg{width:22px;height:22px}
+#mechPanel.jedz #jOdNowa{width:38px;height:38px;border-radius:10px}
 #mechPanel{position:fixed;right:20px;top:64px;width:268px;max-height:calc(100vh - 150px);overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px;z-index:4;scrollbar-width:thin}
 #mNazwa{font-size:20px;font-weight:600}
 #mOstrz{display:flex;flex-direction:column;gap:6px}

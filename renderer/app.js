@@ -295,12 +295,12 @@ function jazdaRuch(v) {
 function trybJedz(v) {
   $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v;
   $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Ruch');
-  if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); return; }
+  if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); $('#mOpis').hidden = false; $('#mechPanel').classList.remove('jedz'); return; }
   const seg = $('#jTor'); seg.textContent = ''; seg.setAttribute('aria-label', _t('Tor'));
-  for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.textContent = _t(t.nazwa); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
+  for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.append(ikona(t.ikona)); b.dataset.tip = t.nazwa; b.setAttribute('aria-label', _t(t.nazwa)); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
   segInit(seg);
   $('#mOstrz').textContent = ''; $('#mIle').textContent = '';
-  $('#mOpis').textContent = !model.elementy.length ? _t('Najpierw coś zbuduj.') : !mech.wirniki.size ? _t('Ta maszyna nie ma nic ruchomego — postoi na torze.') : _t('Maszyna jedzie po torze sama. Koła, nogi i szprychy odpychają się od podłoża i przeszkód.');
+  $('#mOpis').textContent = ''; $('#mOpis').hidden = true; $('#mechPanel').classList.add('jedz');
   jazdaStart();
 }
 $('#jOdNowa').onclick = () => { if (tryb === 'jedz') jazdaStart(); };
@@ -698,7 +698,7 @@ async function miniatura(id) {
     if (!mini) { const d = document.createElement('div'), c = document.createElement('canvas'); d.style.cssText = 'position:fixed;left:-3000px;top:0;width:360px;height:270px;pointer-events:none'; d.setAttribute('aria-hidden', 'true'); d.append(c); document.body.append(d); mini = new Viewer(c); }
     const r = await fetch('katalog/modele/' + encodeURIComponent(id) + '.klocki'); if (!r.ok) return null;
     const m = new Model(kat); m.zPliku(JSON.parse(await r.text()));
-    mini.theme(motyw); mini.fitted = false; mini.moved = false; mini.pokaz(m, null, []); mini.stol.visible = false; mini.oddal(0.4); mini.draw();
+    mini.theme(motyw); mini.fitted = false; mini.moved = false; mini.pokaz(m, null, []); mini.stol.visible = false; mini.sylwetka('#34343a'); mini.oddal(0.58); mini.draw();
     const url = mini.canvas.toDataURL('image/png'); miniPam.set(klucz, url); return url;
   } catch (e) { return null; }
 }
