@@ -96,10 +96,12 @@ const SCENARIUSZ = `(async () => {
   // gaz: jedna stała, wolna prędkość (bez guzików w Jedź); wyższy gaz z polecenia sprawdzianu jedzie szybciej
   T.wczytaj(await (await fetch('katalog/modele/auto.klocki')).text()); T.tryb('jedz'); T.tor('plasko'); await czekaj(1500);
   { const g0 = T.gaz(), x0 = T.jazda().x; await czekaj(1000); const v1 = Math.abs(T.jazda().x - x0); T.gaz(100); const x1 = T.jazda().x; await czekaj(1000); const v2 = Math.abs(T.jazda().x - x1); T.gaz(10); w.gaz = { g0, v1: Math.round(v1), v2: Math.round(v2), guziki: document.querySelectorAll('#jGaz button').length }; }
-  // żółw: zwolnione tempo w Jedź i Buduj (prośba Michała 3.12.2026) — ta sama jazda kilka razy wolniej
-  { const tb = document.querySelector('#tempoBtn'), widac = () => !tb.hidden && tb.getBoundingClientRect().width > 0;
-    const x0 = T.jazda().x; await czekaj(1000); const v1 = Math.abs(T.jazda().x - x0); tb.click(); const x1 = T.jazda().x; await czekaj(1000); const v2 = Math.abs(T.jazda().x - x1);
-    const on = tb.classList.contains('on'); tb.click(); const t = { v1: Math.round(v1), v2: Math.round(v2), on, potem: T.tempo(), jedz: widac() }; T.tryb('buduj'); t.buduj = widac(); T.tryb('druk'); t.druk = widac(); T.tryb('jedz'); await czekaj(300); w.zolw = t; }
+  // wolniej / szybciej (Michał, 3.12.2026: zamiast żółwia): szybciej jedzie dalej, wolniej bliżej; na krańcach guzik wyszarzony
+  { const wb = document.querySelector('#wolniejBtn'), sb = document.querySelector('#szybciejBtn'), widac = b => !b.hidden && b.getBoundingClientRect().width > 0, t = { g0: T.gaz() };
+    const dystans = async () => { const x0 = T.jazda().x; await czekaj(1000); return Math.abs(T.jazda().x - x0); };
+    for (let i = 0; i < 6; i++) sb.click(); await czekaj(300); t.max = T.gaz(); t.szybkoWyl = sb.classList.contains('wyl'); t.vSzybko = Math.round(await dystans());
+    for (let i = 0; i < 8; i++) wb.click(); await czekaj(300); t.min = T.gaz(); t.wolnoWyl = wb.classList.contains('wyl'); t.vWolno = Math.round(await dystans());
+    T.gaz(10); t.jedz = widac(wb) && widac(sb); T.tryb('buduj'); t.buduj = widac(sb); T.tryb('druk'); t.druk = widac(sb); T.tryb('jedz'); await czekaj(300); w.predkosc = t; }
   // czekanie na część od Claude'a (udawany Claude: oddaje przepis zębatki z katalogu po chwili)
   { const zeb = await (await fetch('katalog/czesci/zebatka.json')).json(); zeb.id = 'proba-zebatki'; delete zeb.pochodzenie;
     T.claudeUdawaj = async () => { await czekaj(400); const P = String.fromCharCode(96).repeat(3); return { text: P + 'json\\n' + JSON.stringify(zeb) + '\\n' + P }; };
@@ -153,7 +155,7 @@ try {
   ok(!wynik.czekanie.formJest || (wynik.czekanie.widac && wynik.czekanie.kroki >= 3 && wynik.czekanie.gotowe && wynik.czekanie.schowane && wynik.czekanie.ikona && wynik.czekanie.mini && wynik.czekanie.szuflada), 'czekanie na część od Claude\'a: zębatka, kroki, potem gotowa część z ikoną: ' + JSON.stringify(wynik.czekanie));
   ok(wynik.pasekKoniec <= 8, 'na końcu dolnego paska nie ma pustego miejsca: ' + wynik.pasekKoniec + ' px');
   ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));
-  ok(wynik.zolw && wynik.zolw.on && wynik.zolw.potem === 1 && wynik.zolw.v2 < wynik.zolw.v1 / 2.5 && wynik.zolw.jedz && wynik.zolw.buduj && !wynik.zolw.druk, 'żółw zwalnia jazdę, jest w Buduj i Jedź, a nie w druku: ' + JSON.stringify(wynik.zolw));
+  ok(wynik.predkosc && wynik.predkosc.g0 === 10 && wynik.predkosc.max === 100 && wynik.predkosc.min === 2 && wynik.predkosc.szybkoWyl && wynik.predkosc.wolnoWyl && wynik.predkosc.vSzybko > wynik.predkosc.vWolno * 3 && wynik.predkosc.jedz && wynik.predkosc.buduj && !wynik.predkosc.druk, 'guziki wolniej / szybciej zmieniają prędkość od 2 do 100%, są w Buduj i Jedź, nie w druku: ' + JSON.stringify(wynik.predkosc));
   ok(wynik.dorabia.formJest === false || (wynik.dorabia.kroki >= 3 && wynik.dorabia.wynik && wynik.dorabia.wModelu && wynik.dorabia.naPolce && /Dorobiona zębatka/.test(wynik.dorabia.stan)), 'pojazd od Claude\'a z dorobioną częścią: kroki czekania, część w modelu i na półce: ' + JSON.stringify(wynik.dorabia));
   ok(wynik.bazy && wynik.bazy.kafle >= 8 && wynik.bazy.bateria && wynik.bazy.silnik && wynik.bazy.korbaKafle >= 15 && !wynik.bazy.korbaSilnik, 'zakładki baz: na baterię losuje maszynę z silnikiem i pojemnikiem, na korbę — bez silnika: ' + JSON.stringify(wynik.bazy));
   ok(wynik.odZera && !wynik.odZera.galeria && wynik.odZera.polka && wynik.odZera.czesc === 1 && wynik.odZera.maszynyWraca, '„Zacznij od zera” chowa galerię i pokazuje półkę, a „Maszyny” wraca do galerii: ' + JSON.stringify(wynik.odZera));

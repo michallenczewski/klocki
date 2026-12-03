@@ -1,0 +1,25 @@
+{
+  "format": "klocki-czesc", "wersja": 1, "id": "kolko-zapadka", "nazwa": "Kółko z zapadką", "pochodzenie": "wbudowana",
+  "uwaga": "Kółko drukowane, które toczy się tylko w jedną stronę (zęby piłki zapierają się o zapadkę). W jeździe: w kierunku „zapadka” sunie prawie bez tarcia, w przeciwnym zapiera się — dzięki temu robak pełznie.",
+  "ikona": [["circle", { "cx": 14, "cy": 14, "r": 9 }], ["circle", { "cx": 14, "cy": 14, "r": 2.5 }], ["path", { "d": "M20 6l4 3-5 1" }]],
+  "parametry": [
+    { "id": "srednica", "nazwa": "Średnica", "typ": "mm", "min": 24, "max": 40, "wartosci": [24, 32, 40], "domyslnie": 32 },
+    { "id": "kierunek", "nazwa": "Toczy się", "typ": "lista", "opcje": [{ "id": "przod", "nazwa": "Do przodu" }, { "id": "tyl", "nazwa": "Do tyłu" }], "domyslnie": "przod" }
+  ],
+  "zmienne": { "szer": 1, "R": "srednica*MM/2", "W": "M - LUZ", "Z": "kierunek == 'przod' ? 1 : -1" },
+  "bryla": [
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "R - 3", "h": "W" },
+    { "ksztalt": "powtorz", "os": "y", "ile": 12, "elementy": [
+      { "ksztalt": "profil", "os": "y", "srodek": [0, 0, 0], "grubosc": "W", "punkty": [["-Z*4", "R - 4"], ["Z*4", "R - 4"], ["-Z*4", "R"]] }
+    ] },
+    { "ksztalt": "walec", "os": "y", "srodek": [0, 0, 0], "r": "M*0.55", "h": "W + 2" }
+  ],
+  "zaczepy": [
+    { "grupa": "piasta", "typ": "krzyzowy", "rola": "podstawa", "przelotowy": true, "dlugosc": "W + 2", "p": [0, 0, 0], "n": [0, 1, 0] }
+  ],
+  "mocowanie": [["piasta"]],
+  "naOsi": "szer",
+  "parami": true,
+  "zapadka": "Z",
+  "druk": { "gora": [0, 1, 0] }
+}

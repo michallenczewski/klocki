@@ -707,7 +707,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
     return new Jazda(mm, mech, tor, w, 300); };
   const jedz = (j, s) => { let maxKat = 0, minZ = 1e9; for (let i = 0; i < s * 60; i++) { j.krok(1 / 60); maxKat = Math.max(maxKat, Math.abs(j.s.kat)); minZ = Math.min(minZ, j.s.z); } return { maxKat, minZ }; };
   ok(Object.keys(TORY).length === 4 && Object.keys(TORY).every(t => odcinek(t, -3000, 3000).length > 0 && odcinek(t, 50000, 53000).length > 0 && odcinek(t, -3000, 3000).every(p => p.length === 4 && p[0] < p[1] && p[2] < p[3])), 'tory: cztery, z poprawnymi prostokątami');
-  const a = start('lazik', 'plasko'), zg = a.s.z; jedz(a, 0.5); ok(a.s.z < zg - 200, 'maszyna spada na tor z góry: ' + Math.round((zg - a.s.z) * 0.4) + ' mm');
+  const a = start('lazik', 'plasko'), zg = a.s.z; jedz(a, 0.5); ok(Math.abs(a.s.z - zg) < 12, 'maszyna staje tuż nad torem i osiada bez upadku (zgłoszenie 3.12.2026: chodzące przewracały się po spadku): ' + Math.round((zg - a.s.z) * 0.4) + ' mm');
   const z0 = a.s.z, x0 = a.s.x, ra = jedz(a, 3);
   ok(Math.abs(a.s.x - x0) > 800 && Math.abs(a.s.z - z0) < 8 && ra.maxKat < 0.2, 'łazik na płaskim jedzie prosto i się nie zapada: ' + Math.round(a.s.x * 0.4) + ' mm w 4 s');
   ok(Math.abs(Math.abs(a.s.vx) - 300 * Math.PI / 180 * 64 * 2.5 / 2) < 40, 'prędkość jazdy wynika z obrotów i średnicy kół: ' + Math.round(Math.abs(a.s.vx)));
@@ -735,7 +735,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   for (let kl = 0; kl < 1200 && !stanS; kl++) { stanS = sch.krok(1 / 60); szMax = Math.max(szMax, sch.s.z); if (sch.s.z >= szMax) szPo = Infinity; else szPo = Math.min(szPo, sch.s.z); }
   ok(!stanS && szMax > z0 + 34 * 5 && szMax < z0 + 34 * 9 && szPo < z0 + 34 * 1.5 && Math.abs(sch.s.x) > 450 + 170 * 12, 'schody idą w górę, a potem w dół: szczyt ' + Math.round((szMax - z0) * 0.4) + ' mm, potem zjazd do ' + Math.round((szPo - z0) * 0.4) + ' mm, droga ' + Math.round(Math.abs(sch.s.x) * 0.4) + ' mm');
   const d = start('koparka', 'plasko'); jedz(d, 0.5); const ms = new Model(kat); ms.dodaj('kadlub'); const mechs = new Mechanika(ms); mechs.przelicz(); const stoi = new Jazda(ms, mechs, 'plasko', null, 0), zs = stoi.s.z; jedz(stoi, 2);
-  ok(Number.isFinite(d.s.x) && Math.abs(stoi.s.x) < 5 && Math.abs(stoi.s.z - zs + 260) < 8, 'część bez napędu spada i stoi na torze i nie odlatuje: x ' + Math.round(stoi.s.x) + ', z ' + Math.round(stoi.s.z - zs));
+  ok(Number.isFinite(d.s.x) && Math.abs(stoi.s.x) < 5 && Math.abs(stoi.s.z - zs + 4) < 8, 'część bez napędu spada i stoi na torze i nie odlatuje: x ' + Math.round(stoi.s.x) + ', z ' + Math.round(stoi.s.z - zs));
   const e = start('pelzak', 'plasko'); jedz(e, 4); ok(Math.abs(e.s.x) > 200, 'pełzak pełznie na łapach: ' + Math.round(Math.abs(e.s.x) * 0.4) + ' mm w 4 s');
   const f = start('czworonog', 'plasko'); jedz(f, 6); ok(Math.abs(f.s.x) > 60 && [f.s.x, f.s.z, f.s.kat].every(Number.isFinite), 'czworonóg przestawia się na nogach: ' + Math.round(Math.abs(f.s.x) * 0.4) + ' mm w 6 s'); }
 
@@ -851,6 +851,14 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
   // recenzja 3.12.2026: model od Claude'a z silnikiem bez baterii nie przepada — ratunek zdejmuje silnik
   const m4 = new Model(kat); m4.zPliku(zNapedem('wozek')); m4.naped = null; const u4 = ratujModel(m4);
   ok(Array.isArray(u4) && !m4.elementy.some(e => e.typ === 'silnik') && probaModelu(m4).length === 0, 'ratunek zdejmuje silnik bez baterii i zostawia pojazd: ' + JSON.stringify(u4)); }
+
+/* --- kółko z zapadką (robak ma pełznąć, 3.12.2026): popchnięte do przodu toczy się, do tyłu się zapiera --- */
+{ const jedz = (typ, v0) => { const m = new Model(kat), b = m.dodaj('belka', null, { dl: 9 });
+    for (const z of ['otw:1', 'otw:7']) m.dodaj(typ, m.miejsca(typ, null, {}).find(x => x.el === b && x.z.id === z), typ === 'kolo-lego' ? { srednica: 30 } : {});
+    const me = new Mechanika(m); me.przelicz(); const j = new Jazda(m, me, 'plasko', null, 0); for (let i = 0; i < 60; i++) j.krok(1 / 30);
+    const x0 = j.s.x; j.s.vx = v0; for (let i = 0; i < 30; i++) j.krok(1 / 30); return j.s.x - x0; };
+  const p = jedz('kolko-zapadka', 300), t = jedz('kolko-zapadka', -300), k = jedz('kolo-lego', 300);
+  ok(p > 30 && Math.abs(t) < 8 && Math.abs(k) < 8, 'kółko z zapadką toczy się w jedną stronę, w drugą się zapiera; zwykłe koło bez napędu hamuje: ' + [p, t, k].map(Math.round).join(' / ')); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

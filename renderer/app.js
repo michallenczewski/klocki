@@ -293,8 +293,18 @@ function wyborNapedu() {
 // („Kierunek”, „Moc”). Dwa silniki na jednym układzie zębatek liczą się jak jeden (pierwszy).
 // Gaz: ile mocy dają silniki (procent). Jedna stała, raczej wolna prędkość, bez wyboru (Michał, 3.12.2026);
 // zmienia ją tylko polecenie sprawdzianów.
+// Prędkość silników (Michał, 3.12.2026: „chcę większy zakres prędkości, wywalmy żółwia, dajmy symbole szybciej/wolniej”):
+// stopnie mocy w procentach; najniższe to zwolnione tempo, w którym dobrze widać zęby. Start: 10%.
+const PREDKOSCI = [2, 5, 10, 20, 40, 70, 100];
 const GAZ_STALY = 10;
 let gaz = GAZ_STALY;
+function zmienPredkosc(o) {
+  const i = PREDKOSCI.indexOf(gaz), j = Math.max(0, Math.min(PREDKOSCI.length - 1, (i < 0 ? 2 : i) + o)), b = $(o < 0 ? '#wolniejBtn' : '#szybciejBtn');
+  if (PREDKOSCI[j] === gaz) { zagraj(b, 'nie'); return; }
+  gaz = PREDKOSCI[j]; zagraj(b, 'tak'); ustawGaz();
+  if (sam && tryb === 'buduj') { krecSam(false); krecSam('cicho'); }   // ruch w Buduj od razu w nowym tempie
+  glowny();
+}
 function silniki() {
   const out = [], grupy = new Set();
   if (!model.zasilany()) return out;   // bez skrzynki baterii silnik stoi
@@ -371,8 +381,7 @@ function ustawGaz() {
 // zwolnienie pokazu w „Pokręć”: prawdziwe silniki kręcą się za szybko, żeby było widać zęby — najszybsza część robi
 // najwyżej półtora obrotu na sekundę
 let zwolnienie = 1;
-// żółw: zwolnione tempo, żeby zobaczyć, jak pracują zębatki (Michał, 3.12.2026); zając (wyłączony) — zwykłe tempo
-const ZOLW = 0.2;
+// tempo czasu: zostało dla sprawdzianów (żółw usunięty — zwolnienie daje najniższa prędkość silników)
 let tempo = 1;
 function krecSilniki() {
   const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w) && !mech.zaSlimakiem(x.w)); if (!sl.length) return false;
@@ -423,7 +432,9 @@ function glowny() {
   if (!d) b.dataset.tip = _t(model.bezBaterii().length ? 'Silnik potrzebuje baterii. Przypnij pojemnik na baterie z półki „Silnik”.' : 'Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą.'); else delete b.dataset.tip;
   // w „Pokręć” i „Jedź” główny przycisk rusza maszynę, więc losowanie ma obok własny, mały
   // kostka obok „Maszyny”: nowa losowa maszyna w Buduj i w Jedź (w druku i w galerii schowana)
-  const tb = $('#tempoBtn'); tb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; tb.classList.toggle('on', tempo < 1); tb.setAttribute('aria-pressed', String(tempo < 1)); tb.setAttribute('aria-label', _t('Żółw: zwolnione tempo'));
+  // wolniej / szybciej: tylko gdy silnik naprawdę coś kręci (w druku schowane, ale trzymają miejsce)
+  { const sl = (tryb === 'buduj' || tryb === 'jedz') && !galeriaOtwarta && silniki().length > 0, k = PREDKOSCI.indexOf(gaz);
+    for (const [id, kon, napis] of [['#wolniejBtn', 0, 'Wolniej'], ['#szybciejBtn', PREDKOSCI.length - 1, 'Szybciej']]) { const b = $(id); b.hidden = !sl; b.classList.toggle('wyl', k === kon); b.setAttribute('aria-label', _t(napis) + ' · ' + gaz + '%'); b.dataset.tip2 = gaz + '%'; } }
   const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; lb.setAttribute('aria-label', _t('Losuj maszynę'));
   silBtnStan();
   const dd = d || { t: 'Start', i: IKONY.krec };
@@ -461,7 +472,8 @@ function przelaczSilnik() {
   const po = miejsceNaSilnik(); if (!po) return false;
   zmien(() => { model.zPliku(JSON.parse(JSON.stringify(po))); zaz = null; }, true); return true;
 }
-$('#tempoBtn').onclick = () => { tempo = tempo < 1 ? 1 : ZOLW; zagraj($('#tempoBtn'), 'tak'); glowny(); };
+$('#wolniejBtn').onclick = () => zmienPredkosc(-1);
+$('#szybciejBtn').onclick = () => zmienPredkosc(1);
 $('#silBtn').onclick = () => { if (przelaczSilnik()) zagraj($('#silBtn'), 'tak'); else { zagraj($('#silBtn'), 'nie'); toast(_t('W tej maszynie nie ma gdzie przypiąć silnika.')); } };
 $('#glowny').onclick = () => { if (tryb === 'druk') kolej(() => druk.zapisz3mf($('#glowny'))); else if (tryb === 'jedz') { if (jazda && jazda.stan) jazdaStart(); else if (jazda && jazda.zabawka) { jazda.popchnij(); if (!jRaf) jazdaRuch(true); } else jazdaRuch(!jRaf); } else krecSam(!sam); };
 // Losuj: nowy dziwny pojazd w miejsce obecnego (da się cofnąć)
@@ -562,7 +574,7 @@ function panel() {
   const pp = $('#pParam'); pp.textContent = '';
   const par = model.parametry(el);
   for (const p of c.parametry) {
-    if (c.silnik && p.id === 'moc') continue;   // prędkość silników jest stała (GAZ_STALY)
+    if (c.silnik && p.id === 'moc') continue;   // prędkością silników rządzą guziki wolniej / szybciej
     const w = document.createElement('div'); w.className = 'prm';
     if (p.typ === 'lista') {
       const r1 = document.createElement('div'), lab = document.createElement('span'); r1.className = 'r1'; lab.className = 'lab'; lab.textContent = _t(p.nazwa); r1.append(lab);

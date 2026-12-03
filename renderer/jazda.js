@@ -3,7 +3,8 @@
 // na obrysach części (obwody kół i zębatek, rogi belek); każdy punkt w przeszkodzie dostaje sprężystą siłę wypychającą
 // i tarcie — dlatego koło toczy pojazd, noga go przestawia, a szprycha wciąga na stopień.
 // To zabawa, nie obliczenia: bez sił w mechanizmie, bez wywracania na bok. Bez okna — działa też w node (sprawdziany).
-import { punkt } from './macierze.js';
+import { punkt, kierunek } from './macierze.js';
+import * as K from './katalog.js';
 const UTKNIECIE = 12;   // s bez postępu, po których jazda staje
 
 const G = 24525;          // przyspieszenie ziemskie w jednostkach LDraw na s² (9,81 m/s²)
@@ -28,7 +29,8 @@ export function odcinek(tor, x0, x1) {
   if (x0 < 0) o.push(...g(Math.max(0, -x1), -x0).map(([a, b, c, d]) => [-b, -a, c, d]));
   return o;
 }
-const START = 260;   // z tej wysokości (ok. 10 cm) maszyna spada na tor
+// maszyna staje tuż nad torem (dawniej spadała z 10 cm i chodzące się po tym przewracały — Michał, 3.12.2026)
+const START = 4;
 const OKNO = 1200;   // tor jest gotowy na tyle w każdą stronę od maszyny
 
 // punkty obrysu prostej bryły w układzie części
@@ -52,10 +54,15 @@ export class Jazda {
     this.model = model; this.mech = mech; this.tor = TORY[tor] ? tor : 'plasko'; this.srodek = null; this.pudla = []; this.ulozTor(0);
     this.naped = naped; this.predkosc = predkosc; this.dodatkowe = dodatkowe;
     this.lokalne = new Map();
+    // zapadka (kółko z zapadką; zgłoszenie Michała 3.12.2026 — robak ma pełznąć): część sunie swobodnie tylko w kierunku
+    // „zapadka” (wektor w jej układzie), w drugą stronę zapiera się pełnym tarciem
+    this.zapadki = new Map();
     for (const e of model.elementy) {
-      if (model.czesc(e).lacznik) continue;
+      const c = model.czesc(e); if (c.lacznik) continue;
       const p = []; for (const b of model.bryla(e)) if (b.rola !== 'otwor') p.push(...probki(b));
       if (p.length) this.lokalne.set(e.id, p);
+      // zapadka w przepisie: znak (1 albo −1) — w którą stronę kółko może się obracać wokół swojej osi (lokalne Y)
+      if (p.length && c.zapadka !== undefined) { try { const v = K.wartosc(model.kat, c, model.parametry(e), c.zapadka); if (Number.isFinite(v) && v) this.zapadki.set(e.id, Math.sign(v)); } catch (err) {} }
     }
     this.reset();
   }
@@ -105,6 +112,18 @@ export class Jazda {
     for (const d of this.dodatkowe) this.mech.krec(d.w, d.v * dt);
     const P1 = this.punkty(); if (P1.length !== P0.length) { this.P = P1; return; }
     const { cx, cz, I } = this.masa(P1), n = Math.max(1, Math.ceil(dt / this.dt)), h = dt / n, st = this.s, pudla = this.pudla;
+    // kierunek swobodny zapadki każdego punktu w układzie modelu (x, z); null — zwykłe tarcie
+    let zap = null;
+    if (this.zapadki.size) {
+      zap = []; const u = this.model.uklad();
+      // kółko obracające się dodatnio wokół osi a toczy się w stronę a × góra. Para kół na jednej osi: kierunek osi, na
+      // której siedzą (drugie koło pary jest odbiciem lustrzanym — jego własna oś patrzy w drugą stronę)
+      for (const [id, l] of this.lokalne) {
+        const zn = this.zapadki.get(id); let d = null;
+        if (zn) { const e = this.model.el(id), r = e.rodzic != null && this.model.el(e.rodzic), a = kierunek(u.get(r && r.typ === 'os' ? r.id : id).m, [0, 1, 0]), dx = zn * a[1]; if (Math.abs(dx) > 1e-3) d = [Math.sign(dx), 0]; }
+        for (let j = 0; j < l.length; j++) zap.push(d);
+      }
+    }
     for (let k = 0; k < n; k++) {
       const a = (k + 1) / n, c = Math.cos(st.kat), s = Math.sin(st.kat);
       let fx = 0, fz = -G, mom = 0;
@@ -127,7 +146,10 @@ export class Jazda {
         // prędkość punktu: ruch bryły + ruch mechanizmu
         const ux = (P1[i] - P0[i]) / dt, uz = (P1[i + 1] - P0[i + 1]) / dt, vx = st.vx + st.w * rz + ux * c + uz * s, vz = st.vz - st.w * rx - ux * s + uz * c;
         const vn = vx * nx + vz * nz, tx = nz, tz = -nx, vt = vx * tx + vz * tz;
-        const Fn = Math.max(0, (K_N * Math.min(gl, 12) - C_N * vn) / ile), Ft = Math.max(-MI * Fn, Math.min(MI * Fn, -C_T * vt / ile));
+        const Fn = Math.max(0, (K_N * Math.min(gl, 12) - C_N * vn) / ile);
+        // zapadka: w kierunku swobodnym prawie bez tarcia (kółko się toczy), w przeciwnym — pełne tarcie
+        let mi = MI; const zd = zap && zap[i / 2]; if (zd) { const dx = zd[0] * c + zd[1] * s, dz = -zd[0] * s + zd[1] * c; if (vt * (dx * tx + dz * tz) > 0) mi = MI * 0.04; }
+        const Ft = Math.max(-mi * Fn, Math.min(mi * Fn, -C_T * vt / ile));
         const Fx = Fn * nx + Ft * tx, Fz = Fn * nz + Ft * tz;
         fx += Fx; fz += Fz; mom += Fx * rz - Fz * rx;
       }
