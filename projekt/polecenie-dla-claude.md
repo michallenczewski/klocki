@@ -41,10 +41,10 @@ coś, w co Stefan zagra sam przez godzinę:
    i pilnuję jakości. Zapisuję i wypycham sam; wydanie tylko na jego prośbę.
 
 ## Kolejność (do odhaczenia)
-1. Zawieszenie z prawdziwych części: belka na kołku + amortyzator LEGO (zamiast wymyślonego „wahacza ze sprężyną”).
-2. Zestaw „do zbudowania w realu” dla jednej maszyny na baterię: lista części z numerami LEGO, pliki do druku,
+1. ✓ (4.12.2026) Zawieszenie z prawdziwych części: belka na kołku + amortyzator LEGO (zamiast wymyślonego „wahacza ze sprężyną”).
+2. W toku (4.12.2026: numery LEGO, ogniwa, PETG/PLA są; brak: pełna droga jednej maszyny w realu) — Zestaw „do zbudowania w realu” dla jednej maszyny na baterię: lista części z numerami LEGO, pliki do druku,
    wydruk kalibracyjny otworów (kilka luzów) dla P1S, zalecany materiał (PETG dla zębatek i osi).
-3. Pętla zabawy: wybierz maszynę → jedź po torze z klocków → zadanie z gwiazdkami (przejedź progi, wjedź na schody,
+3. W toku (4.12.2026: gwiazdki, rekord, podpowiedź i „Popraw maszynę” są; brak: zadania z ładunkiem) — Pętla zabawy: wybierz maszynę → jedź po torze z klocków → zadanie z gwiazdkami (przejedź progi, wjedź na schody,
    przewieź ładunek) → gdy się nie udało, program podpowiada, co poprawić w maszynie, i jednym kliknięciem wraca do
    budowania — po to, żeby Stefan miał cel i grał sam.
 4. Dopiero potem: dyferencjał ze skręcaniem, nowe maszyny, otoczenie toru.
