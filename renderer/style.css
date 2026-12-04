@@ -341,7 +341,12 @@ header button{-webkit-app-region:no-drag}
 body.galeria #polka,body.galeria #szuflada,body.galeria #pastylka,body.galeria #licznik,body.galeria #panel,body.galeria #mechPanel{display:none}
 #pusto.nad{background:var(--bg)}
 /* przełącznik silnika spokojny: włączony tylko podświetlony (pomarańczowy jest jeden — Start) */
-#pastylka #silBtn.on{background:var(--tab);color:var(--text)}
+#pastylka #silBtn.on,#pastylka #tylBtn.on{background:var(--tab);color:var(--text)}
+/* przełącznik w pastylce: reakcje włącz / wyłącz z rodzina/wzorzec_przyciskow.html (wbij, wyjmij) */
+.pk.wlacz>svg{animation:wbij .48s var(--spring)}
+.pk.wylacz>svg{animation:wyjmij .32s ease-out}
+@keyframes wbij{0%{transform:translateY(-5px) rotate(-28deg)}60%{transform:translateY(1px) rotate(4deg)}100%{transform:none}}
+@keyframes wyjmij{40%{transform:translateY(-3px) rotate(-14deg)}100%{transform:none}}
 #pastylka #wolniejBtn.wyl,#pastylka #szybciejBtn.wyl{opacity:.35}
 /* przełącznik „Silnik” schowany: maszyny „na korbę” nie mają silnika, a „na baterię” mają go zawsze (Michał, 3.12.2026) */
 #pastylka>#silBtn{display:none!important}

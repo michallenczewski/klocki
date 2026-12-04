@@ -219,10 +219,11 @@ export class Model {
     const cz = this.elementy.filter(e => !this.czesc(e).lacznik), pudla = new Map();
     // Wydajność (4.12.2026): pudełka części, która od ostatniego sprawdzenia się nie ruszyła (ta sama bryła, to samo
     // położenie), bierzemy z pamięci — przy kręceniu ruszają się zwykle tylko koła, zębatki i dźwignie.
-    const pam = this._pudlaPam || new Map(), pam2 = new Map();
+    const pam = this._pudlaPam || new Map(), pam2 = new Map(); const ruszone = new Set();   // części, których pudełka policzone od nowa
     for (const e of cz) {
       const pr0 = this.bryla(e), me = this.uklad().get(e.id).m, st = pam.get(e.id);
       if (st && st.pr0 === pr0 && st.scisle === scisle && st.m.every((v, i) => v === me[i])) { pudla.set(e.id, st.boxy); pam2.set(e.id, st); if (st.zaDuza) dodaj(e.id, 'Ta część nie zmieści się na stole drukarki (256 × 256 mm).'); continue; }
+      ruszone.add(e.id);
       const pr = pr0.filter(b => b.rola !== 'otwor');
       pudla.set(e.id, pr.map(b => {
         const box = this.pudlo(e, [b.ksztalt === 'kula' && !scisle ? { ...b, r: b.r * 0.75 } : b]); if (!box) return null;
@@ -265,11 +266,11 @@ export class Model {
       if (tak) spiete.add(s.a + ':' + s.b).add(s.b + ':' + s.a);
     }
     this._spietePam = pamS2;
-    for (let i = 0; i < cz.length; i++) for (let j = i + 1; j < cz.length; j++) {
-      const a = cz[i], b = cz[j];
+    // jedna para części: ostrzeżenia przez dodaj(id, napis) — tu zbierane dla pamięci par
+    const para = (a, b, dodaj) => {
       // część przypięta do drugiej styka się z nią ścianą — pudełka są na to za grube; tę parę sprawdzają bryły
       // (renderer/dokladnie.js przy dodawaniu, przegląd kolizji dla gotowych maszyn i biblioteki)
-      if (a.rodzic === b.id || b.rodzic === a.id || spiete.has(a.id + ':' + b.id)) continue;
+      if (a.rodzic === b.id || b.rodzic === a.id || spiete.has(a.id + ':' + b.id)) return;
       if (this.czesc(a).zebatka !== undefined && this.czesc(b).zebatka !== undefined) {
         // zębatki czołowe w jednej płaszczyźnie bliżej niż rozstaw zazębienia wchodzą w siebie (dalej to mechanika liczy zazębienie)
         // (także dwie zębatki w tym samym miejscu na jednej osi)
@@ -279,11 +280,11 @@ export class Model {
         if (rown && A.czol && B.czol && A.z > 0 && B.z > 0) {
           const d = [0, 1, 2].map(i => B.c[i] - A.c[i]), wz = d[0] * A.n[0] + d[1] * A.n[1] + d[2] * A.n[2], odl = Math.hypot(...d.map((v, i) => v - wz * A.n[i]));
           if (Math.abs(wz) <= 10 && odl < (A.z + B.z) * 1.25 - 1.5 && (odl > 1 || Math.abs(wz) < 9)) { dodaj(a.id, 'Ta zębatka wchodzi w drugą — stoją za blisko, żeby się zazębić.'); dodaj(b.id, 'Ta zębatka wchodzi w drugą — stoją za blisko, żeby się zazębić.'); }
-          continue;
+          return;
         }
         // osie pod kątem prostym (stożkowe, koronowa z czołową, ślimak) zazębia mechanika; pozostałe pary (np. dwie koronowe
         // obok siebie) sprawdzamy pudełkami jak zwykłe części (zgłoszenie 3.12.2026: dwie koronowe wchodziły w siebie)
-        if (!rown) continue;
+        if (!rown) return;
       }
       // para rodzic–dziecko styka się ścianą: tu wymagamy wyraźnego wejścia (jak w zwykłym trybie), nie dotyku
       const rd = a.rodzic === b.id || b.rodzic === a.id, P0 = PROG; if (rd) PROG = Math.max(PROG, 1.5);
@@ -291,10 +292,20 @@ export class Model {
       // szybkie odrzucenie (wydajność, 4.12.2026): części, których pudełka całe są daleko od siebie, nie wchodzą w siebie
       // (każda prosta bryła leży w pudełku całej części, a nachodza i tak zaczyna od tego samego sprawdzenia)
       const ca = cale.get(a.id), cb = cale.get(b.id);
-      if (!ca || !cb || ![0, 1, 2].every(k => Math.min(ca.max[k], cb.max[k]) - Math.max(ca.min[k], cb.min[k]) > PROG)) { PROG = P0; continue; }
+      if (!ca || !cb || ![0, 1, 2].every(k => Math.min(ca.max[k], cb.max[k]) - Math.max(ca.min[k], cb.min[k]) > PROG)) { PROG = P0; return; }
       const wchodzi = pudla.get(a.id).some(p => pudla.get(b.id).some(q => !(rd && (p.kula || q.kula)) && nachodza(p, q))); PROG = P0;
       if (wchodzi) { dodaj(a.id, 'Ta część wchodzi w inną.'); dodaj(b.id, 'Ta część wchodzi w inną.'); }
+    };
+    // Wydajność (4.12.2026): wynik pary, w której żadna część się nie ruszyła (te same pudełka, zob. wyżej), ten sam
+    // stan spięcia i rodzic — z pamięci; przy uginaniu zawieszenia liczymy tylko pary z ruszonymi częściami.
+    const paryPam = this._paryPam && this._paryScisle === scisle ? this._paryPam : new Map(), pary2 = new Map();
+    for (let i = 0; i < cz.length; i++) for (let j = i + 1; j < cz.length; j++) {
+      const a = cz[i], b = cz[j], kp = a.id + ':' + b.id, sp = spiete.has(kp), st = !ruszone.has(a.id) && !ruszone.has(b.id) && paryPam.get(kp);
+      if (st && st.sp === sp && st.ra === a.rodzic && st.rb === b.rodzic) { for (const [id, t] of st.w) dodaj(id, t); pary2.set(kp, st); continue; }
+      const w = []; para(a, b, (id, t) => w.push([id, t])); for (const [id, t] of w) dodaj(id, t);
+      pary2.set(kp, { sp, ra: a.rodzic, rb: b.rodzic, w });
     }
+    this._paryPam = pary2; this._paryScisle = scisle;
     // Oś, która przechodzi przez bryłę części, a nie przez jej otwór: w prawdziwym modelu tak się nie da.
     // Nie liczą się części nasadzone na tę oś ani ta, w której otworze oś siedzi.
     for (const os of this.elementy) {

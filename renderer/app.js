@@ -298,6 +298,15 @@ function wyborNapedu() {
 const PREDKOSCI = [2, 5, 10, 20, 40, 70, 100];
 const GAZ_STALY = 10;
 let gaz = GAZ_STALY;
+// Do tyłu (Michał, 4.12.2026: „potrzebujemy przełącznika jazdy przód / tył”): wszystkie silniki kręcą w drugą stronę
+// (w Jedź i przy Start w Buduj); zabawkę bez silnika popycha w drugą stronę. Zmiana w trakcie jazdy działa od razu.
+let wstecz = false;
+function przelaczTyl() {
+  wstecz = !wstecz; zagraj($('#tylBtn'), wstecz ? 'wlacz' : 'wylacz'); ustawGaz();
+  if (jazda && jazda.zabawka) jazda.zabawka = -jazda.zabawka;
+  if (sam && tryb === 'buduj') { krecSam(false); krecSam('cicho'); }
+  glowny();
+}
 function zmienPredkosc(o) {
   const i = PREDKOSCI.indexOf(gaz), j = Math.max(0, Math.min(PREDKOSCI.length - 1, (i < 0 ? 2 : i) + o)), b = $(o < 0 ? '#wolniejBtn' : '#szybciejBtn');
   if (PREDKOSCI[j] === gaz) { zagraj(b, 'nie'); return; }
@@ -314,7 +323,7 @@ function silniki() {
     if (!w || grupy.has(w.grupa)) continue; grupy.add(w.grupa);
     const par = model.parametry(e); let obroty = 300; try { obroty = wartoscCzesci(kat, c, par, typeof c.silnik === 'object' ? c.silnik.obroty : 300); } catch (err) {}
     // prędkość wszystkich silników ustawia „gaz” (guziki w Jedź), od najmniejszych obrotów; moc w przepisie zostaje w pliku
-    const kier = par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1, moc = gaz / 100;
+    const kier = (par.bieg === 'tyl' ? -1 : par.bieg === 'stop' ? 0 : 1) * (wstecz ? -1 : 1), moc = gaz / 100;
     out.push({ el: e, w, obroty: obroty * moc * kier, v: obroty * 6 * moc * kier });
   }
   return out;
@@ -377,7 +386,7 @@ function jazdaStart(zostawRade) {
   // maszyna z silnikiem rusza się tylko tym, co kręci silnik (z prawdziwymi obrotami); bez silnika koła kręcą się same
   if (maSilnik && model.zasilany()) jazda = new Jazda(model, mech, jTor, sl[0] ? sl[0].w : null, sl[0] ? sl[0].v : 0, sl.slice(1).map(x => ({ w: x.w, v: x.v })));
   else {   // bez silnika: zabawka — stoi, a główny guzik ją popycha (koła się toczą, maszyna powoli zwalnia)
-    const kola = napedKol(null); jazda = new Jazda(model, mech, jTor, kola ? kola.w : null, 0, []); jazda.jakoZabawka(kola ? kola.v * 1.6 : 0);
+    const kola = napedKol(null); jazda = new Jazda(model, mech, jTor, kola ? kola.w : null, 0, []); jazda.jakoZabawka(kola ? kola.v * 1.6 * (wstecz ? -1 : 1) : 0);
     if (!kola) toast(_t(maSilnik ? 'Silnik potrzebuje baterii. Przypnij pojemnik na baterie z półki „Silnik”.' : 'Bez silnika i bez kół maszyna sama nie pojedzie.'));
   }
   if (maSilnik && silnikBezRoboty(model, mech)) toast(_t('Silnik niczego nie napędza. Przypnij go do ramy i połącz z kołami.'));
@@ -415,7 +424,7 @@ function trybJedz(v) {
 $('#jOdNowa').onclick = () => { if (tryb === 'jedz') jazdaStart(); };
 // nowy gaz w trakcie jazdy: silniki kręcą się od razu szybciej albo wolniej (te same, w tej samej kolejności co przy starcie)
 function ustawGaz() {
-  if (!jazda || jazda.zabawka) return;
+  if (!jazda || jazda.zabawka !== undefined) return;   // zabawka (także bez kół: 0) nie ma silników do zmiany
   const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w)); if (!sl.length) return;
   jazda.predkosc = sl[0].v; jazda.dodatkowe = sl.slice(1).map(x => ({ w: x.w, v: x.v }));
 }
@@ -476,7 +485,9 @@ function glowny() {
   // kostka obok „Maszyny”: nowa losowa maszyna w Buduj i w Jedź (w druku i w galerii schowana)
   // wolniej / szybciej: tylko gdy silnik naprawdę coś kręci (w druku schowane, ale trzymają miejsce)
   { const sl = (tryb === 'buduj' || tryb === 'jedz') && !galeriaOtwarta && silniki().length > 0, k = PREDKOSCI.indexOf(gaz);
-    for (const [id, kon, napis] of [['#wolniejBtn', 0, 'Wolniej'], ['#szybciejBtn', PREDKOSCI.length - 1, 'Szybciej']]) { const b = $(id); b.hidden = !sl; b.classList.toggle('wyl', k === kon); b.setAttribute('aria-label', _t(napis) + ' · ' + gaz + '%'); b.dataset.tip2 = gaz + '%'; } }
+    for (const [id, kon, napis] of [['#wolniejBtn', 0, 'Wolniej'], ['#szybciejBtn', PREDKOSCI.length - 1, 'Szybciej']]) { const b = $(id); b.hidden = !sl; b.classList.toggle('wyl', k === kon); b.setAttribute('aria-label', _t(napis) + ' · ' + gaz + '%'); b.dataset.tip2 = gaz + '%'; }
+    // do tyłu: gdy coś kręci silnik, a w Jedź także zabawkę bez silnika (popychaną)
+    const tb = $('#tylBtn'); tb.hidden = !(sl || (tryb === 'jedz' && !galeriaOtwarta && jazda && jazda.zabawka)); tb.classList.toggle('on', wstecz); tb.setAttribute('aria-pressed', String(wstecz)); tb.setAttribute('aria-label', _t('Do tyłu')); }
   const lb = $('#losBtn'); lb.hidden = !(tryb === 'buduj' || tryb === 'jedz') || galeriaOtwarta; lb.setAttribute('aria-label', _t('Losuj maszynę'));
   silBtnStan();
   const dd = d || { t: 'Start', i: IKONY.krec };
@@ -514,6 +525,7 @@ function przelaczSilnik() {
   const po = miejsceNaSilnik(); if (!po) return false;
   zmien(() => { model.zPliku(JSON.parse(JSON.stringify(po))); zaz = null; }, true); return true;
 }
+$('#tylBtn').onclick = przelaczTyl;
 $('#wolniejBtn').onclick = () => zmienPredkosc(-1);
 $('#szybciejBtn').onclick = () => zmienPredkosc(1);
 $('#silBtn').onclick = () => { if (przelaczSilnik()) zagraj($('#silBtn'), 'tak'); else { zagraj($('#silBtn'), 'nie'); toast(_t('W tej maszynie nie ma gdzie przypiąć silnika.')); } };
@@ -1333,6 +1345,6 @@ window.klockiTest = {
   claude: toggleClaude, claudeWyslij, claudeBierz, claudeStan: () => ({ trwa: claudeTrwa, ma: claudeMa && { rodzaj: claudeMa.rodzaj, nazwa: claudeMa.nazwa }, stan: $('#claudeStan').textContent, bledy: [...document.querySelectorAll('#claudeBledy .ostrz')].map(d => d.textContent), wlasne: wlasne().map(c => c.id) }),
   baza: b => { if (b) ustawBaze(b); return baza; },
   tempo: v => { if (v !== undefined) { tempo = v; glowny(); } return tempo; },
-  najedz: i => { viewer.podswietl(-1); viewer.podswietl(i); return viewer.duch.children.length; }, gaz: g => { if (g !== undefined) { gaz = g; ustawGaz(); } return gaz; }, silnik: przelaczSilnik, silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
+  najedz: i => { viewer.podswietl(-1); viewer.podswietl(i); return viewer.duch.children.length; }, gaz: g => { if (g !== undefined) { gaz = g; ustawGaz(); } return gaz; }, tyl: () => { przelaczTyl(); return wstecz; }, silnik: przelaczSilnik, silniki: () => silniki().map(x => ({ el: x.el.id, obroty: x.obroty, v: x.v })), zwolnienie: () => zwolnienie,
   theme: setTheme, lang: changeLang, keys: toggleKeys, dop: toggleDop, dopasowanie: (o, k) => { if (o !== undefined) dop.otwor = o; if (k !== undefined) dop.krzyz = k; zastosujDopasowanie(true); return { ...dop }; }, probka: zapiszProbke, settings: () => toggleMenu($('#setBtn'), settingsRows()),
 };

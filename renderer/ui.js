@@ -10,7 +10,7 @@ export function keyText(k) {
   return (p.includes('alt') ? '⌥' : '') + (p.includes('shift') ? '⇧' : '') + (p.includes('mod') ? '⌘' : '') + p.filter(x => !/^(mod|shift|alt)$/.test(x)).map(x => ({ Backspace: '⌫' })[x] || x).join('');
 }
 
-export function zagraj(b, klasa) { b.classList.remove('tak', 'nie'); void b.offsetWidth; b.classList.add(klasa); }
+export function zagraj(b, klasa) { b.classList.remove('tak', 'nie', 'wlacz', 'wylacz'); void b.offsetWidth; b.classList.add(klasa); }
 
 // Wciśnięcie: klasa .wcis zamiast :active, trzymana co najmniej 90 ms
 document.addEventListener('pointerdown', e => {

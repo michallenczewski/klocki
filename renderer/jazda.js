@@ -175,7 +175,14 @@ export class Jazda {
     for (const d of this.dodatkowe) this.mech.krec(d.w, d.v * dt);
     const P1 = this.punkty(); if (P1.length !== P0.length) { this.P = P1; return; }
     const { cx, cy, cz, I, Ir } = this.masa(P1), n = Math.max(1, Math.ceil(dt / (this.zaw.length ? this.dt / KROK_ZAW : this.dt))), h = dt / n,   // z zawieszeniem drobniejszy krok (lekki wahacz na sztywnym styku)
-      st = this.s, pudla = this.pudla;
+      st = this.s;
+    // Wydajność (4.12.2026): tylko pudła toru w zasięgu maszyny, a punkt wyżej niż najwyższe z nich nie dotyka toru —
+    // te pomijamy bez liczenia (wynik ten sam: takie pary i tak nie dawały styku). Zasięg z zapasem na ruch w tej klatce
+    // i na uginanie wahaczy.
+    let R2 = 0; for (const Pp of [P0, P1]) for (let i = 0; i < Pp.length; i += 3) R2 = Math.max(R2, (Pp[i] - cx) ** 2 + (Pp[i + 1] - cy) ** 2 + (Pp[i + 2] - cz) ** 2);
+    const zasieg = Math.sqrt(R2) * (this.zaw.length ? 3 : 1) + Math.abs(st.vx) * dt * 2 + 400;   // wahacz do 0,8 rad w klatce, odbicie w podkrokach
+    const pudla = this.pudla.filter(p => p[1] > st.x - zasieg && p[0] < st.x + zasieg);
+    let gora = -Infinity; for (const p of pudla) gora = Math.max(gora, p[3]);
     // kierunek swobodny zapadki każdego punktu w układzie modelu (x, z); null — zwykłe tarcie
     let zap = null;
     if (this.zapadki.size) {
@@ -199,6 +206,7 @@ export class Jazda {
         if (zw && zw.th !== zw.thP) { const q = obrotWokol([px, py, pz], zw.w.p, zw.w.os, zw.th - zw.thP); px = q[0]; py = q[1]; pz = q[2]; }
         const mx = px - cx, my = py - cy, mz = pz - cz;
         const y1 = my * cr - mz * sr, z1 = my * sr + mz * cr, rx = mx * c + z1 * s, ry = y1, rz = -mx * s + z1 * c, X = st.x + rx, Y = ry, Z = st.z + rz;
+        if (Z >= gora) continue;   // ponad wszystkimi pudłami w zasięgu
         let gl = 0, nx = 0, nz = 1;
         // pudło toru: [x0, x1, z0, z1] na całą szerokość albo [x0, x1, z0, z1, y0, y1] — przeszkoda na części szerokości
         for (const pu of pudla) {
@@ -237,7 +245,7 @@ export class Jazda {
     }
     this.P = P1; this.czas += dt;
     // wynik uginania do mechanizmu (rysunek i następna klatka); gdy mechanizm nie pozwala — zostaje, jak był
-    if (this.zaw.length) { let zm = false; for (const z of this.zaw) { const d = z.th - z.thP; if (Math.abs(d) < 1e-5) continue; const ok = this.mech.krec(z.w, d * 180 / Math.PI); if (ok) zm = true;
+    if (this.zaw.length) { let zm = false; for (const z of this.zaw) { const d = z.th - z.thP; if (Math.abs(d) < 1e-5) continue; const ok = this.mech.krec(z.w, d * 180 / Math.PI, true); if (ok) zm = true;
       // ugięcie odczytane z mechanizmu: amortyzator na końcu skoku zatrzymuje belkę wcześniej niż granica ±0,4 rad
       const r = ((((this.mech.wez(z.w) - z.k0) % 360) + 540) % 360 - 180) * Math.PI / 180; if (!ok || Math.abs(r - z.th) > 1e-4) z.om = 0; z.th = z.thP = r; } if (zm) this.P = this.punkty(); }
     if (![st.x, st.z, st.kat, st.vx, st.vz, st.w, st.roll, st.wr].every(Number.isFinite)) { this.reset(); return null; }   // coś poszło źle: od nowa

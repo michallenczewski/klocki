@@ -327,8 +327,13 @@ export class Mechanika {
   // false, gdy mechanizm jest zablokowany albo doszedł do końca ruchu
   // Ruch zatrzymuje się też na przeszkodzie: gdyby po kroku coś nowego w coś weszło (część w część, oś w belkę),
   // krok jest cofany — tak jak w prawdziwym modelu ramię oprze się o podwozie, a lufa o antenę.
-  krec(w, delta) {
+  // bezKolizji: bez sprawdzania przeszkód (jazda: drobne ugięcia zawieszenia co klatkę; wydajność, 4.12.2026). Ugięcie
+  // ogranicza skok amortyzatora (stary wahacz bez amortyzatora — tylko ±0,4 rad w jazda.js), a przegląd kolizji sprawdza
+  // zawieszenie gotowych maszyn w całym zakresie; w maszynie własnej koło może w jeździe wejść w ramę (program ostrzega,
+  // nie zabrania).
+  krec(w, delta, bezKolizji = false) {
     if (this.zablokowana(w) || this.zaSlimakiem(w)) return false;
+    if (bezKolizji) return this.rusz2(w, delta);
     const start = [...this.wirniki.values()].map(x => [x, this.wez(x)]), liny = (this.model.pasy || []).map(p => [p, p.nawin]), przedtem = new Set(this.model.uwagi().keys());
     const wynik = this.rusz2(w, delta);
     if (wynik) { let nowa = false; for (const id of this.model.uwagi().keys()) if (!przedtem.has(id)) { nowa = true; break; } if (nowa) { for (const [x, v] of start) this.daj(x, v); for (const [p, n] of liny) p.nawin = n; this.model.zmiana(); return false; } }
