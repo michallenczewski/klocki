@@ -240,57 +240,101 @@ export class Viewer {
   }
   // Tor do jazdy (Michał, 3–4.12.2026: „cały tor z klocków LEGO”, płynne budowanie, zabawne elementy przy drodze).
   // Pudła z fizyki: [x0, x1, z0, z1] na całą szerokość albo [x0, x1, z0, z1, y0, y1] na część. Rysujemy je jako
-  // płyty i klocki LEGO z wypustkami w rastrze 8 mm. Tor dzielimy w stałych miejscach co 32 wypustki (jak płyta 32 × 32),
-  // więc kawałek toru pojawia się i znika zawsze w tym samym miejscu; nowy kawałek wyrasta z dołu (animujTor).
-  // Tor ma 42 cm szerokości. Przy jego brzegu (17,5 cm od środka, poza kołami maszyn) czasem stoi coś z klocków
-  // (kaktus, latarnia, drzewko, pachołek, znak) — tylko dla oka, fizyka tego nie widzi (Michał, 4.12.2026: ozdoby na torze,
-  // nie w powietrzu obok).
+  // płytki i klocki LEGO z wypustkami w rastrze 8 mm.
+  // Tor układa się z małych płytek 8 × 8 wypustek (Michał, 4.12.2026: „dużo ładniej z dużo mniejszych kawałków”), w
+  // stałej siatce, więc płytka pojawia się i znika zawsze w tym samym miejscu. Nowe płytki wyrastają z dołu jedna po
+  // drugiej, od strony gotowego toru (animujTor). Wszystkie płytki to jedna siatka powielona (InstancedMesh), a wypustki
+  // druga — dwa rysowania na cały tor, niezależnie od liczby płytek; płytki dzieli wąska szczelina zamiast obrysu.
+  // Tor ma 44,8 cm szerokości (7 płytek). Przy jego brzegu (17,5 cm od środka, poza kołami maszyn) czasem stoi coś
+  // z klocków (kaktus, latarnia, drzewko, pachołek, znak) — tylko dla oka, fizyka tego nie widzi.
   pokazTor(pudla) {
     this.stol.visible = !pudla && this.tryb !== 'druk';
-    if (!pudla) { if (this.tor) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); this.tor = null; this.torKafle = null; } this.redraw(); return; }
+    if (!pudla) { this.usunTor(); this.redraw(); return; }
     this._pudla = pudla;
-    if (this.tor && this._torMotyw !== this.motyw) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.tor = null; }   // nowy motyw: kolory od nowa
+    if (this.tor && this._torMotyw !== this.motyw) this.usunTor();   // nowy motyw: kolory od nowa
     if (!this.tor) { this.tor = new THREE.Group(); this.scene.add(this.tor); this.torKafle = new Map(); this._torMotyw = this.motyw; }
-    const SZ = 420, DNO = -200, KR = 20, PL = 640, teraz = performance.now(), ciemny = this.motyw !== 'light';
+    const KAF = 160, SZ = 448, Y1 = SZ / 2 / LDU, DNO = -200, KR = 20, PL = 640, teraz = performance.now(), ciemny = this.motyw !== 'light';
     const SZARY = ciemny ? 0x63666c : 0xa0a5a9, KOLORY = [0xc91a09, 0x0055bf, 0xf2cd37, 0x237841, 0xfe8a18, ciemny ? 0xc9c9cc : 0xf4f4f4], hash = n => { let h = Math.imul(n | 0, 2654435761) >>> 0; h = (h ^ (h >>> 15)) >>> 0; return h; };   // zawsze ≥ 0 (recenzja 4.12.2026: ujemne dawały białe klocki)
     const kafle = new Map(), dodaj = (k, opis) => kafle.set(k, opis);
-    // całą szerokość: przedziały między wszystkimi krawędziami pudeł i granicami płyt (co 640 jednostek)
+    // podział przedziału [a, b] liniami siatki co KAF
+    const tnij = (a, b) => { const out = []; let p = a; for (let g = Math.floor(a / KAF) * KAF + KAF; g < b; g += KAF) { out.push([p, g]); p = g; } out.push([p, b]); return out; };
+    const wiersze = Array.from({ length: Math.round(2 * Y1 / KAF) }, (_, k) => [-Y1 + k * KAF, -Y1 + (k + 1) * KAF]);   // 7 płytek w poprzek
+    // płytki na całą szerokość: przedziały między wszystkimi krawędziami pudeł, pocięte siatką wzdłuż i w poprzek
     const pelne = pudla.filter(p => p.length < 6), lo = Math.min(...pelne.map(p => p[0])), hi = Math.max(...pelne.map(p => p[1]));
-    const xs = [...new Set([...pelne.flatMap(p => [p[0], p[1]]), ...Array.from({ length: Math.ceil((hi - lo) / PL) + 1 }, (_, i) => Math.floor(lo / PL) * PL + i * PL).filter(x => x > lo && x < hi)])].sort((a, b) => a - b);
+    const xs = [...new Set(pelne.flatMap(p => [p[0], p[1]]))].sort((a, b) => a - b);
     for (let i = 0; i + 1 < xs.length; i++) {
       const sr = (xs[i] + xs[i + 1]) / 2; let wierzch = null;
       for (const p of pelne) if (sr > p[0] && sr < p[1] && (!wierzch || p[3] > wierzch[3])) wierzch = p;
       if (!wierzch) continue;
-      // przeszkoda (pudło od z ≥ 0) to kolorowy klocek na szarej płycie; ziemia (schody, dziury) — szara aż do spodu
+      // przeszkoda (pudło od z ≥ 0) to kolorowy klocek na szarej płytce; ziemia (schody, dziury) — szara aż do spodu
       const przeszkoda = wierzch[2] >= 0; let pod = null; if (przeszkoda) for (const p of pelne) if (p !== wierzch && sr > p[0] && sr < p[1] && p[2] < 0 && (!pod || p[3] > pod[3])) pod = p;
-      if (przeszkoda) { if (pod) dodaj('p' + xs[i] + '|' + xs[i + 1] + '|' + pod[3], { x0: xs[i], x1: xs[i + 1], z0: DNO, z1: pod[3], y0: -SZ / 2 / LDU, y1: SZ / 2 / LDU, kolor: SZARY });
-        dodaj('k' + xs[i] + '|' + xs[i + 1] + '|' + wierzch[3], { x0: xs[i], x1: xs[i + 1], z0: wierzch[2], z1: wierzch[3], y0: -SZ / 2 / LDU, y1: SZ / 2 / LDU, kolor: KOLORY[hash(Math.round(wierzch[0] / KR)) % KOLORY.length] }); }
-      else dodaj('p' + xs[i] + '|' + xs[i + 1] + '|' + wierzch[3], { x0: xs[i], x1: xs[i + 1], z0: DNO, z1: wierzch[3], y0: -SZ / 2 / LDU, y1: SZ / 2 / LDU, kolor: SZARY });
+      const kolorP = KOLORY[hash(Math.round(wierzch[0] / KR)) % KOLORY.length];
+      for (const [x0, x1] of tnij(xs[i], xs[i + 1])) for (const [y0, y1] of wiersze) {
+        const szary = { kolor: SZARY, jasn: 0.94 + (hash(Math.round(x0 / KAF) * 31 + Math.round(y0 / KAF)) % 13) / 100 };   // płytki odrobinę różnią się jasnością
+        if (!przeszkoda || pod) dodaj('p' + x0 + '|' + x1 + '|' + y0 + '|' + (przeszkoda ? pod[3] : wierzch[3]), { x0, x1, y0, y1, z0: DNO, z1: przeszkoda ? pod[3] : wierzch[3], ...szary });
+        if (przeszkoda) dodaj('k' + x0 + '|' + x1 + '|' + y0 + '|' + wierzch[3], { x0, x1, y0, y1, z0: wierzch[2], z1: wierzch[3], kolor: kolorP, jasn: 1 });
+      }
     }
-    // na części szerokości: kolorowe klocki
-    for (const p of pudla.filter(p => p.length > 5)) dodaj('c' + p.join('|'), { x0: p[0], x1: p[1], z0: p[2], z1: p[3], y0: Math.max(p[4], -SZ / 2 / LDU), y1: Math.min(p[5], SZ / 2 / LDU), kolor: KOLORY[hash(Math.round(p[0] / KR) + 7) % KOLORY.length] });
+    // na części szerokości: kolorowe klocki (w całości)
+    for (const p of pudla.filter(p => p.length > 5)) dodaj('c' + p.join('|'), { x0: p[0], x1: p[1], z0: p[2], z1: p[3], y0: Math.max(p[4], -Y1), y1: Math.min(p[5], Y1), kolor: KOLORY[hash(Math.round(p[0] / KR) + 7) % KOLORY.length], jasn: 1 });
     // przy drodze: co kilka płyt jakiś element z klocków, raz po lewej, raz po prawej
     for (let c = Math.floor(lo / PL); c * PL < hi; c++) { const h = hash(c + 1000); if (h % 3) continue; const x = c * PL + 200 + (h >>> 4) % 240; let zz = -Infinity; for (const p of pelne) if (x >= p[0] && x <= p[1] && p[2] < 0) zz = Math.max(zz, p[3]); if (zz === -Infinity) continue;   // nad dziurą nic nie stoi
-      dodaj('d' + c + '|' + zz, { ozdoba: ['kaktus', 'latarnia', 'drzewko', 'pachołek', 'znak'][h % 5], x, z: zz, y: (h >>> 9) & 1 ? 1 : -1, kolor: 0 }); }
-    // usuwamy kafle spoza okna, dokładamy nowe (z czasem narodzin do animacji)
-    for (const [k, o] of this.torKafle) if (!kafle.has(k)) { this.tor.remove(o.g); o.g.traverse(x => { if (x.isInstancedMesh) x.dispose(); if (x.geometry && x.geometry !== Viewer.wypustka) x.geometry.dispose(); if (x.material) x.material.dispose(); }); this.torKafle.delete(k); }
-    const pierwszy = !this.torKafle.size;
-    for (const [k, opis] of kafle) if (!this.torKafle.has(k)) { const g = opis.ozdoba ? this.ozdoba(opis, ciemny) : this.klocekToru(opis, KR); this.tor.add(g); this.torKafle.set(k, { g, ur: pierwszy ? 0 : teraz }); }
-    this.animujTor(); this.redraw();
-  }
-  // klocek (albo płyta) toru z wypustkami na wierzchu; jednostki LDraw na wejściu
-  klocekToru(o, KR) {
-    const g = new THREE.Group(), w = (o.x1 - o.x0) * LDU, d = (o.y1 - o.y0) * LDU, h = (o.z1 - o.z0) * LDU, mat = new THREE.MeshLambertMaterial({ color: o.kolor });
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), mat); b.position.set((o.x0 + o.x1) / 2 * LDU, (o.y0 + o.y1) / 2 * LDU, (o.z0 + o.z1) / 2 * LDU); g.add(b);
-    b.add(new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry, 20), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 })));
-    // wypustki w rastrze 8 mm (20 jednostek), tylko tam, gdzie mieszczą się całe
-    const xs = [], ys = []; for (let x = Math.ceil((o.x0 + 6) / KR - 0.5) * KR + KR / 2; x + 6 <= o.x1; x += KR) if (x - 6 >= o.x0) xs.push(x); for (let y = Math.ceil((o.y0 + 6) / KR - 0.5) * KR + KR / 2; y + 6 <= o.y1; y += KR) if (y - 6 >= o.y0) ys.push(y);
-    if (xs.length && ys.length) {
-      const st = new THREE.InstancedMesh(Viewer.wypustka || (Viewer.wypustka = new THREE.CylinderGeometry(2.4, 2.4, 1.8, 14).rotateX(Math.PI / 2)), mat, xs.length * ys.length), M = new THREE.Matrix4(); let i = 0;
-      for (const x of xs) for (const y of ys) { M.makeTranslation(x * LDU, y * LDU, o.z1 * LDU + 0.9); st.setMatrixAt(i++, M); }
-      g.add(st);
+      dodaj('d' + c + '|' + zz, { ozdoba: ['kaktus', 'latarnia', 'drzewko', 'pachołek', 'znak'][h % 5], x, x0: x, x1: x, z: zz, y: (h >>> 9) & 1 ? 1 : -1, kolor: 0 }); }
+
+    // co zostaje, co znika, co dochodzi: nowe płytki rosną po kolei od strony toru, który już stoi
+    // komórka siatki płytki: płytka przy brzegu okna toru zmienia długość, gdy okno się przesuwa — w tej samej komórce,
+    // na tej samej wysokości stoi dalej, bez wyrastania od nowa (recenzja 4.12.2026)
+    const komorka = (k, o) => k[0] + Math.floor((o.x0 + o.x1) / 2 / KAF) + '|' + o.y0 + '|' + o.z1;
+    const stare = this.torKafle, staly = new Set(); let ex0 = Infinity, ex1 = -Infinity;
+    for (const [k, o] of stare) { if (!kafle.has(k)) { if (o.g) { this.tor.remove(o.g); o.g.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } else if (!o.ur) staly.add(komorka(k, o.opis)); stare.delete(k); } else if (!o.opis.ozdoba) { ex0 = Math.min(ex0, o.opis.x0); ex1 = Math.max(ex1, o.opis.x1); } }
+    const pierwszy = !stare.size || !Number.isFinite(ex0);   // nic z toru nie zostało: cały od razu
+    for (const [k, opis] of kafle) {
+      if (stare.has(k)) continue;
+      const sx = (opis.x0 + opis.x1) / 2, d = pierwszy ? 0 : sx > ex1 ? sx - ex1 : sx < ex0 ? ex0 - sx : 0;
+      const op = d * 0.7 + ((opis.y0 || 0) + Y1) / KAF * 30 + hash(Math.round(sx) + Math.round(opis.y0 || 0) * 7) % 60;   // ms: dalej od toru — później
+      const o = { opis, ur: pierwszy || (!opis.ozdoba && staly.has(komorka(k, opis))) ? 0 : teraz + op };
+      if (opis.ozdoba) { o.g = this.ozdoba(opis, ciemny); this.tor.add(o.g); }
+      stare.set(k, o);
     }
-    return g;
+    this.ulozTor(); this._torRosnie = this.animujTor(); this.redraw();
+  }
+  // płytki i wypustki toru do dwóch siatek powielonych (InstancedMesh); wołane, gdy tor się zmienił
+  ulozTor() {
+    const kafle = [...this.torKafle.values()].filter(o => !o.opis.ozdoba), KR = 20;
+    // wypustki: w rastrze 8 mm, tylko tam, gdzie mieszczą się całe
+    let ileW = 0;
+    for (const o of kafle) { const p = o.opis, xs = [], ys = [];
+      for (let x = Math.ceil((p.x0 + 6) / KR - 0.5) * KR + KR / 2; x + 6 <= p.x1; x += KR) if (x - 6 >= p.x0) xs.push(x);
+      for (let y = Math.ceil((p.y0 + 6) / KR - 0.5) * KR + KR / 2; y + 6 <= p.y1; y += KR) if (y - 6 >= p.y0) ys.push(y);
+      o.w0 = ileW; o.xs = xs; o.ys = ys; ileW += xs.length * ys.length; }
+    const siatka = (stara, geo, n, mat) => {
+      if (stara && stara.instanceMatrix.count >= n) { stara.count = n; return stara; }
+      if (stara) { this.tor.remove(stara); stara.dispose(); }
+      const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.3) + 16); m.count = n; m.frustumCulled = false; this.tor.add(m); return m;
+    };
+    if (!this._torMat) this._torMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    if (!Viewer.kostka) Viewer.kostka = new THREE.BoxGeometry(1, 1, 1);
+    if (!Viewer.wypustka) Viewer.wypustka = new THREE.CylinderGeometry(2.4, 2.4, 1.8, 14).rotateX(Math.PI / 2);
+    this._torP = siatka(this._torP, Viewer.kostka, kafle.length, this._torMat);
+    this._torW = siatka(this._torW, Viewer.wypustka, ileW, this._torMat);
+    const c = new THREE.Color();
+    kafle.forEach((o, i) => { o.i = i; c.set(o.opis.kolor).multiplyScalar(o.opis.jasn || 1); this._torP.setColorAt(i, c); for (let j = 0; j < o.xs.length * o.ys.length; j++) this._torW.setColorAt(o.w0 + j, c); this.ustawKafel(o, 1); });
+    for (const m of [this._torP, this._torW]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this._torLista = kafle;
+  }
+  // położenie płytki i jej wypustek; e — postęp wyrastania (0 — jeszcze jej nie ma, 1 — stoi)
+  ustawKafel(o, e) {
+    const p = o.opis, M = Viewer._m || (Viewer._m = new THREE.Matrix4()), GAP = 0.5;   // szczelina między płytkami (mm)
+    const dz = -40 * (1 - e), w = (p.x1 - p.x0) * LDU - GAP, d = (p.y1 - p.y0) * LDU - GAP, h = (p.z1 - p.z0) * LDU, s = e > 0 ? 1 : 0;
+    M.makeScale(Math.max(0.01, w) * s, Math.max(0.01, d) * s, h * s).setPosition((p.x0 + p.x1) / 2 * LDU, (p.y0 + p.y1) / 2 * LDU, (p.z0 + p.z1) / 2 * LDU + dz);
+    this._torP.setMatrixAt(o.i, M);
+    let j = o.w0; for (const x of o.xs) for (const y of o.ys) { M.makeScale(s, s, s).setPosition(x * LDU, y * LDU, p.z1 * LDU + 0.9 + dz); this._torW.setMatrixAt(j++, M); }
+  }
+  usunTor() {
+    if (!this.tor) return;
+    this.scene.remove(this.tor);
+    this.tor.traverse(o => { if (o.isInstancedMesh) { o.dispose(); return; } if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== this._torMat) o.material.dispose(); });
+    this.tor = null; this.torKafle = null; this._torP = this._torW = null; this._torLista = null;
   }
   // zabawny element przy brzegu toru, złożony z prostych klocków (mm); fizyka go nie widzi
   ozdoba(o, ciemny) {
@@ -304,11 +348,18 @@ export class Viewer {
     else { W(SZ, 0, 0, 0, 2.4, 56); const t = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 3, 24), new THREE.MeshLambertMaterial({ color: 0xc91a09 })); t.position.set(0, 0, 56); g.add(t); const p = new THREE.Mesh(new THREE.BoxGeometry(18, 4, 4), new THREE.MeshLambertMaterial({ color: 0xf4f4f4 })); p.position.set(0, -1.6, 56); g.add(p); }
     g.position.set(o.x * LDU, o.y * 175, (o.z || 0) * LDU); g.userData.ozdoba = true; g.userData.z0 = (o.z || 0) * LDU; return g;
   }
-  // nowe kawałki toru wyrastają z dołu przez ok. 0,4 s (wołane przy każdej klatce jazdy)
+  // nowe płytki i ozdoby wyrastają z dołu przez ok. 0,4 s, każda od swojej chwili (wołane przy każdej klatce jazdy)
   animujTor() {
-    if (!this.torKafle) return false; const t = performance.now(); let dalej = false;
-    for (const o of this.torKafle.values()) { if (!o.ur) continue; const f = Math.min(1, (t - o.ur) / 400), e = 1 - (1 - f) ** 3; o.g.position.z = (o.g.userData.z0 || 0) - 40 * (1 - e); if (o.g.userData.ozdoba) o.g.scale.setScalar(Math.max(0.01, e)); if (f >= 1) { o.ur = 0; o.g.position.z = o.g.userData.z0 || 0; } else dalej = true; }
-    return dalej;
+    if (!this.torKafle) return false; const t = performance.now(); let dalej = false, zm = false;
+    for (const o of this.torKafle.values()) {
+      if (!o.ur) continue;
+      const f = Math.max(0, Math.min(1, (t - o.ur) / 400)), e = f > 0 ? 1 - (1 - f) ** 3 : 0;
+      if (o.g) { o.g.visible = f > 0; o.g.position.z = (o.g.userData.z0 || 0) - 40 * (1 - e); o.g.scale.setScalar(Math.max(0.01, e)); if (f >= 1) { o.g.position.z = o.g.userData.z0 || 0; o.g.scale.setScalar(1); } }
+      else if (o.i !== undefined && this._torP) { this.ustawKafel(o, e); zm = true; }
+      if (f >= 1) o.ur = 0; else dalej = true;
+    }
+    if (zm) for (const m of [this._torP, this._torW]) m.instanceMatrix.needsUpdate = true;
+    this._torRosnie = dalej; return dalej;
   }
   // odsuwa kamerę od tego, na co patrzy (k > 1 — dalej)
   oddal(k) { const c = this.bounds().getCenter(new THREE.Vector3()), d = this.cam.position.clone().sub(c); this.cam.position.copy(c).addScaledVector(d, k); this.cam.updateMatrixWorld(); this.redraw(); }
@@ -402,7 +453,8 @@ export class Viewer {
     if (r.przed) { const pomoglo = med < r.przed * 0.9; if (!pomoglo) { this._jak = r.jakPrzed; r.stop = true; this.ostrosc(); } r.przed = 0; if (!pomoglo) return; }
     if (!r.stop && med > 22 && (this._jak || 1) > 0.5) { r.przed = med; r.jakPrzed = this._jak || 1; this._jak = Math.max(0.5, r.jakPrzed * 0.75); this.ostrosc(); }
   }
-  draw() { this.frames++; if (this._ruch) this.mierz(); this.renderer.render(this.scene, this.cam); }
+  // tor, który jeszcze rośnie, dokańcza wzrost także wtedy, gdy jazda stoi (recenzja 4.12.2026: dziury po Stop)
+  draw() { this.frames++; if (this._ruch) this.mierz(); if (this._torRosnie && this.animujTor()) this.redraw(); this.renderer.render(this.scene, this.cam); }
   redraw() { if (this.pending) return; this.pending = true; requestAnimationFrame(() => { this.pending = false; this.draw(); }); }
   bounds() {
     if (this.tryb === 'druk') return this._boxDruk;

@@ -245,10 +245,12 @@ Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (k
   `GWIAZDKI`), rekord maszyny na torze w pamięci (`rekordy`, klucz: plik albo nazwa gotowej maszyny + tor); po
   wywrotce, utknięciu albo wpadnięciu w dziurę jedna zwykła podpowiedź (`RADY`) i przycisk „Popraw maszynę” (do Buduj).
   W sprawdzianach: `klockiTest.wynik()`.
-  **Tor z klocków** (`viewer.pokazTor`): pudła rysowane jako płyty i klocki LEGO z wypustkami (InstancedMesh), tor
-  dzielony co 640 jednostek (płyta 32 × 32), kawałki trzymane w `torKafle` i dokładane z animacją wyrastania
-  (`animujTor`); tor ma 42 cm szerokości, ozdoby z klocków stoją na nim przy brzegu (17,5 cm od środka, poza kołami
-  najszerszych maszyn; tylko dla oka). Kolory z prostego skrótu położenia (stałe dla miejsca).
+  **Tor z klocków** (`viewer.pokazTor`): pudła pocięte na płytki 8 × 8 wypustek w stałej siatce (160 jednostek; tor
+  44,8 cm = 7 płytek w poprzek), pudła na część szerokości jako całe klocki. Wszystkie płytki to jedna siatka powielona
+  (`InstancedMesh`, kolor na płytkę, szczelina 0,5 mm zamiast obrysu), wypustki druga (`ulozTor`, `ustawKafel`).
+  Kawałki trzymane w `torKafle`; nowe wyrastają z dołu po kolei — opóźnienie rośnie z odległością od toru, który już
+  stoi (`animujTor`). Ozdoby z klocków stoją przy brzegu (17,5 cm od środka; tylko dla oka). Kolory z prostego skrótu
+  położenia (stałe dla miejsca).
 - **Wydajność rysowania** (4.12.2026): `viewer.pokaz` zostawia grupę elementu między klatkami (`this.grupy`), dopóki ma
   ten sam kształt i stan — w ruchu zmienia się tylko macierz; pasy (`rysujPasy`) budują się od nowa tylko po zmianie
   położenia kół, ze stałymi materiałami (nowy materiał co klatkę = kompilacja programu karty graficznej co klatkę).
