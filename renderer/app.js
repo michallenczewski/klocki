@@ -347,7 +347,7 @@ function wynikPokaz(v) {
   $('#jRada').hidden = $('#jPopraw').hidden = !jRada; $('#jRada').textContent = jRada ? _t(jRada) : '';
 }
 // rekord zapisujemy przy każdych kolejnych 10 cm (i przy gwiazdce), więc zostaje też po wyjściu z Jedź
-function zapiszRekord() { const r = rekordy(), k = kluczRekordu(); if ((r[k] || 0) < jMax) { r[k] = Math.round(jMax); store.set('rekordy', JSON.stringify(r)); } }
+function zapiszRekord() { const r = rekordy(), k = kluczRekordu(); if ((r[k] || 0) < jMax) { r[k] = Math.round(jMax); store.set('rekordy', JSON.stringify(r)); if (jMax >= 250) $('#jRekord').textContent = _t('rekord') + ' ' + metry(jMax); } }
 function wynikStart(zostawRade) { jX0 = jazda ? jazda.s.x : 0; jMax = 0; jGwiazd = 0; if (!zostawRade) jRada = null; wynikPokaz(true); }
 // podpowiedź: co w maszynie zmienić, żeby się udało (zwykłe słowa, bez żargonu)
 const RADY = {
