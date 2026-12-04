@@ -258,6 +258,11 @@ Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (k
   (`_spietePam`), a pary o rozłącznych pudełkach całych części pomija. W ruchu (`viewer.ruch`, jazda i kręcenie
   silnikiem) `mierz` liczy czas klatki: gdy klatki są wolne (> 22 ms), rysuje w mniejszej rozdzielczości (×0,75 krok po
   kroku, najmniej połowa pełnej i nie mniej niż 0,75 piksela na piksel), jeśli to pomaga; po zatrzymaniu pełna ostrość.
+  Fizyka jazdy (`Jazda.krok`) bierze tylko pudła toru w zasięgu maszyny i pomija punkty ponad najwyższym z nich (wynik
+  ten sam); ugięcia zawieszenia ruszają mechanizm bez sprawdzania kolizji (`mech.krec(w, d, true)`), a `uwagi()`
+  pamięta wyniki par części, które się nie ruszyły (`_paryPam`). Monster truck na torze „Na boki”: 13 → 60 klatek/s.
+- **Do tyłu** (`#tylBtn` w pastylce, `przelaczTyl`): wszystkie silniki kręcą w drugą stronę (w Jedź od razu, w Buduj
+  przy Start); zabawkę bez silnika popycha w drugą stronę. Widoczny, gdy jest silnik albo zabawka w Jedź.
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%
   wypełnienia; PETG, gdy drukujemy zębatki, osie, kołki albo łączniki — inaczej PLA), łączniki Kupię / Drukuj, części z
   pudła, STL osobno, 3MF (jedna płyta — jeden plik). Przy klockach LEGO i łącznikach numer BrickLink
