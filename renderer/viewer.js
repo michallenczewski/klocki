@@ -275,8 +275,9 @@ export class Viewer {
         if (przeszkoda) dodaj('k' + x0 + '|' + x1 + '|' + y0 + '|' + wierzch[3], { x0, x1, y0, y1, z0: wierzch[2], z1: wierzch[3], kolor: kolorP, jasn: 1 });
       }
     }
-    // na części szerokości: kolorowe klocki (w całości)
-    for (const p of pudla.filter(p => p.length > 5)) dodaj('c' + p.join('|'), { x0: p[0], x1: p[1], z0: p[2], z1: p[3], y0: Math.max(p[4], -Y1), y1: Math.min(p[5], Y1), kolor: KOLORY[hash(Math.round(p[0] / KR) + 7) % KOLORY.length], jasn: 1 });
+    // na części szerokości: kolorowe klocki (w całości), tylko te, które w całości leżą na torze — znikają i pojawiają
+    // się razem z nim (Michał, 4.12.2026: klocek wisiał za końcem toru)
+    for (const p of pudla.filter(p => p.length > 5 && p[0] >= lo && p[1] <= hi)) dodaj('c' + p.join('|'), { x0: p[0], x1: p[1], z0: p[2], z1: p[3], y0: Math.max(p[4], -Y1), y1: Math.min(p[5], Y1), kolor: KOLORY[hash(Math.round(p[0] / KR) + 7) % KOLORY.length], jasn: 1 });
     // przy drodze: co kilka płyt jakiś element z klocków, raz po lewej, raz po prawej
     for (let c = Math.floor(lo / PL); c * PL < hi; c++) { const h = hash(c + 1000); if (h % 3) continue; const x = c * PL + 200 + (h >>> 4) % 240; let zz = -Infinity; for (const p of pelne) if (x >= p[0] && x <= p[1] && p[2] < 0) zz = Math.max(zz, p[3]); if (zz === -Infinity) continue;   // nad dziurą nic nie stoi
       dodaj('d' + c + '|' + zz, { ozdoba: ['kaktus', 'latarnia', 'drzewko', 'pachołek', 'znak'][h % 5], x, x0: x, x1: x, z: zz, y: (h >>> 9) & 1 ? 1 : -1, kolor: 0 }); }
@@ -290,8 +291,10 @@ export class Viewer {
     const pierwszy = !stare.size || !Number.isFinite(ex0);   // nic z toru nie zostało: cały od razu
     for (const [k, opis] of kafle) {
       if (stare.has(k)) continue;
-      const sx = (opis.x0 + opis.x1) / 2, d = pierwszy ? 0 : sx > ex1 ? sx - ex1 : sx < ex0 ? ex0 - sx : 0;
-      const op = d * 0.7 + ((opis.y0 || 0) + Y1) / KAF * 30 + hash(Math.round(sx) + Math.round(opis.y0 || 0) * 7) % 60;   // ms: dalej od toru — później
+      // klocek przeszkody spada na gotowe płytki: liczymy od jego dalszego końca i dokładamy chwilę
+      const sx = (opis.x0 + opis.x1) / 2, kloc = k[0] === 'c' || k[0] === 'k', dx = kloc ? (sx > ex1 ? opis.x1 : opis.x0) : sx;
+      const d = pierwszy ? 0 : dx > ex1 ? dx - ex1 : dx < ex0 ? ex0 - dx : 0;
+      const op = d * 0.7 + ((opis.y0 || 0) + Y1) / KAF * 30 + hash(Math.round(sx) + Math.round(opis.y0 || 0) * 7) % 60 + (kloc && d ? 250 : 0);   // ms: dalej od toru — później
       const o = { opis, ur: pierwszy || (!opis.ozdoba && staly.has(komorka(k, opis))) ? 0 : teraz + op };
       if (opis.ozdoba) { o.g = this.ozdoba(opis, ciemny); this.tor.add(o.g); }
       stare.set(k, o);
