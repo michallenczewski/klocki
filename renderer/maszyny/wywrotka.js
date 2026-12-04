@@ -6,7 +6,8 @@
 //        za ścianą A
 //   3  — przednie koła, zębatka 24 za ścianą A (napędzane)
 //   5–13 — pojemnik na baterie przypięty od środka do ściany A, nisko między osiami
-//   14 — tylne koła (toczą się same); na tej osi siedzą też ściana B i rama B
+//   14 — oś (bez kół) od ściany A do ramy B: na niej siedzą ściana B i rama B; tylne koła stoją na wysokości tego
+//        otworu, ale na własnych ramionach (zawieszenie, niżej)
 // Na zewnątrz ścian stoją dwie ramy 7 × 11 (otwory 6–16, od osi kół do 6 modułów w górę): niosą kabinę, oś zawiasu
 // skrzyni (górny rząd, otwór 16) i mechanizm podnoszenia.
 // Skrzynia: na osi zawiasu na krzyżu łącznik z kołkami (środek), na nim belka 9 na płasko, na niej paka; ramię zawiasu
@@ -16,9 +17,22 @@
 // dźwignia obraca się w kółko, a skrzynia jeździ od leżenia do ~41° i z powrotem (trzy obroty korby).
 // Kabina (drukowana „ciężarówka”) na belce T i belce w poprzek, na dwóch łącznikach kątowych w przednich słupkach ram.
 // Napęd jazdy: silnik → zębatka 8 → zębatka 24 na osi przednich kół.
+// Zawieszenie (z prawdziwych części, 4.12.2026): każde tylne koło (toczy się samo) siedzi na krótkiej osi w ramieniu
+// z belki L 3 × 5, które obraca się luźno na jednym kołku w dolnym rzędzie ramy (otwór 11), od zewnątrz. Długie ramię
+// belki leży poziomo do tyłu (koło w otworze 14, na wysokości przednich kół — wywrotka stoi poziomo), krótkie sterczy
+// pionowo na końcu (otwór 15). Za kołem stoi pionowo amortyzator 6,5: oko tłoczyska w krótkim ramieniu, ucho
+// w słupku (belka 3 na sztywno w górnym rzędzie ramy, otwór 15). Gdy koło najedzie na przeszkodę, ramię obraca się
+// i wciska tłoczysko w amortyzator (koło ugina się o kilka stopni w każdą stronę, każde osobno). Program nie umie
+// odwrócić belki L na kołku na drugą stronę, więc przy ramie B krótkie ramię idzie w górę, a słupek stoi nad ramą,
+// a przy ramie A krótkie ramię idzie w dół, a słupek wisi z górnego rzędu — amortyzator jest ten sam, dwa moduły niżej.
+// Amortyzator leży o płaszczyznę dalej niż ramię, a koło dalej niż amortyzator, więc tylne koła stoją o dwa moduły dalej od
+// ram niż przednie (rozstaw tylnych kół większy, jak w ciężarówce). Skrzynia przechyla się między ramami, więc
+// zawieszenie (na zewnątrz ram) jej nie dotyka. Przednich kół nie zawieszamy: są napędzane, a ramię na osi napędowej
+// jazda jeszcze traktuje jak część napędu (zob. monster-truck.js).
 // Uwaga: części skrzyni, które się z nią przechylają, mają otwory wzdłuż osi zawiasu albo są rodzicem paki — pudełka
 // przechylonych pionowych walców program bierze za kolizję z paką.
 import { Mechanika } from '../mechanika.js';
+import { amortyzuj } from './amortyzator.js';
 
 export const nazwa = 'Wywrotka';
 export const rodzaj = 'jezdzi';
@@ -63,13 +77,13 @@ export const buduj = ({ m, na, naOsi, strona, sciana, kNaOsi, celuj, przeciecie,
   { const o = na('os', A, 'otw:14', { dlugosc: 9 }); m.ustawParametr(o, 'wysun', 6); zn = Math.sign(m.uklad().get(o.id).m[13]) || 1; m.usun(o.id); }
 
   // ---- podwozie ----
-  // tylna oś niesie ścianę B i ramę B; koła na zewnątrz ram
-  const tyl = os(A, 14, 16, 8);
+  // tylna oś (bez kół) niesie ścianę B i ramę B: od ściany A do ramy B
+  const tyl = os(A, 14, 10, 9);
   const B = sciana('belka', tyl, kNaOsi(tyl, Y(16)), 'otw:14', { dl: 15 });
   if (Math.abs(P(B, 'otw:0')[0] - X(0)) > 1) { B.kat = 180; m.zmiana(); }
   if (Math.abs(P(B, 'otw:0')[0] - X(0)) > 1) throw new Error('ściana B nie stoi równo z A');
   const przod = os(A, 3, 16, 8);
-  for (const o of [przod, tyl]) { w('kolo', o, -5, kolo); w('kolo', o, 21, kolo); }
+  w('kolo', przod, -5, kolo); w('kolo', przod, 21, kolo);
   w('zebatka', przod, -2, { zeby: 24 }); w('tulejka', przod, 18);
   // oś silnika: zębatka 8 za ścianą A; silnik od środka (na końcu budowy)
   const osS = os(A, 1, 3, 0); w('zebatka', osS, -2, { zeby: 8 });
@@ -175,6 +189,35 @@ export const buduj = ({ m, na, naOsi, strona, sciana, kNaOsi, celuj, przeciecie,
   const Tk = przypnij('belka-t', poprzeczka, pop6, {}, 1, e => kolki(e) >= 2 && Math.abs(P(e, 'otw:1')[1] - Y(8)) < 2 && P(e, 'noga:2')[0] < P(e, 'otw:1')[0] - M);
   const przodKab = e => m.wSwiecie(e, { p: [kab.rozmiar * M / 2, 0, M], n: [0, 0, 1] }).p[0];
   przypnij('kabina', Tk, 'noga:1', kab, 1, e => kolki(e) >= 2 && przodKab(e) < sr(e));
+
+  // ---- zawieszenie tylnych kół ----
+  // Ramię (belka L 3 × 5) luźno na kołku w otworze 11 dolnego rzędu ramy, od zewnątrz; długie ramię poziomo do tyłu
+  // (w otworze 14 krótka oś z kołem), krótkie pionowo na końcu (otwór 15). Słupek (belka 3) na sztywno w otworze 15
+  // górnego rzędu, tak żeby jego środkowy otwór był moduł nad (albo pod) ramą — sześć modułów od oka tłoczyska, czyli
+  // w połowie skoku amortyzatora. Słupek przypięty końcem, z którego amortyzator od razu wisi w dół (pętla domyka się
+  // tylko z bliskiego ustawienia). Amortyzator stoi pionowo za osią koła.
+  // st: 1 — strona ramy B (płaszczyzny 18 → ramię i słupek 20 → amortyzator 22 → koło 25), −1 — strona ramy A.
+  const zawieszenie = (R, st) => {
+    const pl = st > 0 ? { os: 23, kolo: 25 } : { os: -7, kolo: -9 }, zew = st * zn;   // zew: znak Y świata „na zewnątrz”
+    const par = { rozmiar: 'r3x5' }, ram = m.dodaj('belka-l', strona('belka-l', R, otwor(R, 11, 0), par, zew), par);
+    ram.zaczep = 'dlugie:4'; m.zmiana(); m.ustawLuz(ram, true);
+    if (celuj(ram, 'dlugie:0', [X(15), 0]) > 0.5 || Math.abs(P(ram, 'dlugie:1')[0] - X(14)) > 0.5) throw new Error('ramię tylnego koła nie leży poziomo do tyłu');
+    const g = Math.sign(P(ram, 'krotkie:1')[2]);   // krótkie ramię w górę (1) albo w dół (−1) — zależy od strony
+    const slup = m.dodaj('belka', strona('belka', R, otwor(R, 15, 6), { dl: 3 }, zew), { dl: 3 }); slup.zaczep = g > 0 ? 'otw:2' : 'otw:0'; m.zmiana(); m.kolki(slup); m.ustawLuz(slup, false);
+    const stoi = () => Math.abs(P(slup, 'otw:1')[2] - (6 + g) * M) < 1 && Math.abs(P(slup, 'otw:1')[0] - X(15)) < 1 && P(slup, 'otw:0')[2] > P(slup, 'otw:2')[2];
+    for (let i = 0; i < 4 && !stoi(); i++) m.obroc(slup);
+    if (!stoi()) throw new Error('słupek amortyzatora nie stoi pionowo przy ramie');
+    const naZew = (e, zid) => { const l = m.miejsca('amortyzator', null, { rozmiar: 'r65' }).filter(x => x.el === e && x.z.id === zid && x.strona).sort((a, b) => (m.wSwiecie(e, b.z, b.strona).p[1] - m.wSwiecie(e, a.z, a.strona).p[1]) * zew); return l[0] && l[0].strona; };
+    const strZew = (e, zid) => { const l = m.otworyDoSpiecia(e).filter(x => x.z.id === zid && x.strona).sort((a, b) => (b.p[1] - a.p[1]) * zew); return l[0] && l[0].strona; };
+    let blad = null, ok = false;
+    for (const stronaTl of [-1, 1]) {
+      try { amortyzuj({ m }, { ramie: ram, otworRamienia: 'krotkie:1', rama: slup, otworRamy: 'otw:1', strona: naZew(slup, 'otw:1'), przekladka: 0, rozmiar: 'r65', stronaTl, stronaRamienia: strZew(ram, 'krotkie:1') }); ok = true; break; }
+      catch (e) { blad = e; }
+    }
+    if (!ok) throw blad;
+    w('kolo', os(ram, 'dlugie:1', 4, pl.os), pl.kolo, kolo);
+  };
+  zawieszenie(RB, 1); zawieszenie(RA, -1);
 
   // ---- silnik ----
   // silnik przypięty czołem do ściany A od środka (kołki w otworach 0 i 2), wyjściem na oś silnika (otwór 1); pod kabiną

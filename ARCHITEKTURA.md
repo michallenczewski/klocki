@@ -237,7 +237,9 @@ Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (k
   `spis.json`), wczytywany tylko dla starych plików; działa dalej jak dawniej. `mech.sprezynowy(w)` — zespół ze
   sprężyną (pomijany przy próbie sprawności, w przeglądzie wychylany o ±23°). Z zawieszeniem krok fizyki jest
   `KROK_ZAW` razy drobniejszy. **Zapadka** (`zapadka` w przepisie kółka): w jedną stronę prawie bez tarcia, w drugą pełne tarcie.
-  Wahliwą oś składa pomocnik `renderer/maszyny/os-wahliwa.js` (ciągnik, kombajn). Maszyna z silnikiem jedzie tym, co
+  Wahliwą oś składa pomocnik `renderer/maszyny/os-wahliwa.js` (ciągnik, kombajn, ładowarka). Wszystkie pojazdy
+  jeżdżące na kołach mają amortyzatory (pełzak i pojazd na szprychach — bez zawieszenia): wywrotka — tylne koła na belkach L z pionowym amortyzatorem, trójkołowiec — przednie
+  koło na jednostronnym wahaczu (własna kopia `amortyzuj` z celowaniem amortyzatora, plik maszyny). Maszyna z silnikiem jedzie tym, co
   silnik kręci; bez silnika jest zabawką: główny przycisk „Popchnij” ją popycha (`jakoZabawka`).
   **Pętla zabawy** (`app.js`, karta `#jWynik` 12 px pod paskiem torów): gwiazdki za drogę od startu (30 cm, 1 m, 2 m —
   `GWIAZDKI`), rekord maszyny na torze w pamięci (`rekordy`, klucz: plik albo nazwa gotowej maszyny + tor); po
@@ -245,7 +247,15 @@ Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (k
   W sprawdzianach: `klockiTest.wynik()`.
   **Tor z klocków** (`viewer.pokazTor`): pudła rysowane jako płyty i klocki LEGO z wypustkami (InstancedMesh), tor
   dzielony co 640 jednostek (płyta 32 × 32), kawałki trzymane w `torKafle` i dokładane z animacją wyrastania
-  (`animujTor`); przy drodze ozdoby z klocków (tylko dla oka). Kolory z prostego skrótu położenia (stałe dla miejsca).
+  (`animujTor`); tor ma 42 cm szerokości, ozdoby z klocków stoją na nim przy brzegu (17,5 cm od środka, poza kołami
+  najszerszych maszyn; tylko dla oka). Kolory z prostego skrótu położenia (stałe dla miejsca).
+- **Wydajność rysowania** (4.12.2026): `viewer.pokaz` zostawia grupę elementu między klatkami (`this.grupy`), dopóki ma
+  ten sam kształt i stan — w ruchu zmienia się tylko macierz; pasy (`rysujPasy`) budują się od nowa tylko po zmianie
+  położenia kół, ze stałymi materiałami (nowy materiał co klatkę = kompilacja programu karty graficznej co klatkę).
+  `model.uwagi()` bierze z pamięci pudełka części, które się nie ruszyły (`_pudlaPam`), i wynik spiętych par
+  (`_spietePam`), a pary o rozłącznych pudełkach całych części pomija. W ruchu (`viewer.ruch`, jazda i kręcenie
+  silnikiem) `mierz` liczy czas klatki: gdy klatki są wolne (> 22 ms), rysuje w mniejszej rozdzielczości (×0,75 krok po
+  kroku, najmniej połowa pełnej i nie mniej niż 0,75 piksela na piksel), jeśli to pomaga; po zatrzymaniu pełna ostrość.
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%
   wypełnienia; PETG, gdy drukujemy zębatki, osie, kołki albo łączniki — inaczej PLA), łączniki Kupię / Drukuj, części z
   pudła, STL osobno, 3MF (jedna płyta — jeden plik). Przy klockach LEGO i łącznikach numer BrickLink

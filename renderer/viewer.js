@@ -173,20 +173,30 @@ export class Viewer {
       this.tryb = 'buduj'; this.content.visible = true; this.stol.visible = true; this.plytaG.visible = false; this.plytaG.clear();
       const w = this._widokBuduj; if (w) { this.cam.position.copy(w.p); this.cam.quaternion.copy(w.q); this.cam.updateMatrixWorld(); this.moved = w.moved; }
     }
-    for (const s of this.siatki) this.content.remove(s);
-    this.siatki = []; this.duch.clear(); this.rysujPasy(model);
-    // pamięć kształtów czyścimy tylko między rysowaniami, gdy żadna siatka z niej nie korzysta
+    this.duch.clear(); this.rysujPasy(model);
+    // pamięć kształtów czyścimy, gdy urosła; grupy, które z niej korzystały, zbudują się niżej od nowa (inne kształty)
     if (this.geo.size > 200) { for (const v of this.geo.values()) for (const x of v) { x.geo.dispose(); if (x.lin) x.lin.dispose(); } this.geo.clear(); }
+    // Wydajność (4.12.2026): grupa elementu zostaje między klatkami, dopóki ma ten sam kształt i stan — w ruchu (kręcenie,
+    // jazda) zmienia się tylko jej położenie. Dawniej co klatkę powstawały od nowa wszystkie siatki maszyny.
     const u = model.uklad(), z = zaz != null && model.el(zaz), wyb = opcje.wybrane || new Set(z ? [z.id, z.para] : []), zle = opcje.zle;
+    const stare = this.grupy || new Map(), nowe = new Map(); this.siatki = [];
     for (const el of model.elementy) {
-      const g = new THREE.Group(), u1 = u.get(el.id), stan = wyb.has(el.id) ? 'zaznaczony' : u1.ostrzezenia.length || (zle && zle.has(el.id)) ? 'ostrzezenie' : 'zwykly';
-      for (const x of this.ksztalt(model, el)) {
-        const m = new THREE.Mesh(x.geo, this.material(x.rola, x.rola === 'otwor' ? 'zwykly' : stan)); m.userData.el = el.id; g.add(m);
-        if (x.lin) g.add(new THREE.LineSegments(x.lin, this.material('krawedz', stan)));
+      const u1 = u.get(el.id), stan = wyb.has(el.id) ? 'zaznaczony' : u1.ostrzezenia.length || (zle && zle.has(el.id)) ? 'ostrzezenie' : 'zwykly', ks = this.ksztalt(model, el);
+      let g = stare.get(el.id);
+      if (g && (g.userData.ks !== ks || g.userData.stan !== stan)) { this.content.remove(g); g = null; }
+      if (!g) {
+        g = new THREE.Group();
+        for (const x of ks) {
+          const m = new THREE.Mesh(x.geo, this.material(x.rola, x.rola === 'otwor' ? 'zwykly' : stan)); m.userData.el = el.id; g.add(m);
+          if (x.lin) g.add(new THREE.LineSegments(x.lin, this.material('krawedz', stan)));
+        }
+        g.matrixAutoUpdate = false; g.userData = { el: el.id, ks, stan }; this.content.add(g);
       }
-      g.matrixAutoUpdate = false; g.matrix.fromArray(u1.m); g.userData.el = el.id;
-      this.content.add(g); this.siatki.push(g);
+      g.matrix.fromArray(u1.m); g.matrixWorldNeedsUpdate = true;
+      stare.delete(el.id); nowe.set(el.id, g); this.siatki.push(g);
     }
+    for (const g of stare.values()) this.content.remove(g);   // elementy, których już nie ma
+    this.grupy = nowe;
     // jazda po torze: maszyna stoi tam, gdzie postawiła ją fizyka (położenie i pochylenie), kamera jedzie za nią
     if (opcje.poza) {
       // kamera trzyma maszynę w środku: jedzie za nią w poziomie i w pionie (schody)
@@ -232,14 +242,16 @@ export class Viewer {
   // Pudła z fizyki: [x0, x1, z0, z1] na całą szerokość albo [x0, x1, z0, z1, y0, y1] na część. Rysujemy je jako
   // płyty i klocki LEGO z wypustkami w rastrze 8 mm. Tor dzielimy w stałych miejscach co 32 wypustki (jak płyta 32 × 32),
   // więc kawałek toru pojawia się i znika zawsze w tym samym miejscu; nowy kawałek wyrasta z dołu (animujTor).
-  // Przy drodze, poza torem, czasem stoi coś z klocków (kaktus, latarnia, drzewko, pachołek, znak) — tylko dla oka.
+  // Tor ma 42 cm szerokości. Przy jego brzegu (17,5 cm od środka, poza kołami maszyn) czasem stoi coś z klocków
+  // (kaktus, latarnia, drzewko, pachołek, znak) — tylko dla oka, fizyka tego nie widzi (Michał, 4.12.2026: ozdoby na torze,
+  // nie w powietrzu obok).
   pokazTor(pudla) {
     this.stol.visible = !pudla && this.tryb !== 'druk';
     if (!pudla) { if (this.tor) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); this.tor = null; this.torKafle = null; } this.redraw(); return; }
     this._pudla = pudla;
     if (this.tor && this._torMotyw !== this.motyw) { this.scene.remove(this.tor); this.tor.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== Viewer.wypustka) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.tor = null; }   // nowy motyw: kolory od nowa
     if (!this.tor) { this.tor = new THREE.Group(); this.scene.add(this.tor); this.torKafle = new Map(); this._torMotyw = this.motyw; }
-    const SZ = 260, DNO = -200, KR = 20, PL = 640, teraz = performance.now(), ciemny = this.motyw !== 'light';
+    const SZ = 420, DNO = -200, KR = 20, PL = 640, teraz = performance.now(), ciemny = this.motyw !== 'light';
     const SZARY = ciemny ? 0x63666c : 0xa0a5a9, KOLORY = [0xc91a09, 0x0055bf, 0xf2cd37, 0x237841, 0xfe8a18, ciemny ? 0xc9c9cc : 0xf4f4f4], hash = n => { let h = Math.imul(n | 0, 2654435761) >>> 0; h = (h ^ (h >>> 15)) >>> 0; return h; };   // zawsze ≥ 0 (recenzja 4.12.2026: ujemne dawały białe klocki)
     const kafle = new Map(), dodaj = (k, opis) => kafle.set(k, opis);
     // całą szerokość: przedziały między wszystkimi krawędziami pudeł i granicami płyt (co 640 jednostek)
@@ -280,7 +292,7 @@ export class Viewer {
     }
     return g;
   }
-  // zabawny element przy drodze, złożony z prostych klocków (mm); stoi poza torem, fizyka go nie widzi
+  // zabawny element przy brzegu toru, złożony z prostych klocków (mm); fizyka go nie widzi
   ozdoba(o, ciemny) {
     const g = new THREE.Group(), K = (c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z + sz / 2); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }))); g.add(m); return m; };
     const W = (c, x, y, z, r, h) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z + h / 2); g.add(m); return m; };
@@ -290,7 +302,7 @@ export class Viewer {
     else if (o.ozdoba === 'drzewko') { K(0x6b3f23, 0, 0, 0, 8, 8, 28); for (let i = 0; i < 4; i++) K(ZIEL, 0, 0, 22 + i * 7, 40 - i * 9, 40 - i * 9, 7); }
     else if (o.ozdoba === 'pachołek') { K(SZ, 0, 0, 0, 20, 20, 3.2); const s = new THREE.Mesh(new THREE.ConeGeometry(8, 26, 20).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xfe8a18 })); s.position.set(0, 0, 16.2); g.add(s); W(0xf4f4f4, 0, 0, 10, 5.6, 4); }
     else { W(SZ, 0, 0, 0, 2.4, 56); const t = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 3, 24), new THREE.MeshLambertMaterial({ color: 0xc91a09 })); t.position.set(0, 0, 56); g.add(t); const p = new THREE.Mesh(new THREE.BoxGeometry(18, 4, 4), new THREE.MeshLambertMaterial({ color: 0xf4f4f4 })); p.position.set(0, -1.6, 56); g.add(p); }
-    g.position.set(o.x * LDU, o.y * (130 + 28), (o.z || 0) * LDU); g.userData.ozdoba = true; g.userData.z0 = (o.z || 0) * LDU; return g;
+    g.position.set(o.x * LDU, o.y * 175, (o.z || 0) * LDU); g.userData.ozdoba = true; g.userData.z0 = (o.z || 0) * LDU; return g;
   }
   // nowe kawałki toru wyrastają z dołu przez ok. 0,4 s (wołane przy każdej klatce jazdy)
   animujTor() {
@@ -304,19 +316,27 @@ export class Viewer {
   naEkran(p) { const v = new THREE.Vector3(...p).applyMatrix4(this.content.matrixWorld).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
   // Łańcuch i gumka: pętla po obwodach dwóch kół (otoczka wypukła punktów na obu okręgach), lina: od obwodu bębna pionowo
   // w dół, na końcu hak. Rysowane w układzie modelu, razem z maszyną.
+  // Wydajność (4.12.2026): pasy budujemy od nowa tylko wtedy, gdy zmieniło się położenie kół (albo motyw), a materiały
+  // zostają na stałe — dawniej co klatkę powstawał nowy materiał i karta graficzna za każdym razem przygotowywała
+  // rysowanie od początku.
   rysujPasy(model) {
-    for (const o of this.pasyG.children) o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });
-    this.pasyG.clear(); if (!model || !model.pasy || !model.pasy.length) return;
+    const pasy = model && model.pasy || [], r = v => Math.round(v * 10) / 10;
+    const podpis = this.motyw + ';' + pasy.map(p => { const a = model.el(p.a), b = p.b != null && model.el(p.b), A = a && model.osPasa(a), B = b && model.osPasa(b);
+      return [p.rodzaj, ...(A ? [...A.c, ...A.n, A.r].map(r) : []), ...(B ? [...B.c, B.r].map(r) : []), p.rodzaj === 'lina' && a ? r(model.dlugoscLiny(p)) : ''].join(','); }).join(';');
+    if (podpis === this._pasyPodpis) return; this._pasyPodpis = podpis;
+    for (const o of this.pasyG.children) o.traverse(x => { if (x.geometry) x.geometry.dispose(); });
+    this.pasyG.clear(); if (!pasy.length) return;
     const C = COL[this.motyw] || COL.dark, V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    const matP = this._matPasy || (this._matPasy = new Map()), mat = kolor => { const k = String(kolor); if (!matP.has(k)) matP.set(k, new THREE.MeshLambertMaterial({ color: kolor })); return matP.get(k); };
     for (const p of model.pasy) {
       const a = model.el(p.a); if (!a) continue; const A = model.osPasa(a), n = V3(A.n).normalize();
       if (p.rodzaj === 'lina') {
         const z = new THREE.Vector3(0, 0, 1); let h = new THREE.Vector3().crossVectors(n, z); if (h.length() < 0.1) h = new THREE.Vector3(1, 0, 0); h.normalize();
         const L = Math.max(12, model.dlugoscLiny(p)), gora = V3(A.c).addScaledVector(h, A.r), dol = gora.clone().addScaledVector(z, -L);
-        const lina = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(gora, dol), 2, 1.4, 8, false), new THREE.MeshLambertMaterial({ color: '#d9c9a3' })); this.pasyG.add(lina);
-        const hak = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: C['lacznik-ciemny'] });
-        const kula = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), mat); kula.position.copy(dol); hak.add(kula);
-        const luk = new THREE.Mesh(new THREE.TorusGeometry(7, 2.2, 8, 20, Math.PI * 1.4), mat); luk.position.copy(dol).addScaledVector(z, -12); luk.rotation.set(Math.PI / 2, 0, Math.atan2(h.y, h.x)); hak.add(luk);
+        const lina = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(gora, dol), 2, 1.4, 8, false), mat('#d9c9a3')); this.pasyG.add(lina);
+        const hak = new THREE.Group(), mh = mat(C['lacznik-ciemny']);
+        const kula = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), mh); kula.position.copy(dol); hak.add(kula);
+        const luk = new THREE.Mesh(new THREE.TorusGeometry(7, 2.2, 8, 20, Math.PI * 1.4), mh); luk.position.copy(dol).addScaledVector(z, -12); luk.rotation.set(Math.PI / 2, 0, Math.atan2(h.y, h.x)); hak.add(luk);
         this.pasyG.add(hak); continue;
       }
       const b = model.el(p.b); if (!b) continue; const B = model.osPasa(b);
@@ -329,7 +349,7 @@ export class Viewer {
       for (const q of pkt.slice().reverse()) { while (gorne.length >= 2 && kr(gorne[gorne.length - 2], gorne[gorne.length - 1], q) <= 0) gorne.pop(); gorne.push(q); }
       const obrys = [...dolne.slice(0, -1), ...gorne.slice(0, -1)].map(o => o.q);
       const krzywa = new THREE.CatmullRomCurve3(obrys, true), kolor = p.rodzaj === 'lancuch' ? C['lacznik-ciemny'] : '#151517';
-      this.pasyG.add(new THREE.Mesh(new THREE.TubeGeometry(krzywa, Math.max(60, obrys.length * 2), gr, 8, true), new THREE.MeshLambertMaterial({ color: kolor })));
+      this.pasyG.add(new THREE.Mesh(new THREE.TubeGeometry(krzywa, Math.max(60, obrys.length * 2), gr, 8, true), mat(kolor)));
     }
   }
   // Podgląd części przed przypięciem: elementy ids z modelu m (kopii z dołożoną częścią) jako półprzezroczysta sylwetka.
@@ -353,16 +373,36 @@ export class Viewer {
     const w = this.canvas.parentElement.clientWidth, h = this.canvas.parentElement.clientHeight;
     if (!w || !h) return;
     this.w = w; this.h = h;
-    // duży monitor (4K): najwyżej ok. 3,7 mln pikseli obrazu, czyli tyle co 2560 × 1440 — dalej rysowanie się zacina
-    // (zgłoszenie Michała 3.12.2026); na zwykłych ekranach bez zmian
-    this.renderer.setPixelRatio(Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (w * h)))));
-    this.renderer.setSize(w, h, false);
+    this.ostrosc();
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     if (!this.moved) this.fit(!this.fittedView);
     this.fittedView = true;
     this.draw();
   }
-  draw() { this.frames++; this.renderer.render(this.scene, this.cam); }
+  // duży monitor (4K): najwyżej ok. 3,7 mln pikseli obrazu, czyli tyle co 2560 × 1440 — dalej rysowanie się zacina
+  // (zgłoszenie Michała 3.12.2026); w ruchu na wolnym komputerze dodatkowo mniej (this._jak, zob. ruch)
+  ostrosc() {
+    const w = this.w, h = this.h; if (!w || !h) return;
+    const pelna = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (w * h))));
+    this.renderer.setPixelRatio(Math.max(0.75, pelna * (this._jak || 1))); this.renderer.setSize(w, h, false);
+  }
+  // Wydajność (4.12.2026): w ruchu (jazda, kręcenie silnikiem) program mierzy czas klatki. Gdy klatki są wolne (mniej niż
+  // ok. 45 na sekundę), rysuje obraz w mniejszej rozdzielczości, krok po kroku (najmniej połowa pełnej i nie mniej niż
+  // 0,75 piksela na piksel), dopóki to pomaga; jeśli mniejszy obraz nic
+  // nie przyspieszył (wolna jest fizyka, nie karta graficzna), wraca do poprzedniej ostrości. Po zatrzymaniu obraz
+  // wraca do pełnej ostrości.
+  ruch(v) {
+    if (!!v === !!this._ruch) return;
+    this._ruch = v ? { d: [], p: 0 } : null;
+    if (!v && (this._jak || 1) !== 1) { this._jak = 1; this.ostrosc(); this.redraw(); }
+  }
+  mierz() {
+    const r = this._ruch, t = performance.now(); if (r.p) r.d.push(t - r.p); r.p = t; if (r.d.length < 20) return;
+    const med = r.d.sort((a, b) => a - b)[10]; r.d = [];
+    if (r.przed) { const pomoglo = med < r.przed * 0.9; if (!pomoglo) { this._jak = r.jakPrzed; r.stop = true; this.ostrosc(); } r.przed = 0; if (!pomoglo) return; }
+    if (!r.stop && med > 22 && (this._jak || 1) > 0.5) { r.przed = med; r.jakPrzed = this._jak || 1; this._jak = Math.max(0.5, r.jakPrzed * 0.75); this.ostrosc(); }
+  }
+  draw() { this.frames++; if (this._ruch) this.mierz(); this.renderer.render(this.scene, this.cam); }
   redraw() { if (this.pending) return; this.pending = true; requestAnimationFrame(() => { this.pending = false; this.draw(); }); }
   bounds() {
     if (this.tryb === 'druk') return this._boxDruk;

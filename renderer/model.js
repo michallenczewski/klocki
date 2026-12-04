@@ -217,9 +217,13 @@ export class Model {
     const scisle = !!this.scisle; PROG = scisle ? 0.3 : 1.5;
     const out = new Map(), dodaj = (id, t) => { if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(t)) out.get(id).push(t); };
     const cz = this.elementy.filter(e => !this.czesc(e).lacznik), pudla = new Map();
+    // Wydajność (4.12.2026): pudełka części, która od ostatniego sprawdzenia się nie ruszyła (ta sama bryła, to samo
+    // położenie), bierzemy z pamięci — przy kręceniu ruszają się zwykle tylko koła, zębatki i dźwignie.
+    const pam = this._pudlaPam || new Map(), pam2 = new Map();
     for (const e of cz) {
-      const pr = this.bryla(e).filter(b => b.rola !== 'otwor');
-      const me = this.uklad().get(e.id).m;
+      const pr0 = this.bryla(e), me = this.uklad().get(e.id).m, st = pam.get(e.id);
+      if (st && st.pr0 === pr0 && st.scisle === scisle && st.m.every((v, i) => v === me[i])) { pudla.set(e.id, st.boxy); pam2.set(e.id, st); if (st.zaDuza) dodaj(e.id, 'Ta część nie zmieści się na stole drukarki (256 × 256 mm).'); continue; }
+      const pr = pr0.filter(b => b.rola !== 'otwor');
       pudla.set(e.id, pr.map(b => {
         const box = this.pudlo(e, [b.ksztalt === 'kula' && !scisle ? { ...b, r: b.r * 0.75 } : b]); if (!box) return null;
         if (b.ksztalt === 'kula') box.kula = true;
@@ -237,16 +241,30 @@ export class Model {
         const podstawa = [0, 1, 2].filter(i => i !== os).map(i => w[i]);
         if (Math.max(...podstawa) > 244 || w[os] > 256) dodaj(e.id, 'Ta część nie zmieści się na stole drukarki (256 × 256 mm).');
       }
+      pam2.set(e.id, { pr0, scisle, m: Array.from(me), boxy: pudla.get(e.id), zaDuza: (out.get(e.id) || []).length > 0 });
     }
+    this._pudlaPam = pam2;
     // części spięte kołkiem w różnych warstwach (środki otworów przesunięte wzdłuż kołka) stykają się tylko ścianą przy
     // kołku — tej pary pudełkami nie sprawdzamy (w obróconym zespole pudełka są za grube); w tej samej warstwie spięte
     // części naprawdę by się przebijały, więc ta para zostaje sprawdzona (recenzja 4.12.2026)
-    const spiete = new Set();
+    const cale = new Map(); for (const [id, l] of pudla) if (l.length) cale.set(id, { min: [0, 1, 2].map(k => Math.min(...l.map(p => p.min[k]))), max: [0, 1, 2].map(k => Math.max(...l.map(p => p.max[k]))) });
+    const spiete = new Set(), pamS = this._spietePam || new Map(), pamS2 = new Map(), U = this.uklad(), rowne = (x, y) => x.every((v, i) => v === y[i]);
     for (const s of this.spiecia) {
-      const a = this.el(s.a), b = this.el(s.b), za = a && this.zaczep(a, s.za), zb = b && this.zaczep(b, s.zb); if (!za || !zb) continue;
-      const A = this.wSwiecie(a, za), B = this.wSwiecie(b, zb), d = [0, 1, 2].map(i => B.p[i] - A.p[i]);
-      if (Math.abs(d[0] * A.n[0] + d[1] * A.n[1] + d[2] * A.n[2]) >= 8) spiete.add(s.a + ':' + s.b).add(s.b + ':' + s.a);
+      const a = this.el(s.a), b = this.el(s.b); if (!a || !b) continue;
+      // (wydajność, 4.12.2026) wynik dla pary, która się nie ruszyła, bierzemy z pamięci
+      const k = s.a + '|' + s.za + '|' + s.b + '|' + s.zb, ma = U.get(a.id).m, mb = U.get(b.id).m, st = pamS.get(k);
+      let tak;
+      const ba = a.typ + JSON.stringify(this.parametry(a)), bb = b.typ + JSON.stringify(this.parametry(b)), pa = this.czesc(a), pb = this.czesc(b);   // ten sam przepis i parametry = te same otwory
+      if (st && st.ba === ba && st.bb === bb && st.pa === pa && st.pb === pb && rowne(st.ma, ma) && rowne(st.mb, mb)) tak = st.tak;
+      else {
+        const za = this.zaczep(a, s.za), zb = this.zaczep(b, s.zb); if (!za || !zb) continue;
+        const A = this.wSwiecie(a, za), B = this.wSwiecie(b, zb), d = [0, 1, 2].map(i => B.p[i] - A.p[i]);
+        tak = Math.abs(d[0] * A.n[0] + d[1] * A.n[1] + d[2] * A.n[2]) >= 8;
+      }
+      pamS2.set(k, { ba, bb, pa, pb, ma: Array.from(ma), mb: Array.from(mb), tak });
+      if (tak) spiete.add(s.a + ':' + s.b).add(s.b + ':' + s.a);
     }
+    this._spietePam = pamS2;
     for (let i = 0; i < cz.length; i++) for (let j = i + 1; j < cz.length; j++) {
       const a = cz[i], b = cz[j];
       // część przypięta do drugiej styka się z nią ścianą — pudełka są na to za grube; tę parę sprawdzają bryły
@@ -270,6 +288,10 @@ export class Model {
       // para rodzic–dziecko styka się ścianą: tu wymagamy wyraźnego wejścia (jak w zwykłym trybie), nie dotyku
       const rd = a.rodzic === b.id || b.rodzic === a.id, P0 = PROG; if (rd) PROG = Math.max(PROG, 1.5);
       // (kule pomijamy: pudełko kuli sięga daleko poza nią, a kopuła stoi na tym, do czego jest przypięta)
+      // szybkie odrzucenie (wydajność, 4.12.2026): części, których pudełka całe są daleko od siebie, nie wchodzą w siebie
+      // (każda prosta bryła leży w pudełku całej części, a nachodza i tak zaczyna od tego samego sprawdzenia)
+      const ca = cale.get(a.id), cb = cale.get(b.id);
+      if (!ca || !cb || ![0, 1, 2].every(k => Math.min(ca.max[k], cb.max[k]) - Math.max(ca.min[k], cb.min[k]) > PROG)) { PROG = P0; continue; }
       const wchodzi = pudla.get(a.id).some(p => pudla.get(b.id).some(q => !(rd && (p.kula || q.kula)) && nachodza(p, q))); PROG = P0;
       if (wchodzi) { dodaj(a.id, 'Ta część wchodzi w inną.'); dodaj(b.id, 'Ta część wchodzi w inną.'); }
     }

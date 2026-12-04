@@ -29,7 +29,10 @@
     "3/krzyzowe": "6632",
     "4/krzyzowe": "32449",
     "5/krzyzowe": "11478"
-   }
+   },
+   "niepewne": [
+    "2/krzyzowe"
+   ]
   },
   "belka-z-osia": {
    "klucz": [

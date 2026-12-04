@@ -5,8 +5,16 @@
 //   0  — przednie koła, zębatka 24 za ścianą A (napędzane)
 //   2  — oś silnika: silnik przypięty czołem do ściany A od środka (kołki w otworach 1 i 3); zębatka 8 za ścianą A
 //   5–13 — pojemnik na baterie przypięty od środka do ściany A, nisko między osiami
-//   14 — tylne koła (toczą się same); na tej osi siedzą też ściana B i rama B
+//   14 — oś bez kół: niesie ścianę B i ramę B
 // Na zewnątrz ścian stoją dwie ramy 7 × 11 (otwory 5–15, od osi kół do 6 modułów w górę).
+// Zawieszenie (4.12.2026, z prawdziwych części; budowa w os-wahliwa.js): tylna oś jest wahliwa, jak w prawdziwych
+// ładowarkach. Poprzeczna oś przechodzi przez tylne słupki ram (otwór 15, dwa moduły w górę) i nie kręci się — trzyma
+// ją cienka belka z otworem krzyżowym, przypięta na sztywno od zewnątrz do ramy A. Za ramą, pod tą osią, wisi na
+// jednym kołku (luźno) belka 9 w poprzek; kołysze się na boki, a dwa amortyzatory 6,5 (731c01) od słupków nad nią
+// trzymają ją poziomo i pozwalają wychylić się do ok. ±12°. Tylne koła (toczą się same) wiszą na łącznikach kątowych
+// moduł pod belką, czyli na wysokości przednich — koła są tej samej wielkości i ładowarka stoi poziomo. Rozstaw tylnych
+// kół jest o pięć modułów szerszy niż przednich (2,5 z każdej strony): kołyszące się koła nie mogą ocierać o ramy. Przednia oś z napędem jest
+// sztywna, więc ramiona z łyżką pracują bez zmian.
 // Ramiona: oś obrotu w górnym rzędzie ram (otwór 5). Ramię A (belka 13) obraca się na niej luźno; w jego końcu siedzi
 // oś, na niej łyżka (na sztywno, poziomo) i ramię B (na sztywno, równo z ramieniem A) — ramiona i łyżka są jedną
 // bryłą. Ramiona w płaszczyznach 4 i 12, łyżka (szersza, 6 modułów) pod ich końcami.
@@ -17,6 +25,7 @@
 // Kabina (drukowana) z tyłu, nad pojemnikiem, na belce w poprzek i dwóch łącznikach kątowych w tylnych słupkach ram.
 // Napęd jazdy: silnik → zębatka 8 → zębatka 24 na osi przednich kół.
 import { Mechanika } from '../mechanika.js';
+import { osWahliwa } from './os-wahliwa.js';
 
 export const nazwa = 'Ładowarka';
 export const rodzaj = 'jezdzi';
@@ -85,12 +94,12 @@ export const buduj = ({ m, na, naOsi, strona, sciana, kNaOsi, celuj, przeciecie,
 
   // ---- podwozie ----
   // tylna oś niesie ścianę B i ramę B; koła na zewnątrz ram
-  const tyl = os(A, 14, 16, 8);
+  const tyl = os(A, 14, 11, 8);
   const B = sciana('belka', tyl, kNaOsi(tyl, Y(16)), 'otw:14', { dl: 15 });
   if (Math.abs(P(B, 'otw:0')[0] - X(0)) > 1) { B.kat = 180; m.zmiana(); }
   if (Math.abs(P(B, 'otw:0')[0] - X(0)) > 1) throw new Error('ściana B nie stoi równo z A');
   const przod = os(A, 0, 16, 8);
-  for (const o of [przod, tyl]) { w('kolo', o, -5, kolo); w('kolo', o, 21, kolo); }
+  w('kolo', przod, -5, kolo); w('kolo', przod, 21, kolo);
   w('zebatka', przod, -2, { zeby: 24 }); w('tulejka', przod, 18);
   // oś silnika: zębatka 8 za ścianą A; silnik od środka (na końcu budowy)
   const osS = os(A, 2, 3, 0); w('zebatka', osS, -2, { zeby: 8 });
@@ -171,6 +180,18 @@ export const buduj = ({ m, na, naOsi, strona, sciana, kNaOsi, celuj, przeciecie,
   const Tk = przypnij('belka-t', poprzeczka, pop6, {}, 1, e => kolki(e) >= 2 && Math.abs(P(e, 'otw:1')[1] - Y(8)) < 2 && P(e, 'noga:2')[0] < P(e, 'otw:1')[0] - M);
   const przodKab = e => m.wSwiecie(e, { p: [kab.rozmiar * M / 2, 0, M], n: [0, 0, 1] }).p[0];
   przypnij('kabina', Tk, 'noga:1', kab, 1, e => kolki(e) >= 2 && przodKab(e) < sr(e));
+
+  // ---- zawieszenie: wahliwa tylna oś ----
+  // poprzeczna oś przez tylne słupki ram (otwór 15, 2 moduły w górę); nie kręci się — trzyma ją cienka belka z otworem
+  // krzyżowym, przypięta na sztywno od zewnątrz do ramy A (okrągłym otworem moduł w górę, krzyżowym na osi)
+  const pB = { dl: 2, konce: 'krzyzowe' }, bc = m.dodaj('belka-cienka', strona('belka-cienka', RA, otwor(RA, 15, 1), pB, -zn), pB);
+  m.ustawLuz(bc, false);
+  const naOsiT = () => { const q = P(bc, 'krzyz:1'); return Math.abs(q[0] - X(15)) < 1 && Math.abs(q[2] - 2 * M) < 1; };
+  for (let i = 0; i < 4 && !naOsiT(); i++) m.obroc(bc);
+  if (!naOsiT()) throw new Error('cienka belka nie trafia krzyżem w otwór ramy');
+  const osT = os(bc, 'krzyz:1', 12, 7.5);
+  osWahliwa({ m, naOsi, kNaOsi, spnijStyk }, { os: osT, yS: Y(8.5), zn: Math.sign(X(14) - X(0)), kola: [Y(-7.5), Y(23.5)].map(y => [y, kolo]) });
+  new Mechanika(m).przelicz();
 
   // ---- silnik ----
   // silnik przypięty czołem do ściany A od środka (kołki w otworach 2 i 4), wyjściem na oś silnika (otwór 3)

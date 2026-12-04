@@ -386,12 +386,12 @@ function jazdaStart(zostawRade) {
   jazdaRuch(true);
 }
 function jazdaRuch(v) {
-  cancelAnimationFrame(jRaf); jRaf = 0;
+  cancelAnimationFrame(jRaf); jRaf = 0; viewer.ruch(!!(v && jazda));
   if (v && jazda) { jT = performance.now(); const krok = t => {
     const stan = jazda.krok((t - jT) / 1000 * tempo); jT = t;
     if (jazda.nowyTor) viewer.pokazTor(jazda.pudla);   // tor dokłada się w miarę jazdy
     jazdaRysuj(); wynikKrok(stan);
-    if (jazda.zabawka && jazda.spoczynek()) { jRaf = 0; glowny(); return; }   // zabawka stoi: nie rysujemy, czekamy na „Popchnij”
+    if (jazda.zabawka && jazda.spoczynek()) { jRaf = 0; viewer.ruch(false); glowny(); return; }   // zabawka stoi: nie rysujemy, czekamy na „Popchnij”
     // jazda się nie zatrzymuje (Michał, 3.12.2026): maszyna mocuje się z przeszkodą, może się przewrócić;
     // od nowa zaczyna dopiero, gdy wypadnie z toru
     if (stan === 'utknela') jazda.stan = null;
@@ -435,13 +435,13 @@ function krecSilniki() {
     if (kola && !sl.some(x => x.w.grupa === kola.w.grupa)) mech.krec(kola.w, kola.v * dt);
     sl.forEach((x, i) => { if (mech.krec(x.w, x.v / zwolnienie * dt * kier[i])) ruszyl = true; else kier[i] = -kier[i]; });   // na końcu ruchu silnik zawraca
     stoja = ruszyl ? 0 : stoja + 1; pokaz();
-    if (stoja > 6) { sam = 0; glowny(); return; }
+    if (stoja > 6) { sam = 0; viewer.ruch(false); glowny(); return; }
     sam = requestAnimationFrame(krok);
   };
-  sam = requestAnimationFrame(krok); glowny(); odswiezReszte(); return true;
+  sam = requestAnimationFrame(krok); viewer.ruch(true); glowny(); odswiezReszte(); return true;
 }
 function krecSam(v) {
-  cancelAnimationFrame(sam); const szedl = !!sam; sam = 0; zwolnienie = 1; if (!v) { glowny(); if (szedl && tryb === 'buduj') { $('#mechPanel').hidden = true; pokaz(); } return; }
+  cancelAnimationFrame(sam); const szedl = !!sam; sam = 0; zwolnienie = 1; viewer.ruch(false); if (!v) { glowny(); if (szedl && tryb === 'buduj') { $('#mechPanel').hidden = true; pokaz(); } return; }
   if (krecSilniki()) return;   // maszyna z silnikami: kręcą wszystkie naraz, każdy swoją osią
   // bez silnika nic nie kręci się samo: maszynę porusza ręka (chwyć korbę albo dowolną ruchomą część i przeciągnij)
   if (v !== 'cicho') { zagraj($('#glowny'), 'nie'); toast(_t(mech.wirniki.size ? 'Bez silnika maszyna rusza, gdy nią kręcisz — chwyć korbę albo pokrętło myszą.' : 'Nic się tu jeszcze nie rusza')); }
