@@ -78,12 +78,30 @@ export class Jazda {
   // fizyki; mechanizm (i rysunek) dostaje wynik raz na klatkę.
   zawieszenie() {
     this.zaw = []; this.zawPkt = null;
-    const m = this.model, mech = this.mech, ws = [...mech.wirniki.values()].filter(w => w.rodzaj === 'obrot' && (m.czesc(w.el) || {}).sprezyna);
+    const m = this.model, mech = this.mech, spr = w => (m.czesc(w.el) || {}).sprezyna;
+    // liczba punktów (kół, belek), które wiszą na każdej luźnej części — od najbliższej takiej części w górę drzewa
+    const ws = [], liczba = new Map();
+    // wirnik części e: luźna część obracająca się na kołku (nie oś — oś w pętli to zwykle napęd)
+    const wir = e => { const w = mech.wirnik(e.id); return w && w.el === e && w.rodzaj === 'obrot' && w.luzny && !spr(w) && !mech.zablokowana(w) ? w : null; };
+    const wGore = e => { const byly = new Set(); for (; e && !byly.has(e.id); e = e.rodzic != null ? m.el(e.rodzic) : null) { byly.add(e.id); const w = wir(e); if (w) return w; } return null; };
+    for (const [id, l] of this.lokalne) { const w = wGore(m.el(id)); if (w) liczba.set(w, (liczba.get(w) || 0) + l.length); }
+    for (const w of mech.wirniki.values()) {   // wahacz (sprężyna w samej belce, bez pętli) jest swobodą sam
+      if (w.rodzaj === 'obrot' && spr(w) && !mech.zablokowana(w) && !mech.wPetli(w) && !mech.zespol(w).some(x => x.rodzaj === 'przesuw')) ws.push(w);
+    }
+    // każdy amortyzator osobno: swobodą jest belka, którą ugina — ta spięta z tłoczyskiem albo ta, na której siedzi
+    // cylinder (amortyzator odwrócony); z dwóch bierzemy tę, na której wisi więcej punktów (koło)
+    for (const e of m.elementy) {
+      const c = m.czesc(e); if (!c || !c.sprezyna || !(c.zaczepy || []).some(z => z.typ === 'prowadnica')) continue;
+      const tl = m.elementy.find(x => x.rodzic === e.id && x.typ === 'tloczysko'); if (!tl) continue;
+      const kand = [...m.spiecia.filter(x => x.a === tl.id || x.b === tl.id).map(x => m.el(x.a === tl.id ? x.b : x.a)), e.rodzic != null ? m.el(e.rodzic) : null]
+        .map(wGore).filter(w => w && mech.wPetli(w) && !ws.includes(w)).sort((p, q) => (liczba.get(q) || 0) - (liczba.get(p) || 0));
+      if (kand[0] && liczba.get(kand[0])) ws.push(kand[0]);
+    }
     if (!ws.length) return;
     const nalezy = id => { let e = m.el(id); const byly = new Set(); while (e && !byly.has(e.id)) { byly.add(e.id); const w = ws.find(x => x.el === e); if (w) return w; e = e.rodzic != null ? m.el(e.rodzic) : null; } return null; };
     let i = 0, n = 0; for (const l of this.lokalne.values()) n += l.length;
     this.zawPkt = new Array(n).fill(null);
-    for (const z of ws) this.zaw.push({ w: z, th: 0, thP: 0, om: 0, I: 1, k: 1, c: 1, pkt: [] });
+    for (const z of ws) this.zaw.push({ w: z, th: 0, thP: 0, om: 0, I: 1, k: 1, c: 1, pkt: [], k0: mech.wez(z) });
     for (const [id, l] of this.lokalne) { const w = nalezy(id), z = w && this.zaw.find(x => x.w === w); for (let j = 0; j < l.length; j++, i++) if (z) { this.zawPkt[i] = z; z.pkt.push(i); } }
     this.zaw = this.zaw.filter(z => z.pkt.length);
     // sztywność: cały ciężar na ramieniu średniej długości ugina wahacz o ok. 0,3 rad; tłumienie prawie krytyczne
@@ -92,8 +110,18 @@ export class Jazda {
       let s2 = 0, s1 = 0, r2max = 0; for (const q of z.pkt) { const r = this.ramie(z.w, P[q * 3], P[q * 3 + 1], P[q * 3 + 2]); s2 += r * r; s1 += r; r2max = Math.max(r2max, r * r); }
       // bezwładność nie mniejsza niż tłumienie styku na najdłuższym ramieniu w jednym kroku — inaczej wahacz, na którym
       // zostaje sama ziemia (po podskoku), rozkręca się i maszyna wylatuje (raport pomocnika 4.12.2026)
-      z.I = Math.max(s2 / n + 1, C_N * r2max * this.dt); const Lm = s1 / z.pkt.length || 20; z.k = G * Lm / 0.3; z.c = 2 * 0.8 * Math.sqrt(z.k * z.I);
+      z.I = Math.max(s2 / n + 1, C_N * r2max * this.dt); const Lm = s1 / z.pkt.length || 20;
+      // amortyzator ma krótki skok: ciężar ugina belkę o połowę mniejszego z dwóch zakresów ruchu (inaczej stoi na dobiciu)
+      const zk = mech.wPetli(z.w) ? this.zakres(z.w) : null, ug = zk ? Math.max(0.03, Math.min(0.3, Math.min(zk[0], zk[1]) * Math.PI / 180 / 2)) : 0.3;
+      z.k = G * Lm / ug; z.c = 2 * 0.8 * Math.sqrt(z.k * z.I);
     }
+  }
+  // ile stopni belka pętli z amortyzatorem może się wychylić w każdą stronę (do końca skoku albo przeszkody; do 24°)
+  zakres(w) {
+    const m = this.model, mech = this.mech, stan = m.elementy.map(e => [e, e.kat, e.suw]), liny = (m.pasy || []).map(p => [p, p.nawin]);
+    const wroc = () => { for (const [e, k, s] of stan) { e.kat = k; if (s === undefined) delete e.suw; else e.suw = s; } for (const [p, n] of liny) p.nawin = n; m.zmiana(); };
+    const r = [-1, 1].map(s => { let a = 0; while (a < 24 && mech.krec(w, 2 * s)) a += 2; wroc(); return a; });
+    return r;
   }
   // odległość punktu modelu od osi obrotu wahacza
   ramie(w, x, y, z) { const d = [x - w.p[0], y - w.p[1], z - w.p[2]], t = d[0] * w.os[0] + d[1] * w.os[1] + d[2] * w.os[2]; return Math.hypot(d[0] - t * w.os[0], d[1] - t * w.os[1], d[2] - t * w.os[2]); }
@@ -209,7 +237,9 @@ export class Jazda {
     }
     this.P = P1; this.czas += dt;
     // wynik uginania do mechanizmu (rysunek i następna klatka); gdy mechanizm nie pozwala — zostaje, jak był
-    if (this.zaw.length) { let zm = false; for (const z of this.zaw) { const d = z.th - z.thP; if (Math.abs(d) < 1e-5) continue; if (this.mech.krec(z.w, d * 180 / Math.PI)) { z.thP = z.th; zm = true; } else { z.th = z.thP; z.om = 0; } } if (zm) this.P = this.punkty(); }
+    if (this.zaw.length) { let zm = false; for (const z of this.zaw) { const d = z.th - z.thP; if (Math.abs(d) < 1e-5) continue; const ok = this.mech.krec(z.w, d * 180 / Math.PI); if (ok) zm = true;
+      // ugięcie odczytane z mechanizmu: amortyzator na końcu skoku zatrzymuje belkę wcześniej niż granica ±0,4 rad
+      const r = ((((this.mech.wez(z.w) - z.k0) % 360) + 540) % 360 - 180) * Math.PI / 180; if (!ok || Math.abs(r - z.th) > 1e-4) z.om = 0; z.th = z.thP = r; } if (zm) this.P = this.punkty(); }
     if (![st.x, st.z, st.kat, st.vx, st.vz, st.w, st.roll, st.wr].every(Number.isFinite)) { this.reset(); return null; }   // coś poszło źle: od nowa
     this.nowyTor = this.ulozTor(st.x);
     const p = this.poziom(st.x); if (Number.isFinite(p)) this.dno = p;

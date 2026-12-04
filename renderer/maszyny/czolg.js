@@ -8,17 +8,25 @@
 //   −8  — przednia oś gąsienicy: zębatka napędowa (od silnika), zębatka łańcucha i koło napędowe
 //   −6  — silnik lewej gąsienicy, przypięty czołem do lewej ściany od środka (ciało w poprzek podwozia)
 //  −10  — silnik prawej gąsienicy, przypięty czołem do prawej ściany od środka (za lewym)
-//   −3  — słupki wieżyczki (kołek pojemnik–słupek–ściana); od zewnątrz koło jezdne na wahaczu
-//   −1  — oś obrotu wahacza koła jezdnego (kołek w ścianie od zewnątrz)
+//   −4  — pionowa belka 3 od zewnątrz ściany: przednie ucho amortyzatora
+//   −3  — słupki wieżyczki (kołek pojemnik–słupek–ściana)
+//   −2  — koło jezdne (w końcu ramienia)
+//    0  — oś obrotu ramienia koła jezdnego (kołek w ścianie od zewnątrz)
 //  1…3  — przekładki: belki 3 na kołkach w boku pojemnika, spięte ze ścianami (drugie mocowanie ścian)
 //    3  — tylna oś gąsienicy: zębatka łańcucha i koło
 // Napęd każdej strony: silnik → mała zębatka za ścianą → duża zębatka na przedniej osi (koło napędowe) → łańcuch →
 // tylna oś z kołem.
-// Zawieszenie: koło jezdne każdej strony siedzi na krótkiej osi w końcu wahacza ze sprężyną (wahacz 3 na jednym kołku
-// w ścianie, dwa moduły za kołem, w warstwie zębatek napędu). Sprężyna trzyma wahacz poziomo, koło na wysokości kół
-// napędowych; na przeszkodzie koło ugina się do góry niezależnie od drugiej strony. Koła napędowe (przednie i tylne)
-// stoją na sztywnych osiach, jak koło napędowe i napinające w prawdziwym czołgu. Łańcuch idzie na zębatkach 24: jego
-// dolny bieg jest na tyle nisko pod osią koła jezdnego, że oś wychylonego wahacza go nie dotyka.
+// Zawieszenie (z prawdziwych części, 4.12.2026): koło jezdne każdej strony siedzi na krótkiej osi w końcu ramienia
+// z belki kątowej 4 + 4 (zgiętej jak dźwignia kątowa). Ramię obraca się luźno na jednym kołku w otworze 0 ściany,
+// w warstwie zębatek napędu: jego proste ramię idzie poziomo do przodu (koło dwa moduły przed kołkiem), a zgięte
+// skośnie w górę do tyłu. Amortyzator 6,5 leży poziomo tuż nad ścianą: przednim uchem na pionowej belce 3 przypiętej
+// na sztywno w otworze −4 ściany, okiem tłoczyska w zgiętym ramieniu, dwa moduły od zgięcia. Gdy koło najedzie na
+// przeszkodę, ramię obraca się, a zgięte ramię wciska tłoczysko w amortyzator — koło ugina się do góry niezależnie od
+// drugiej strony. Jak w prawdziwych czołgach Technic z poziomymi amortyzatorami wzdłuż kadłuba. Koła napędowe
+// (przednie i tylne) stoją na sztywnych osiach, jak koło napędowe i napinające w prawdziwym czołgu. Łańcuch idzie na
+// zębatkach 24: jego dolny bieg jest na tyle nisko pod osią koła jezdnego, że oś ugiętego ramienia go nie dotyka.
+// (Belka pod amortyzator trzyma się jednym kołkiem — w ścianie z jednej belki nie ma nad sobą drugiego otworu; tak samo
+// trzyma się przekładka w renderer/maszyny/amortyzator.js.)
 // Fizyka jazdy nie zna gąsienic jako podłoża: po ziemi jadą koła (przednie i tylne napędzane, środkowe toczy się samo),
 // a łańcuch między zębatkami jest tym, co w prawdziwym czołgu byłoby gąsienicą. Mechanika wiąże wszystkie koła na
 // ziemi w jedną grupę, więc w próbie jazdy oba silniki kręcą razem.
@@ -26,6 +34,8 @@
 // prostopadły, w nim obrotnica, a na obrotnicy belka-lufa skierowana do przodu (−x). Obrotnicę kręci się ręką.
 // Obrót w miejscu: w prawdziwym modelu wystarczy jeden silnik przestawić na „Wstecz”. Program tego nie pokaże —
 // mechanika wiąże koła na ziemi w jedną grupę, a jazda po torze jest tylko w widoku z boku.
+
+import { amortyzuj } from './amortyzator.js';
 
 export const nazwa = 'Czołg';
 export const rodzaj = 'jezdzi';
@@ -99,7 +109,7 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnij, silnikNa, celuj, wy
   }
 
   // ---- gąsienice ----
-  const zebatkiS = {};
+  const zebatkiS = {}, zawieszenia = [];
   for (const st of [1, -1]) {
     const W = sciany[st], xs = st > 0 ? -6 : -10;
     const nap = os(W, otwor(W, [-8, st * Yw, zw]), [-8, st * (Yw - 0.5), zw], [-8, st * 8, zw]);
@@ -111,13 +121,31 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnij, silnikNa, celuj, wy
     const ln = w('zebatka', nap, [-8, st * 5.5, zw], { zeby: zL }), lt = w('zebatka', tyl, [3, st * 5.5, zw], { zeby: zL });
     if (!m.dodajPas('lancuch', ln, lt)) throw new Error('łańcuch gąsienicy nie pasuje');
     for (const [o, x] of [[nap, -8], [tyl, 3]]) w(kolo[0], o, [x, st * 7, zw], kolo[1]);
-    // koło jezdne na wahaczu: wahacz luźno na kołku w otworze −1 ściany, od zewnątrz, końcem nad osią przez pojemnik
-    const wh = m.dodaj('wahacz', strona('wahacz', W, otwor(W, [-1, st * Yw, zw]), { dl: 3 }, st), { dl: 3 });
-    m.ustawLuz(wh, true);
-    celuj(wh, 'otw:2', [-3 * M, zw * M]);
-    if (Math.hypot(...P(wh, 'otw:2').map((v, i) => v - [-3, st * (Yw + 1), zw][i] * M)) > 1) throw new Error('wahacz koła jezdnego nie staje poziomo');
-    const ok = os(wh, 'otw:2', [-3, st * Yw + st * 0.5, zw], [-3, st * 8, zw]);
-    w(kolo[0], ok, [-3, st * 7, zw], kolo[1]);
+    // koło jezdne na ramieniu z belki kątowej 4 + 4: luźno na kołku w otworze 0 ściany, od zewnątrz; jedno ramię
+    // belki poziomo do przodu (koło w jego końcu, dwa moduły przed kołkiem), drugie skośnie w górę do tyłu nad ścianę
+    // (w nim amortyzator). Program nie umie odwrócić części na kołku na drugą stronę, więc po drugiej stronie czołgu
+    // ramiona belki zamieniają się rolami (belka 4 + 4 jest symetryczna).
+    const par = { rozmiar: 'r4_4' }, ram = m.dodaj('belka-katowa', strona('belka-katowa', W, otwor(W, [0, st * Yw, zw]), par, st), par);
+    let uk = null;
+    for (const [piv, kol, gora] of [['otw:2', 'otw:0', 'skos:2'], ['skos:1', 'skos:3', 'otw:1']]) {
+      ram.zaczep = piv; m.zmiana(); m.ustawLuz(ram, true);
+      if (celuj(ram, kol, [-2 * M, zw * M]) < 1 && P(ram, gora)[2] > 2 * M) { uk = [kol, gora]; break; }
+    }
+    if (!uk) throw new Error('ramię koła jezdnego nie staje poziomo');
+    zawieszenia.push([ram, st, ...uk]);
+  }
+
+  // ---- amortyzatory ----
+  // pionowa belka 3 w otworze −4 ściany od zewnątrz, w jej otworze dwa moduły nad ścianą ucho amortyzatora (od strony
+  // ściany, więc amortyzator leży tuż nad nią), oko tłoczyska w zgiętym ramieniu; potem oś i koło jezdne
+  for (const [ram, st, kol, gora] of zawieszenia) {
+    const W = sciany[st];
+    const slup = przypnij('belka', W, otwor(W, [-4, st * Yw, zw]), st, { dl: 3 }, 'otw:0', e => bliskoXZ(e, 'otw:2', -4, zw + 2));
+    // ramię lekko pochylone (koło 0,8 mm niżej niż koła napędowe): pętla domyka się wtedy w połowie skoku amortyzatora
+    celuj(ram, kol, [-2 * M, zw * M - 2]);
+    amortyzuj({ m }, { ramie: ram, otworRamienia: gora, rama: slup, otworRamy: 'otw:2', strona: -1, przekladka: 0, rozmiar: 'r65', stronaTl: -1, stronaRamienia: -1 });
+    const ok = os(ram, kol, [-2, st * Yw + st * 0.5, zw], [-2, st * 8, zw]);
+    w(kolo[0], ok, [-2, st * 7, zw], kolo[1]);
   }
 
   // ---- wieżyczka ----

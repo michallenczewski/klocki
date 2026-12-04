@@ -118,7 +118,9 @@ const MASZYNY = [['wozek', 4], ['pelzak', 3], ['szprychy', 3], ['czworonog', 2],
 export function sprawna(m) {
   const mech = new Mechanika(m); mech.przelicz();
   if (mech.konflikty.length || m.uwagi().size || [...m.uklad().values()].some(u => u.ostrzezenia.length)) return false;
-  const ws = [...mech.wirniki.values()].filter(x => !(m.czesc(x.el) || {}).sprezyna), w = ws.find(x => x.czlonkowie.some(id => m.el(id).typ === 'korba')) || ws.find(x => m.el(x.el.rodzic) && m.czesc(m.el(x.el.rodzic)).silnik) || ws.sort((a, b) => mech.zespol(b).length - mech.zespol(a).length)[0];
+  // napęd: korba albo silnik, także gdy z jego zespołem łączy się zawieszenie (ramię koła na osi napędowej);
+  // bez nich — największy zespół bez sprężyny (zawieszenia nie kręcimy w kółko)
+  const wsz = [...mech.wirniki.values()], ws = wsz.filter(x => !mech.sprezynowy(x)), w = wsz.find(x => x.czlonkowie.some(id => m.el(id).typ === 'korba')) || wsz.find(x => m.el(x.el.rodzic) && m.czesc(m.el(x.el.rodzic)).silnik) || ws.sort((a, b) => mech.zespol(b).length - mech.zespol(a).length)[0];
   if (!w) return true;
   const stan = m.elementy.map(e => [e, e.kat, e.suw]); let dobrze = true;
   for (let i = 0; i < 24 && dobrze; i++) if (!mech.krec(w, 15) || m.uwagi().size) dobrze = false;

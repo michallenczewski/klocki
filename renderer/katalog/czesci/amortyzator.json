@@ -37,18 +37,28 @@
  ],
  "parametry": [
   {
-   "id": "skok",
-   "nazwa": "Skok",
-   "typ": "moduly",
-   "min": 1,
-   "max": 2,
-   "domyslnie": 2
+   "id": "rozmiar",
+   "nazwa": "Długość",
+   "typ": "lista",
+   "opcje": [
+    {
+     "id": "r65",
+     "nazwa": "6,5"
+    },
+    {
+     "id": "r95",
+     "nazwa": "9,5"
+    }
+   ],
+   "domyslnie": "r65"
   }
  ],
  "zmienne": {
   "T": "M - LUZ",
+  "skok": 1,
   "S": "skok*M",
-  "B": "5*M"
+  "L": "rozmiar == 'r95' ? 9.5*M : 6.5*M",
+  "B": "L - S/2 - 3*M"
  },
  "bryla": [
   {
@@ -77,7 +87,7 @@
   },
   {
    "ksztalt": "szereg",
-   "ile": 10,
+   "ile": "floor(B/8) - 1",
    "krok": [
     8,
     0,
@@ -88,7 +98,7 @@
      "ksztalt": "walec",
      "os": "x",
      "srodek": [
-      26,
+      12,
       0,
       0
      ],
@@ -147,5 +157,7 @@
    1,
    0
   ]
- }
+ },
+ "uwaga": "Amortyzator LEGO Technic: 6.5L (część 731c01) i 9.5L (2909c03) — numery z BrickLink. Długość między otworami po rozciągnięciu 6,5 albo 9,5 modułu; skok 1 moduł PRZYJĘTY, do zmierzenia na prawdziwym klocku. Tłoczysko (wspólne z siłownikiem) wsuwa się w prowadnicę; w jeździe sprężyna trzyma zawieszenie.",
+ "sprezyna": true
 }

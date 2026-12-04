@@ -7,10 +7,13 @@
 //           idą do tyłu i zgarniają zboże pod kombajn)
 //   5     — przednie koła (duże, napędzane)
 //   7 / 8 — oś silnika z zębatką 8; silnik przypięty czołem do ściany A od środka podwozia
-//  10–14  — dwie belki L przypięte do ścian (przy A z zewnątrz, przy B od środka); w ich krótkich ramionach, pod
-//           otworem 14, jeden albo dwa moduły niżej — oś tylnych kół (małe, toczą się same, jak w prawdziwym
-//           kombajnie). Przednie koła są o 16 albo 32 mm większe (promień o moduł albo dwa), więc kombajn stoi poziomo.
+//  13 / 14 — krótka cienka belka trzyma poprzeczną oś w otworach 14 (nie kręci się); na niej, za ramą, wahliwa tylna oś
 // Napęd: silnik → 8 na osi silnika → zębatka przednich kół → zębatka pośrednia → zębatka bębna.
+// Zawieszenie (4.12.2026, z prawdziwych części; budowa w os-wahliwa.js): tylna oś to belka 9 w poprzek, za ramą, na
+// jednym kołku (luźno) pod poprzeczną osią; kołysze się na boki, a dwa amortyzatory 6,5 (731c01) od słupków nad nią
+// trzymają ją poziomo i pozwalają wychylić się do ok. ±12°. Tylne koła (małe, toczą się same, jak w prawdziwym
+// kombajnie) wiszą na łącznikach kątowych moduł pod belką; przednie są o 32 mm większe (promień o dwa moduły), więc
+// kombajn stoi poziomo. Przednia oś z napędem jest sztywna.
 import { Mechanika } from '../mechanika.js';
 import { osWahliwa } from './os-wahliwa.js';
 
@@ -66,7 +69,7 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnijStyk, kNaOsi, naped, 
   w('zebatka', przod, -2, { zeby: zP }); w('tulejka', przod, 16);
   const kP = { srednica: dP, szer: 3, opona, felga };
   w('kolo', przod, -6, kP); w('kolo', przod, 20, kP);
-  // tylne koła (szerokość 2): na wahliwej osi za ramą (zob. os-wahliwa.js) — wahacz kołysze się na kołku pod
+  // tylne koła (szerokość 2): na wahliwej osi z amortyzatorami za ramą (zob. os-wahliwa.js) — belka kołysze się na kołku pod
   // poprzeczną osią w otworach 14, koła dwa moduły niżej niż przednie. Toczą się same, jak w prawdziwym kombajnie.
   // Ta sama opona co z przodu: bieżnik podnosi oba końce tak samo
   // Poprzeczna oś nie może się kręcić: trzyma ją krótka cienka belka z otworem krzyżowym, przypięta na sztywno do
@@ -78,7 +81,7 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnijStyk, kNaOsi, naped, 
   for (let i = 0; i < 4 && !naOsi14(); i++) m.obroc(bc);
   if (!naOsi14()) throw new Error('cienka belka nie trafia krzyżem w otwór 14');
   const osT = os(bc, 'krzyz:1', 9, 6.5), kT = { srednica: dT, szer: 2, opona, felga };
-  osWahliwa({ m, naOsi, kNaOsi, spnijStyk }, { os: osT, yS: Y(6.5), zn: Math.sign(xA(14) - xA(0)), dl: 9, kola: [Y(-5.5), Y(18.5)].map(y => [y, kT]) });
+  osWahliwa({ m, naOsi, kNaOsi, spnijStyk }, { os: osT, yS: Y(6.5), zn: Math.sign(xA(14) - xA(0)), kola: [Y(-5.5), Y(18.5)].map(y => [y, kT]) });
   // oś silnika: zębatka 8 za ścianą A, wnętrze podwozia zostaje na silnik albo korbę
   const osS = os(A, otwS, 3, 0); w('zebatka', osS, -2, { zeby: 8 });
   new Mechanika(m).przelicz();

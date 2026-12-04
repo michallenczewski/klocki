@@ -238,11 +238,20 @@ export class Model {
         if (Math.max(...podstawa) > 244 || w[os] > 256) dodaj(e.id, 'Ta część nie zmieści się na stole drukarki (256 × 256 mm).');
       }
     }
+    // części spięte kołkiem w różnych warstwach (środki otworów przesunięte wzdłuż kołka) stykają się tylko ścianą przy
+    // kołku — tej pary pudełkami nie sprawdzamy (w obróconym zespole pudełka są za grube); w tej samej warstwie spięte
+    // części naprawdę by się przebijały, więc ta para zostaje sprawdzona (recenzja 4.12.2026)
+    const spiete = new Set();
+    for (const s of this.spiecia) {
+      const a = this.el(s.a), b = this.el(s.b), za = a && this.zaczep(a, s.za), zb = b && this.zaczep(b, s.zb); if (!za || !zb) continue;
+      const A = this.wSwiecie(a, za), B = this.wSwiecie(b, zb), d = [0, 1, 2].map(i => B.p[i] - A.p[i]);
+      if (Math.abs(d[0] * A.n[0] + d[1] * A.n[1] + d[2] * A.n[2]) >= 8) spiete.add(s.a + ':' + s.b).add(s.b + ':' + s.a);
+    }
     for (let i = 0; i < cz.length; i++) for (let j = i + 1; j < cz.length; j++) {
       const a = cz[i], b = cz[j];
       // część przypięta do drugiej styka się z nią ścianą — pudełka są na to za grube; tę parę sprawdzają bryły
       // (renderer/dokladnie.js przy dodawaniu, przegląd kolizji dla gotowych maszyn i biblioteki)
-      if (a.rodzic === b.id || b.rodzic === a.id) continue;
+      if (a.rodzic === b.id || b.rodzic === a.id || spiete.has(a.id + ':' + b.id)) continue;
       if (this.czesc(a).zebatka !== undefined && this.czesc(b).zebatka !== undefined) {
         // zębatki czołowe w jednej płaszczyźnie bliżej niż rozstaw zazębienia wchodzą w siebie (dalej to mechanika liczy zazębienie)
         // (także dwie zębatki w tym samym miejscu na jednej osi)

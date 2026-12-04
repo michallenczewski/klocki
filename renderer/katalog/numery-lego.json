@@ -1,0 +1,319 @@
+{
+ "opis": "Numery części LEGO (BrickLink), zebrane 4.12.2026. Klucz: wartości parametrów z „klucz” rozdzielone „/”, „*” — część bez wariantów. „niepewne”: numer z jednego źródła albo nie w pełni pasujący — do sprawdzenia przed zakupem.",
+ "czesci": {
+  "belka": {
+   "klucz": [
+    "dl"
+   ],
+   "numery": {
+    "2": "43857",
+    "3": "32523",
+    "5": "32316",
+    "7": "32524",
+    "9": "40490",
+    "11": "32525",
+    "13": "41239",
+    "15": "32278"
+   }
+  },
+  "belka-cienka": {
+   "klucz": [
+    "dl",
+    "konce"
+   ],
+   "numery": {
+    "5/okragle": "32017",
+    "6/okragle": "32063",
+    "7/okragle": "32065",
+    "2/krzyzowe": "41677",
+    "3/krzyzowe": "6632",
+    "4/krzyzowe": "32449",
+    "5/krzyzowe": "11478"
+   }
+  },
+  "belka-z-osia": {
+   "klucz": [
+    "dl"
+   ],
+   "numery": {
+    "2": "60483"
+   }
+  },
+  "belka-l": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "r2x4": "32140",
+    "r3x5": "32526"
+   }
+  },
+  "belka-t": {
+   "numery": {
+    "*": "60484"
+   }
+  },
+  "belka-katowa": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "r4_4": "32348",
+    "r6_4": "6629",
+    "r7_3": "32271"
+   }
+  },
+  "belka-podwojnie-zgieta": {
+   "numery": {
+    "*": "32009"
+   },
+   "niepewne": [
+    "*"
+   ]
+  },
+  "belka-trojkat": {
+   "numery": {
+    "*": "99773"
+   }
+  },
+  "rama": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "r5x7": "64179",
+    "r5x11": "64178",
+    "r7x11": "39794"
+   }
+  },
+  "os": {
+   "klucz": [
+    "dlugosc"
+   ],
+   "numery": {
+    "2": "32062",
+    "3": "4519",
+    "4": "3705",
+    "5": "32073",
+    "6": "3706",
+    "7": "44294",
+    "8": "3707",
+    "9": "60485",
+    "10": "3737",
+    "11": "23948",
+    "12": "3708",
+    "16": "50451"
+   }
+  },
+  "tulejka": {
+   "numery": {
+    "*": "3713"
+   }
+  },
+  "tulejka-pol": {
+   "numery": {
+    "*": "4265c"
+   }
+  },
+  "lacznik-osi": {
+   "numery": {
+    "*": "6538c"
+   }
+  },
+  "lacznik-prostopadly": {
+   "numery": {
+    "*": "6536"
+   }
+  },
+  "lacznik-osi-kolek": {
+   "numery": {
+    "*": "42003"
+   },
+   "niepewne": [
+    "*"
+   ]
+  },
+  "lacznik-trzy": {
+   "numery": {
+    "*": "32184"
+   },
+   "niepewne": [
+    "*"
+   ]
+  },
+  "zebatka": {
+   "klucz": [
+    "zeby"
+   ],
+   "numery": {
+    "8": "3647",
+    "16": "94925",
+    "24": "3648",
+    "40": "3649"
+   }
+  },
+  "zebatka-podwojna": {
+   "klucz": [
+    "zeby"
+   ],
+   "numery": {
+    "12": "32270",
+    "20": "32269",
+    "28": "46372",
+    "36": "32498"
+   }
+  },
+  "zebatka-stozkowa": {
+   "klucz": [
+    "zeby"
+   ],
+   "numery": {
+    "12": "6589",
+    "20": "87407"
+   }
+  },
+  "dyferencjal": {
+   "numery": {
+    "*": "65414"
+   }
+  },
+  "zebatka-koronowa": {
+   "numery": {
+    "*": "3650b"
+   }
+  },
+  "zebatka-pokretlo": {
+   "numery": {
+    "*": "32072"
+   }
+  },
+  "slimak": {
+   "klucz": [
+    "dl"
+   ],
+   "numery": {
+    "1": "27938",
+    "2": "4716"
+   }
+  },
+  "listwa": {
+   "klucz": [
+    "dl"
+   ],
+   "numery": {
+    "4": "3743",
+    "7": "87761",
+    "13": "64781"
+   }
+  },
+  "obrotnica": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "mala": "99009",
+    "duza": "18939"
+   }
+  },
+  "kolo-pasowe": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "male": "4265c",
+    "duze": "4185"
+   },
+   "niepewne": [
+    "male",
+    "duze"
+   ]
+  },
+  "silnik": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "sredni": "58120c01",
+    "l": "99499c01",
+    "duzy": "58121c01"
+   }
+  },
+  "bateria-aaa": {
+   "numery": {
+    "*": "87513c01"
+   }
+  },
+  "silownik": {
+   "numery": {
+    "*": "61927c01"
+   },
+   "niepewne": [
+    "*"
+   ]
+  },
+  "kierownica": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "mala": "2819",
+    "duza": "2741"
+   }
+  },
+  "krzyzak": {
+   "numery": {
+    "*": "62520c01"
+   },
+   "niepewne": [
+    "*"
+   ]
+  },
+  "kolo-lego": {
+   "klucz": [
+    "srednica"
+   ],
+   "numery": {
+    "30": "30391",
+    "43": "44309",
+    "49": "15413",
+    "56": "55976",
+    "62": "32019",
+    "69": "44771",
+    "82": "2902"
+   },
+   "niepewne": [
+    "30",
+    "43",
+    "49",
+    "56",
+    "62",
+    "69",
+    "82"
+   ]
+  },
+  "kolek-tarcie": {
+   "numery": {
+    "*": "2780"
+   }
+  },
+  "kolek-bez-tarcia": {
+   "numery": {
+    "*": "3673"
+   }
+  },
+  "amortyzator": {
+   "klucz": [
+    "rozmiar"
+   ],
+   "numery": {
+    "r65": "731c01",
+    "r95": "2909c03"
+   }
+  },
+  "lancuch": {
+   "numery": {
+    "*": "3711"
+   }
+  }
+ }
+}

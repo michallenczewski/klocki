@@ -329,8 +329,49 @@ const predkoscNapedu = w => 300 / Math.max(1, ...mech.przelozenia(w).map(x => Ma
 
 /* ---------- tryb „Jedź”: maszyna na torze z przeszkodami ---------- */
 let jazda = null, jRaf = 0, jT = 0, jTor = store.get('tor') || 'schody';
+// Pętla zabawy (polecenie Michała, 4.12.2026): wybierz maszynę → jedź po torze → gwiazdki za drogę (30 cm, 1 m, 2 m)
+// → gdy się nie udało, podpowiedź, co poprawić, i jeden guzik z powrotem do budowania. Rekord maszyny na każdym torze
+// zostaje w pamięci programu. Droga liczona od miejsca startu, w jednostkach LDraw (0,4 mm).
+const GWIAZDKI = [750, 2500, 5000];   // 30 cm, 1 m, 2 m: pierwsza osiągalna także dla maszyn kroczących (pomiar 4.12.2026)
+let jX0 = 0, jMax = 0, jGwiazd = 0, jRada = null, jDrogaTxt = '';
+const kluczRekordu = () => (plik ? plik.name : nazwaWlasna || '') + '|' + jTor;
+const rekordy = () => { try { return JSON.parse(store.get('rekordy', '{}')) || {}; } catch (e) { return {}; } };
+const metry = d => liczba(Math.floor(d * 0.004) / 10) + ' m';   // jednostki LDraw → metry, w dół do 10 cm
+const GW_SVG = 'M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z';
+function wynikPokaz(v) {
+  $('#jWynik').hidden = !v; if (!v) return;
+  const g = $('#jGw'); g.textContent = ''; g.setAttribute('aria-label', jGwiazd + ' / 3');
+  for (let i = 0; i < 3; i++) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', GW_SVG); s.append(p); s.classList.toggle('on', i < jGwiazd); g.append(s); }
+  jDrogaTxt = metry(jMax); $('#jDroga').textContent = jDrogaTxt;
+  const r = rekordy()[kluczRekordu()] || 0; $('#jRekord').textContent = r >= 250 ? _t('rekord') + ' ' + metry(r) : '';
+  $('#jRada').hidden = $('#jPopraw').hidden = !jRada; $('#jRada').textContent = jRada ? _t(jRada) : '';
+}
+// rekord zapisujemy przy każdych kolejnych 10 cm (i przy gwiazdce), więc zostaje też po wyjściu z Jedź
+function zapiszRekord() { const r = rekordy(), k = kluczRekordu(); if ((r[k] || 0) < jMax) { r[k] = Math.round(jMax); store.set('rekordy', JSON.stringify(r)); } }
+function wynikStart(zostawRade) { jX0 = jazda ? jazda.s.x : 0; jMax = 0; jGwiazd = 0; if (!zostawRade) jRada = null; wynikPokaz(true); }
+// podpowiedź: co w maszynie zmienić, żeby się udało (zwykłe słowa, bez żargonu)
+const RADY = {
+  bok: 'Przewraca się na bok. Rozstaw koła szerzej albo przypnij baterię niżej.',
+  przod: 'Staje dęba. Zrób maszynę dłuższą albo przesuń ciężar do przodu.',
+  utknela: 'Utknęła. Daj większe koła albo zawieszenie z amortyzatorem.',
+  dziura: 'Wpadła w dziurę. Zrób maszynę dłuższą albo daj większe koła.',
+};
+function wynikKrok(stan) {
+  if (!jazda) return;
+  const d = Math.abs(jazda.s.x - jX0); if (d > jMax) jMax = d;
+  const g = GWIAZDKI.filter(x => jMax >= x).length;
+  if (g > jGwiazd) {
+    jGwiazd = g; zapiszRekord();
+    wynikPokaz(true); const s = $('#jGw').children[g - 1]; if (s) s.classList.add('nowa');
+  } else if (metry(jMax) !== jDrogaTxt) { jDrogaTxt = metry(jMax); $('#jDroga').textContent = jDrogaTxt; zapiszRekord(); }
+  // nad dziurą (pod maszyną nie ma toru) każda wywrotka to wpadnięcie w dziurę
+  let rada = null; const nadDziura = jazda.poziom(jazda.s.x) === -Infinity, wywrotka = Math.abs(jazda.s.roll) > 1.2 || Math.abs(jazda.s.kat) > 1.3;
+  if (stan === 'spadla' || (nadDziura && (wywrotka || stan === 'utknela'))) rada = RADY.dziura; else if (Math.abs(jazda.s.roll) > 1.2) rada = RADY.bok; else if (Math.abs(jazda.s.kat) > 1.3) rada = RADY.przod; else if (stan === 'utknela') rada = RADY.utknela;
+  if (rada && !jRada) { jRada = rada; wynikPokaz(true); }
+}
+$('#jPopraw').onclick = () => { zagraj($('#jPopraw'), 'tak'); ustawTryb('buduj'); };
 function jazdaRysuj(bezKamery) { if (jazda) viewer.pokaz(model, null, [], { poza: jazda.poza(), bezKamery }); }
-function jazdaStart() {
+function jazdaStart(zostawRade) {
   cancelAnimationFrame(jRaf); jRaf = 0; mech.przelicz();
   const sl = silniki().filter(x => x.v && !mech.zablokowana(x.w)), maSilnik = model.elementy.some(e => { const c = model.czesc(e); return !!(c && c.silnik); });
   // maszyna z silnikiem rusza się tylko tym, co kręci silnik (z prawdziwymi obrotami); bez silnika koła kręcą się same
@@ -341,6 +382,7 @@ function jazdaStart() {
   }
   if (maSilnik && silnikBezRoboty(model, mech)) toast(_t('Silnik niczego nie napędza. Przypnij go do ramy i połącz z kołami.'));
   viewer.pokazTor(jazda.pudla); jazdaRysuj(true); viewer.moved = false; viewer.fit(true); viewer.oddal(1.3);   // trochę szerszy kadr: widać tor przed maszyną
+  wynikStart(zostawRade);
   jazdaRuch(true);
 }
 function jazdaRuch(v) {
@@ -348,12 +390,12 @@ function jazdaRuch(v) {
   if (v && jazda) { jT = performance.now(); const krok = t => {
     const stan = jazda.krok((t - jT) / 1000 * tempo); jT = t;
     if (jazda.nowyTor) viewer.pokazTor(jazda.pudla);   // tor dokłada się w miarę jazdy
-    jazdaRysuj();
+    jazdaRysuj(); wynikKrok(stan);
     if (jazda.zabawka && jazda.spoczynek()) { jRaf = 0; glowny(); return; }   // zabawka stoi: nie rysujemy, czekamy na „Popchnij”
     // jazda się nie zatrzymuje (Michał, 3.12.2026): maszyna mocuje się z przeszkodą, może się przewrócić;
     // od nowa zaczyna dopiero, gdy wypadnie z toru
     if (stan === 'utknela') jazda.stan = null;
-    else if (stan) { toast(_t('Maszyna wypadła z toru — jedzie od nowa.')); jazdaStart(); return; }
+    else if (stan) { toast(_t('Maszyna wypadła z toru — jedzie od nowa.')); jazdaStart(true); return; }
     jRaf = requestAnimationFrame(krok);
   }; jRaf = requestAnimationFrame(krok); }
   glowny();
@@ -361,7 +403,7 @@ function jazdaRuch(v) {
 function trybJedz(v) {
   $('#mechPanel').hidden = !v; $('#jTor').hidden = $('#jOdNowa').hidden = !v; $('#mLista').hidden = v;
   $('#mNazwa').textContent = _t(v ? 'Jedź' : 'Ruch');
-  if (!v) { jazdaRuch(false); jazda = null; viewer.pokazTor(null); viewer.moved = false;   // po jeździe widok wraca na maszynę (kamera odjechała za nią)
+  if (!v) { jazdaRuch(false); jazda = null; wynikPokaz(false); viewer.pokazTor(null); viewer.moved = false;   // po jeździe widok wraca na maszynę (kamera odjechała za nią)
     $('#mOpis').hidden = false; $('#mechPanel').classList.remove('jedz'); return; }
   const seg = $('#jTor'); seg.textContent = ''; seg.setAttribute('aria-label', _t('Tor'));
   for (const [id, t] of Object.entries(TORY)) { const b = document.createElement('button'); b.append(ikona(t.ikona)); b.dataset.tip = t.nazwa; b.setAttribute('aria-label', _t(t.nazwa)); b.classList.toggle('on', id === jTor); b.setAttribute('aria-pressed', String(id === jTor)); b.onclick = () => { jTor = id; store.set('tor', id); trybJedz(true); }; seg.append(b); }
@@ -1277,7 +1319,7 @@ if (naStart) otworzSciezke(naStart);
 window.klockiTest = {
   state: () => ({ elementy: model.elementy.length, czesci: czesciowe().length, zaz, reka, plik, zapisany, cofnij: cofnij.length, ponow: ponow.length,
     theme: root.dataset.theme, lang: _lang, errors: [...errors], klatki: viewer ? viewer.frames : 0, panel: !$('#panel').hidden, menu: menuOpen() }),
-  model, kat, viewer, bryly, druk, mech, tryb: ustawTryb, jazda: () => jazda && { ...jazda.s, tor: jazda.tor, jedzie: !!jRaf }, tor: id => { jTor = id; if (tryb === 'jedz') trybJedz(true); }, jazdaRuch, krecSam, krec: (id, d) => { const w = mech.wirnik(id); return w ? krecO(w, d) : false; },
+  model, kat, viewer, bryly, druk, mech, tryb: ustawTryb, jazda: () => jazda && { ...jazda.s, tor: jazda.tor, jedzie: !!jRaf }, wynik: () => ({ gwiazdki: jGwiazd, droga: Math.round(jMax), rada: jRada, rekord: rekordy()[kluczRekordu()] || 0, widac: !$('#jWynik').hidden }), tor: id => { jTor = id; if (tryb === 'jedz') trybJedz(true); }, jazdaRuch, krecSam, krec: (id, d) => { const w = mech.wirnik(id); return w ? krecO(w, d) : false; },
   mechStan: () => ({ wirniki: mech.wirniki.size, zazebienia: mech.zazebienia.length, konflikty: mech.konflikty.map(k => k.rodzaj), sam: !!sam, lista: [...document.querySelectorAll('#mLista .mw')].map(d => d.textContent) }),
   wez: (typ, par) => { wezDoReki(typ, przyciskTypu(typ)); if (par && reka === typ) { rekaPar = par; miejscaPam = null; pokaz(); } }, szuflada: id => { otworzSzuflade(id); return [...document.querySelectorAll('#szuflada .sz')].map(b => b.dataset.typ); },
   miejsca: () => miejscaReki().map(x => x.el.id + '|' + x.z.id + (x.strona ? '|' + x.strona : '')),

@@ -226,6 +226,18 @@ header button{-webkit-app-region:no-drag}
 #mechPanel.jedz #jTor svg{width:28px;height:28px}
 #mechPanel.jedz #jOdNowa{width:48px;height:48px;border-radius:13px}
 #mechPanel.jedz{top:11px}
+/* pętla zabawy (4.12.2026): gwiazdki za drogę po torze, rekord, podpowiedź po porażce — 12 px pod paskiem toru */
+#jWynik{position:fixed;right:20px;top:87px;width:220px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;z-index:4}
+.frame-win #jWynik{right:158px}
+#jWynik .jw{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#jWynik .jgw{display:flex;gap:3px}
+#jWynik .jgw svg{width:24px;height:24px;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round;transition:fill .2s,stroke .2s}
+#jWynik .jgw svg.on{fill:var(--accent);stroke:var(--accent)}
+#jWynik .jgw svg.nowa{animation:wskocz .5s var(--spring) both}
+#jWynik .jrek{font-size:11px;color:var(--muted)}
+#jWynik .jrek:empty{display:none}
+#jWynik .jrada{margin:0;font-size:13px;line-height:1.35;color:var(--text2)}
+#jWynik #jPopraw{justify-content:center}
 /* Windows: guziki okna (zwiń, powiększ, zamknij) zajmują prawy górny róg — wybór toru stoi na lewo od nich */
 .frame-win #mechPanel.jedz{right:158px}
 #mechPanel{position:fixed;right:20px;top:76px;width:268px;max-height:calc(100vh - 150px);overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px;z-index:4;scrollbar-width:thin}
@@ -249,6 +261,8 @@ header button{-webkit-app-region:no-drag}
 #dLaczniki .gh{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .lk{display:flex;align-items:center;gap:8px}
 .lk .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk .nr{display:block;color:var(--muted);font-size:10.5px;line-height:1.2}
+.lk-nota{color:var(--muted);font-size:11px;margin-top:6px}
 .lk .seg{padding:3px;border-radius:9px;flex:none}
 .lk .seg>.ind{border-radius:7px}
 .lk .seg>button{height:24px;padding:0 9px;border-radius:7px;font-size:12px;flex:none}

@@ -227,16 +227,30 @@ Otwórz / Zapisz / Ustawienia. Pastylka na dole: **Buduj / Jedź / Do druku** (k
   prędkością, a punkty obrysów części wciśnięte w pudła toru dostają siłę sprężystą i tarcie. Pudło toru to
   `[x0, x1, z0, z1]` na całą szerokość albo `[x0, x1, z0, z1, y0, y1]` na część (przeszkody po lewej/prawej). Maszyna
   staje tuż nad torem; po wypadnięciu z toru jedzie od nowa, a utknięcie (12 s, `UTKNIECIE`) nie zatrzymuje jazdy.
-  **Zawieszenie**: wirnik z częścią `sprezyna` w przepisie (wahacz) to osobna swoboda — kąt ze sprężyną i tłumieniem
-  liczonymi niejawnie, moment z sił styku punktów, które na nim wiszą; z zawieszeniem krok fizyki jest `KROK_ZAW` razy
-  drobniejszy. **Zapadka** (`zapadka` w przepisie kółka): w jedną stronę prawie bez tarcia, w drugą pełne tarcie.
+  **Zawieszenie** (od 4.12.2026 z prawdziwych części): belka na jednym kołku (luźno) i amortyzator LEGO (731c01 / 2909c03,
+  `sprezyna` w przepisie) od ramy do belki — zamknięta pętla. Swobodą jest obrotowy wirnik pętli bez sprężyny, na
+  którym wisi najwięcej punktów (zwykle belka z kołem); kąt ze sprężyną i tłumieniem liczonymi niejawnie, moment z sił
+  styku; sztywność dobrana do skoku amortyzatora (`zakres`: ciężar ugina belkę o połowę mniejszego zakresu ruchu), a
+  ugięcie odczytane z mechanizmu (amortyzator na końcu skoku zatrzymuje belkę). Pętlę składa pomocnik
+  `renderer/maszyny/amortyzator.js` (`amortyzuj`: przekładka na ramie, amortyzator, tłoczysko, spięcie; sprawdza skok
+  i ruch w obie strony, inaczej cofa). Stary „wahacz ze sprężyną” (wymyślony) jest schowany z półki (`ukryte` w
+  `spis.json`), wczytywany tylko dla starych plików; działa dalej jak dawniej. `mech.sprezynowy(w)` — zespół ze
+  sprężyną (pomijany przy próbie sprawności, w przeglądzie wychylany o ±23°). Z zawieszeniem krok fizyki jest
+  `KROK_ZAW` razy drobniejszy. **Zapadka** (`zapadka` w przepisie kółka): w jedną stronę prawie bez tarcia, w drugą pełne tarcie.
   Wahliwą oś składa pomocnik `renderer/maszyny/os-wahliwa.js` (ciągnik, kombajn). Maszyna z silnikiem jedzie tym, co
   silnik kręci; bez silnika jest zabawką: główny przycisk „Popchnij” ją popycha (`jakoZabawka`).
+  **Pętla zabawy** (`app.js`, karta `#jWynik` 12 px pod paskiem torów): gwiazdki za drogę od startu (30 cm, 1 m, 2 m —
+  `GWIAZDKI`), rekord maszyny na torze w pamięci (`rekordy`, klucz: plik albo nazwa gotowej maszyny + tor); po
+  wywrotce, utknięciu albo wpadnięciu w dziurę jedna zwykła podpowiedź (`RADY`) i przycisk „Popraw maszynę” (do Buduj).
+  W sprawdzianach: `klockiTest.wynik()`.
   **Tor z klocków** (`viewer.pokazTor`): pudła rysowane jako płyty i klocki LEGO z wypustkami (InstancedMesh), tor
   dzielony co 640 jednostek (płyta 32 × 32), kawałki trzymane w `torKafle` i dokładane z animacją wyrastania
   (`animujTor`); przy drodze ozdoby z klocków (tylko dla oka). Kolory z prostego skrótu położenia (stałe dla miejsca).
 - **Do druku**: płyta 256 × 256 mm z częściami w pozycji do druku, podglądy płyt, szacunek materiału (dwie ścianki + 15%
-  wypełnienia, PLA), łączniki Kupię / Drukuj, części z pudła, STL osobno, lista do kupienia, 3MF (jedna płyta — jeden plik).
+  wypełnienia; PETG, gdy drukujemy zębatki, osie, kołki albo łączniki — inaczej PLA), łączniki Kupię / Drukuj, części z
+  pudła, STL osobno, 3MF (jedna płyta — jeden plik). Przy klockach LEGO i łącznikach numer BrickLink
+  (`katalog/numery-lego.json`, `numerLego(kat, typ, par)`; „?” — numer niepewny); łańcuch liczony w ogniwach (3711,
+  jedno ogniwo na ząb, z długości po kołach podziałowych). „Lista do kupienia” kopiuje numer, nazwę i liczbę sztuk.
 
 | Ruch | Działanie |
 |---|---|

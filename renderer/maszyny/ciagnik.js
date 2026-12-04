@@ -2,15 +2,19 @@
 //
 // Podwozie: dwie ściany z belek 15, osiem modułów od siebie, spięte osiami. Wszystkie zębatki chodzą tuż za ścianą A
 // (i dwie tuż za ścianą B), koła stoją dalej na zewnątrz. Otwory ścian (od przodu):
-//   0 — oś podpory: niesie belkę, na której z obu stron stoją cylindry silnika spalinowego
+//   0 — oś podpory: niesie belkę, na której z obu stron stoją cylindry silnika spalinowego, a przed ramą wahliwą
+//       przednią oś z dwoma amortyzatorami (zob. niżej)
 //   2 — dwa krótkie wały z korbami (każdy w swojej ścianie, kończy się na korbie): korbowody chodzą obok, nie nad osią
-//   5 — oś pośrednia, zębatka 24 za ścianą A i za ścianą B; pod nią, dwa moduły niżej, w nogach dwóch belek T
-//       przypiętych od środka do ścian — przednia oś. Przednie koła są o 16 mm mniejsze od tylnych (promień o dwa
-//       moduły), więc ciągnik stoi poziomo. Toczą się same, jak w ciągniku z napędem na tył.
+//   5 — oś pośrednia, zębatka 24 za ścianą A i za ścianą B
 //   9 — oś silnika elektrycznego (zębatka 40); silnik przypięty czołem do ściany A od środka podwozia
 //  14 — tylne koła (duże), zębatka 40
 // Napęd: silnik → 40 na osi 9 → 40 na tylnej osi (koła) i 24 na osi pośredniej → 24 na wałach korbowych → korby,
 // korbowody i tłoki w cylindrach. Tłoki chodzą razem z kołami.
+// Zawieszenie (4.12.2026, z prawdziwych części; budowa w os-wahliwa.js): przednia oś to belka 9 w poprzek, przed ramą,
+// na jednym kołku (luźno) pod osią podpory; kołysze się na boki, a dwa amortyzatory 6,5 (731c01) od słupków nad nią
+// trzymają ją poziomo i pozwalają wychylić się do ok. ±12°. Przednie koła (koła LEGO z oponą) wiszą na łącznikach
+// kątowych moduł pod belką, o 16 mm mniejsze od tylnych, więc ciągnik stoi poziomo; toczą się same, jak w ciągniku
+// z napędem na tył. Tylna oś z napędem jest sztywna.
 import { Mechanika } from '../mechanika.js';
 import { osWahliwa } from './os-wahliwa.js';
 
@@ -60,10 +64,10 @@ export const buduj = ({ m, na, naOsi, sciana, strona, spnij, spnijStyk, kNaOsi, 
   // oś pośrednia w otworze 5: zębatki 24 za obiema ścianami przenoszą ruch z osi silnika na oba wały korbowe
   const posr = os(A, 5, 11, 8);
   w('zebatka', posr, -2, { zeby: 24 }); w('zebatka', posr, 18, { zeby: 24 });
-  // tylne koła; przednie — na wahliwej osi przed ramą (zob. os-wahliwa.js): wahacz kołysze się na kołku pod osią
-  // podpory, koła dwa moduły niżej niż tylne, tak jak dawniej w nogach belek T
+  // tylne koła; przednie — na wahliwej osi z amortyzatorami przed ramą (zob. os-wahliwa.js): belka kołysze się na kołku
+  // pod osią podpory, koła dwa moduły niżej niż tylne
   for (const h of [-5, 21]) w('kolo', tyl, h, kolo(dT, oponaT));
-  osWahliwa({ m, naOsi, kNaOsi, spnijStyk }, { os: P2, yS: Y(8), zn: Math.sign(xA(0) - xA(14)), dl: 9, kola: [Y(-5), Y(21)].map(y => [y, { srednica: dP }]), typKola: 'kolo-lego' });
+  osWahliwa({ m, naOsi, kNaOsi, spnijStyk }, { os: P2, yS: Y(8), zn: Math.sign(xA(0) - xA(14)), kola: [Y(-5), Y(21)].map(y => [y, { srednica: dP }]), typKola: 'kolo-lego' });
   // oś silnika: zębatka 40 za ścianą A, wnętrze podwozia zostaje na silnik albo korbę
   const osS = os(A, 9, 3, 0); w('zebatka', osS, -2, { zeby: 40 });
 

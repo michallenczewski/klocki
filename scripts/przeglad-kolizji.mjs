@@ -41,6 +41,7 @@ function kolizje(m, mech) {
     // zazębione też liczymy: dobre zazębienie to najwyżej kilka mm³ (próg 12 mm³), wejście korpusem — setki
     if (a.typ === 'os' && b.typ === 'os') continue;
     if ((m.czesc(a).silnik && m.osSilnika(a) === b) || (m.czesc(b).silnik && m.osSilnika(b) === a)) continue;   // oś w wyjściu silnika
+    if ((a.typ === 'tloczysko' && b.id === a.rodzic) || (b.typ === 'tloczysko' && a.id === b.rodzic)) continue;   // tłoczysko wsuwa się w swój cylinder (amortyzator, siłownik)
     if ([0, 1, 2].some(k => A.b.min[k] > B.b.max[k] - 0.5 || B.b.min[k] > A.b.max[k] - 0.5)) continue;
     const w = A.s.intersect(B.s), v = w.volume(); w.delete();
     if (v > PROG) out.push({ a, b, mm3: Math.round(v * 0.064), spiete: spiete.has(a.id + '|' + b.id) });
@@ -55,8 +56,8 @@ function przeglad(nazwa, dane, poz = 12, cicho = false) {
   const widziane = new Map(), notuj = () => { for (const k of kolizje(m, mech)) { const kl = k.a.typ + '#' + k.a.id + ' × ' + k.b.typ + '#' + k.b.id; const s = widziane.get(kl) || { ile: 0, max: 0, program: false }; s.ile++; s.max = Math.max(s.max, k.mm3); s.program = s.program || (m.uwagi().has(k.a.id) && m.uwagi().has(k.b.id)); widziane.set(kl, s); } };
   notuj();
   // wahacz ze sprężyną (zawieszenie) wychyla się tylko o kilkanaście stopni — sprawdzamy ±23°, nie pełny obrót
-  for (const w of zespoly.values()) { if (!(m.czesc(w.el) || {}).sprezyna) continue; mech.krec(w, -23); notuj(); for (let p = 0; p < 10; p++) { if (!mech.krec(w, 4.6)) break; notuj(); } mech.krec(w, -23); }
-  for (const w of zespoly.values()) { if ((m.czesc(w.el) || {}).sprezyna) continue; const krok = w.rodzaj === 'przesuw' ? 6 : 360 / poz; for (let p = 0; p < poz; p++) { if (!mech.krec(w, krok)) break; notuj(); } }
+  for (const w0 of zespoly.values()) for (const w of mech.sprezynowy(w0) ? mech.zespol(w0).filter(x => x.rodzaj === 'obrot') : []) { mech.krec(w, -23); notuj(); for (let p = 0; p < 10; p++) { if (!mech.krec(w, 4.6)) break; notuj(); } mech.krec(w, -23); }
+  for (const w0 of zespoly.values()) { const w = mech.sprezynowy(w0) ? mech.zespol(w0).find(x => x.czlonkowie.some(id => m.el(id).typ === 'korba') || (m.el(x.el.rodzic) && m.czesc(m.el(x.el.rodzic)).silnik)) : w0; if (!w) continue; const krok = w.rodzaj === 'przesuw' ? 6 : 360 / poz; for (let p = 0; p < poz; p++) { if (!mech.krec(w, krok)) break; notuj(); } }
   if (widziane.size && !cicho) console.log(nazwa + ':\n  ' + [...widziane].map(([k, s]) => k + ' — ' + s.max + ' mm³ w ' + s.ile + ' ustawieniach' + (s.program ? '' : '  [program NIE ostrzega]')).join('\n  '));
   return widziane.size;
 }

@@ -5,6 +5,7 @@ import { Model } from './model.js';
 import { Mechanika } from './mechanika.js';
 // maszyny w osobnych plikach (renderer/maszyny/<id>.js): każda oddaje [nazwa, buduj]
 import { MASZYNY_PLIKI } from './maszyny/spis.js';
+import { amortyzuj } from './maszyny/amortyzator.js';
 
 // r: generator losowy (losuj.js) — gdy jest, maszyny dobierają nim swoje wymiary; bez niego budują się zawsze tak samo
 export function budowa(kat, r, opcje) {
@@ -267,18 +268,22 @@ export const MODELE = {
   wozek: ['Wózek na korbę', ({ m, na, naOsi, wybor, kNaOsi, naped }) => {
     // Rama 5 × 11 stoi bokiem. Strona B: dwie osie z kołami w dolnej belce, a między ramą i kołami przekładnia: korba
     // kręci osią z górną zębatką, ta środkową zębatkę w dolnej belce, a środkowa obie zębatki na osiach kół.
-    // Strona A (zawieszenie, 3.12.2026): od ramy korba, potem wahacz ze sprężyną, który wisi środkiem na osi środkowej
-    // zębatki i kołysze się na niej, a na jego końcach koła — jak wózek tylnych kół ciężarówki. Wózek stoi więc na
-    // trzech „nogach” (dwa koła strony B i oś wahacza) i wszystkie cztery koła zostają na ziemi: gdy koło strony A
-    // najedzie na przeszkodę, wahacz się przechyla, a drugie koło zostaje na ziemi. Koła strony A toczą się same.
+    // Strona A (zawieszenie z prawdziwych części, 4.12.2026): tuż przy ramie belka-wahacz (zwykła belka 11), która wisi
+    // luźno na jednym kołku w dolnej belce ramy, moduł obok jej środka, i kołysze się na nim, a koła siedzą na niej
+    // symetrycznie do środka ramy — jak wózek tylnych kół ciężarówki. Kołysanie trzymają dwa amortyzatory 6,5, pionowo
+    // na obu końcach: dolne oko tłoczyska w końcu belki (belka sięga za osie kół), górne ucho w pionowej belce 5
+    // przypiętej dwoma kołkami do końca ramy. Gdy belka się przechyla, jeden amortyzator się ściska, a drugi rozciąga —
+    // oba ciągną ją z powrotem do poziomu (skok amortyzatora to moduł, więc belka kołysze się o kilka stopni). Wózek
+    // stoi więc na trzech „nogach” (dwa koła strony B i kołek belki) i wszystkie cztery koła zostają na ziemi: gdy koło
+    // strony A najedzie na przeszkodę, belka się przechyla, a drugie koło zostaje na ziemi. Koła strony A toczą się same.
     // Koła stoją z obu stron 1–2 moduły od ramy: wózek jest szeroki i nie przewraca się na bok.
-    // (Napędzane koła na wahaczu wymagałyby zębatek obiegających środkową — mechanika ich jeszcze nie obraca, więc
+    // (Napędzane koła na belce-wahaczu wymagałyby zębatek obiegających środkową — mechanika ich jeszcze nie obraca, więc
     // zęby by na siebie wchodziły.)
-    // Przekładnie do losowania: [rozstaw osi kół od środka w otworach, zęby górnej, środkowej, na osiach kół]. Wahacz
-    // ma 2·d + 1 otworów (najdłuższy ma 9). Przełożenie to zęby górnej do zębów na osiach kół (1:1, wolniej, szybciej).
+    // Przekładnie do losowania: [rozstaw osi kół od środka w otworach, zęby górnej, środkowej, na osiach kół].
+    // Przełożenie to zęby górnej do zębów na osiach kół (1:1, wolniej, szybciej).
     const [d, zg, zs, zk] = wybor([[4, 40, 24, 40], [4, 24, 40, 24], [3, 40, 24, 24]], [4, 40, 24, 40]);
     // Koła: największa zębatka w dolnej belce nie może dotykać ziemi, koła przednie i tylne nie mogą się dotykać ani
-    // ocierać o oś środkowej zębatki (na niej kołysze się wahacz, więc odległość się nie zmienia), a koła strony A nie
+    // ocierać o oś środkowej zębatki (na niej kołysze się belka-wahacz, więc odległość się nie zmienia), a koła strony A nie
     // mogą wchodzić w silnik nad nimi (jego spód jest 51 jednostek nad osiami kół, a bok 29 od środka). Losujemy tylko
     // z tego zakresu (promień w jednostkach: średnica w mm · 1,25).
     const rMin = Math.max(zs, zk) * 1.25 + 6, rMax = Math.min(20 * d - 15, Math.sqrt(48 * 48 + (20 * d - 29) ** 2) - 3);
@@ -286,12 +291,12 @@ export const MODELE = {
     const rodzaje = [['kolo-lego', mm([43, 49, 56, 62])], ['kolo-lego', mm([43, 49, 56, 62])], ['kolo', mm(co4(32, 96))], ['walec-drogowy', mm(co4(32, 80))]].filter(x => x[1].length);
     const [typ, srednice] = wybor(rodzaje, rodzaje[0]), sr = wybor(srednice, srednice.includes(49) ? 49 : srednice[0]);
     const par = typ === 'kolo-lego' ? { srednica: sr } : typ === 'kolo' ? { srednica: sr, szer: 2, opona: wybor(['terenowa', 'szosowa', 'balonowa', 'traktorowa'], 'terenowa'), felga: wybor(['dziurki', 'szprychy', 'gwiazda'], 'szprychy') } : { srednica: sr, szer: 2 };
-    // Napęd ręczny siedzi po stronie A, między ramą i wahaczem, wysoko (korba ma ramię 2 — dłuższa rączka zahaczałaby
-    // o sprężynę wahacza); przy przekładni korba na swojej osi stoi dalej, za kołami strony A.
+    // Napęd ręczny siedzi po stronie A obok belki-wahacza, wysoko nad nią (korba ma ramię 2 — dłuższa zahaczałaby
+    // o belkę); przy przekładni korba na swojej osi stoi dalej, za kołami strony A.
     const reka = wybor(['korba', 'pokretlo', 'przekladnia'], 'korba');
     const dlK = 2, uchwyt = wybor(['raczka', 'karby'], 'raczka'), dlP = wybor([2, 3], 2);
     const R = na('rama', null, null, { rozmiar: 'r5x11' });
-    // szerokość koła w modułach; płaszczyzna przekładni; środki kół strony A (za wahaczem) i B (za przekładnią)
+    // szerokość koła w modułach; płaszczyzna przekładni; środki kół strony A (za amortyzatorami) i B (za przekładnią)
     const wk = m.naOsi(typ, m.poprawione(m.czesc({ typ }), par)) || 1, yZ = 20, yA = -(50 + 10 * wk), yB = 30 + 10 * wk;
     const naY = (typ, o, y, par) => naOsi(typ, o, kNaOsi(o, y), par);   // część na osi w miejscu o współrzędnej Y świata
     // oś w otworze zid części r, która sięga od y0 do y1 (współrzędne Y świata, końce osi)
@@ -302,13 +307,36 @@ export const MODELE = {
     };
     // osie kół strony B: od ramy przez zębatkę do koła
     for (const i of [5 - d, 5 + d]) { const o = osOd(R, 'bok:' + i + ':0', -10, yB + 10 * wk); naY('zebatka', o, yZ, { zeby: zk }); naY(typ, o, yB, par); }
-    // oś środkowej zębatki: od wahacza strony A do przekładni
-    const osS = osOd(R, 'bok:5:0', -50, yZ + 10); naY('zebatka', osS, yZ, { zeby: zs });
-    // wahacz strony A: środkiem na osi środkowej, poziomo, luźny (trzyma go sprężyna); w jego końcach osie kół
-    const w = naY('wahacz', osS, -40, { dl: 2 * d + 1 }); w.zaczep = 'otw:' + d; m.zmiana();
-    let poziomo = false; for (const k of [0, 90, 180, 270]) { w.kat = k; m.zmiana(); if (Math.abs(m.wSwiecie(w, m.zaczep(w, 'otw:0')).p[2] - m.uklad().get(osS.id).m[14]) < 1) { poziomo = true; break; } }
-    if (!poziomo) throw new Error('wahacz wózka nie staje poziomo');   // recenzja 4.12.2026: bez tego krzywy wahacz bez sygnału
-    for (const zid of ['otw:0', 'otw:' + 2 * d]) naY(typ, osOd(w, zid, yA - 10 * wk, -30), yA, par);
+    // oś środkowej zębatki: od ramy do przekładni (na stronę A nie wychodzi)
+    const osS = osOd(R, 'bok:5:0', -10, yZ + 10); naY('zebatka', osS, yZ, { zeby: zs });
+    // belka-wahacz strony A (11, otwory od −5 do 5 względem środka ramy): poziomo, luźno na jednym kołku w dolnej belce
+    // ramy, moduł obok środka (otwór 4 belki w otworze 4 ramy). Środek ramy zajmuje oś środkowej zębatki, a belka
+    // nasadzona na tę oś kręciłaby w jeździe całą przekładnią zamiast się uginać. Osie kół d otworów od środka ramy,
+    // w końcach belki amortyzatory.
+    const w = na('belka', R, 'bok:4:0', { dl: 11 }, { strona: m.miejsca('belka', null, { dl: 11 }).filter(x => x.el === R && x.z.id === 'bok:4:0' && x.strona).sort((a, b) => m.wSwiecie(R, a.z, a.strona).p[1] - m.wSwiecie(R, b.z, b.strona).p[1])[0].strona });
+    w.zaczep = 'otw:4'; m.zmiana(); m.ustawLuz(w, true);
+    const xO = i => m.wSwiecie(w, m.zaczep(w, 'otw:' + i)).p;
+    let poziomo = false; for (const k of [0, 90, 180, 270]) { w.kat = k; m.zmiana(); if (Math.abs(xO(0)[2] - xO(4)[2]) < 1 && Math.abs(xO(5)[0] - m.wSwiecie(R, m.zaczep(R, 'bok:5:0')).p[0]) < 1) { poziomo = true; break; } }
+    if (!poziomo || xO(5)[1] > -15) throw new Error('wahacz wózka nie staje poziomo');   // recenzja 4.12.2026: bez tego krzywy wahacz bez sygnału
+    for (const zid of ['otw:' + (5 - d), 'otw:' + (5 + d)]) naY(typ, osOd(w, zid, yA - 10 * wk, -10), yA, par);
+    // amortyzatory: na każdym końcu ramy pionowa belka 5 (dwa kołki: otwór końca ramy i róg górnej belki), w jej
+    // przedostatnim otworze (2 moduły nad ramą) ucho amortyzatora, a oko tłoczyska w końcu belki-wahacza — amortyzator
+    // wisi pionowo, na zewnątrz osi kół, w połowie skoku (rozstaw oczek 6 modułów). Belka 5 jest przypięta otworem 4,
+    // żeby amortyzator od razu wisiał w dół (pętla domyka się z ustawienia bliskiego docelowemu).
+    const P = (e, zid) => m.wSwiecie(e, m.zaczep(e, zid)).p, xW = P(R, 'konce:1:1')[0];
+    for (const [ko, sx] of [['konce:1:1', 1], ['konce:0:1', -1]]) {
+      let st = null;
+      const dobrze = e => Math.abs(P(e, 'otw:1')[0] - sx * xW) < 1 && P(e, 'otw:1')[2] > 70;
+      for (const mj of m.miejsca('belka', null, { dl: 5 }).filter(x => x.el === R && x.z.id === ko && x.strona)) {
+        const e = m.dodaj('belka', mj, { dl: 5 }); e.zaczep = 'otw:4'; m.zmiana(); m.ustawLuz(e, false);
+        for (let i = 0; i < 4 && !dobrze(e); i++) { m.obroc(e); m.ustawLuz(e, false); }
+        if (dobrze(e) && P(e, 'otw:1')[1] < 0) { m.kolki(e); if (m.elementy.filter(x => x.nalezy === e.id).length === 2) { st = e; break; } }
+        m.usun(e.id);
+      }
+      if (!st) throw new Error('pionowa belka pod amortyzator nie staje przy ' + ko);
+      const otwB = m.zaczepy(w).find(z => z.typ === 'okragly' && Math.abs(P(w, z.id)[0] - sx * xW) < 1).id;
+      amortyzuj({ m }, { ramie: w, otworRamienia: otwB, rama: st, otworRamy: 'otw:1', strona: 1, przekladka: 0, rozmiar: 'r65', stronaTl: -1, stronaRamienia: 1 });
+    }
     // oś napędowa w górnej belce, nad środkową: zębatka po stronie B, drugi koniec po stronie A (silnik albo korba)
     const on = na('os', R, 'bok:5:1', { dlugosc: 2, wysun: -1 }); naY('zebatka', on, yZ, { zeby: zg });
     // Napęd: silnik przypięty czołem do górnej belki ramy (dwa kołki) po stronie A, wyjściem na oś napędową. Ręcznie:

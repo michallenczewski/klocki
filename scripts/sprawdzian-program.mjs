@@ -58,6 +58,10 @@ const SCENARIUSZ = `(async () => {
   { const g = document.querySelector('#glowny'), bat = T.model.elementy.find(e => e.typ === 'bateria-aaa'), v = { silnik: T.model.elementy.filter(e => e.typ === 'silnik').length, bateria: !!bat, start: !g.disabled, napedy: T.silniki().length, przelacznik: getComputedStyle(document.querySelector('#silBtn')).display };
     if (bat) { T.kliknij(bat.id); T.usun(); await czekaj(300); v.bezStart = g.disabled; v.tip = g.dataset.tip || ''; v.bezNapedow = T.silniki().length; T.cofnij(); await czekaj(300); v.wraca = !g.disabled; }
     w.bateria = v; }
+  // pętla zabawy (4.12.2026): w Jedź gwiazdki za drogę (pierwsza po 30 cm), rekord zostaje; w Buduj karty wyniku nie ma
+  { T.tor('plasko'); T.tryb('jedz'); let g = 0; for (let i = 0; i < 100 && g < 1; i++) { await czekaj(100); g = T.wynik().gwiazdki; }
+    const wy = T.wynik(), gw = document.querySelectorAll('#jGw svg.on').length, droga = document.querySelector('#jDroga').textContent; T.tryb('buduj'); await czekaj(100);
+    w.gwiazdki = { ...wy, gw, droga, poBuduj: !document.querySelector('#jWynik').hidden }; }
   // galeria mieści się bez przewijania
   // zgłoszenie 3.12.2026: „Losuj maszynę” w galerii otwartej nad modelem musi galerię zamknąć
   T.wczytaj(lazik); await czekaj(200); document.querySelector('#nowyBtn').click(); await czekaj(200); { const przed = !document.querySelector('#pusto').hidden; document.querySelector('#galeria .gduzy.los').click(); await czekaj(800); w.losujZGalerii = { przed, po: !document.querySelector('#pusto').hidden, n: T.model.elementy.length }; }
@@ -157,6 +161,7 @@ try {
   ok(wynik.losujZGalerii.przed && !wynik.losujZGalerii.po && wynik.losujZGalerii.n > 0, '„Losuj maszynę” z galerii otwartej nad modelem zamyka galerię i pokazuje maszynę: ' + JSON.stringify(wynik.losujZGalerii));
   ok(wynik.predkosc && wynik.predkosc.g0 === 10 && wynik.predkosc.max === 100 && wynik.predkosc.min === 2 && wynik.predkosc.szybkoWyl && wynik.predkosc.wolnoWyl && wynik.predkosc.vSzybko > wynik.predkosc.vWolno * 3 && wynik.predkosc.jedz && wynik.predkosc.buduj && !wynik.predkosc.druk, 'guziki wolniej / szybciej zmieniają prędkość od 2 do 100%, są w Buduj i Jedź, nie w druku: ' + JSON.stringify(wynik.predkosc));
   ok(wynik.dorabia.formJest === false || (wynik.dorabia.kroki >= 3 && wynik.dorabia.wynik && wynik.dorabia.wModelu && wynik.dorabia.naPolce && /Dorobiona zębatka/.test(wynik.dorabia.stan)), 'pojazd od Claude\'a z dorobioną częścią: kroki czekania, część w modelu i na półce: ' + JSON.stringify(wynik.dorabia));
+  ok(wynik.gwiazdki && wynik.gwiazdki.gwiazdki >= 1 && wynik.gwiazdki.gw === wynik.gwiazdki.gwiazdki && wynik.gwiazdki.widac && wynik.gwiazdki.rekord >= 750 && / m$/.test(wynik.gwiazdki.droga) && !wynik.gwiazdki.poBuduj && !wynik.gwiazdki.rada, 'Jedź: auto na płaskim dostaje gwiazdkę za 30 cm, rekord zostaje, w Buduj karty wyniku nie ma: ' + JSON.stringify(wynik.gwiazdki));
   ok(wynik.bazy && wynik.bazy.kafle >= 8 && wynik.bazy.bateria && wynik.bazy.silnik && wynik.bazy.korbaKafle >= 15 && !wynik.bazy.korbaSilnik, 'zakładki baz: na baterię losuje maszynę z silnikiem i pojemnikiem, na korbę — bez silnika: ' + JSON.stringify(wynik.bazy));
   ok(wynik.odZera && !wynik.odZera.galeria && wynik.odZera.polka && wynik.odZera.czesc === 1 && wynik.odZera.maszynyWraca, '„Zacznij od zera” chowa galerię i pokazuje półkę, a „Maszyny” wraca do galerii: ' + JSON.stringify(wynik.odZera));
   ok(wynik.losPasek && wynik.losPasek.buduj && wynik.losPasek.jedz && !wynik.losPasek.druk && wynik.losPasek.nowa && wynik.losPasek.jedzie && wynik.losPasek.zamow, 'kostka obok „Maszyny” losuje w Buduj i w Jedź, „Zamów część” jest na półce: ' + JSON.stringify(wynik.losPasek));

@@ -4,18 +4,24 @@
 // Podwozie: dwie ściany z belek 15, dziesięć modułów od siebie (A w y = 0, B w y = 10), spięte belkami poprzecznymi. Osie
 // kół wiszą moduł pod ścianami w nogach belek T (przód w otworze 0, tył w 14), więc podwozie stoi wysoko nad ziemią.
 // Na wysokości osi kół biegnie wał wzdłuż środka auta (y = 5), w dwóch belkach poprzecznych (otwory 3 i 11), które wiszą na łącznikach kątowych przypiętych do ścian. Otwory ścian od przodu:
-//   0 / 14 — przednia / tylna oś (belki T od środka obu ścian), zębatka stożkowa 12 moduł obok wału, na końcach wahacze
+//   0 / 14 — przednia / tylna oś (belki T od środka obu ścian), zębatka stożkowa 12 moduł obok wału, na końcach ramiona kół
 //   2 / 12 — łączniki kątowe niosące belki poprzeczne (3 / 11)
 //   3…11   — pojemnik na baterie od środka ściany A, nisko między osiami
+//   6 / 8  — od zewnątrz pionowe belki 3 z uchami amortyzatorów przednich / tylnych
 // Silnik leży wzdłuż auta obok wału (y = 7), przypięty czołem do tylnej belki poprzecznej; jego oś wychodzi do tyłu.
 // Napęd: silnik → zębatka za tylną belką poprzeczną → zębatka na wale → wał (dwa kawałki spięte łącznikiem) →
-// zębatki stożkowe na obu końcach wału → zębatki stożkowe na przedniej i tylnej osi → łańcuchy na czterech wahaczach
+// zębatki stożkowe na obu końcach wału → zębatki stożkowe na przedniej i tylnej osi → łańcuchy na czterech ramionach
 // → cztery wielkie koła.
-// Zawieszenie (4.12.2026): każde koło osobno na wahaczu ze sprężyną. Wahacze siedzą luźno na końcach przedniej
-// i tylnej osi (za ścianami) i sięgają dwa moduły na zewnątrz auta; koło jest na krótkiej osi w końcu wahacza, a napęd
-// idzie po wahaczu łańcuchem — zębatka na osi kół leży na osi obrotu wahacza, więc łańcuch zostaje napięty przy każdym
-// wychyleniu. Para zębatek zamiast łańcucha nie pasowała: przy wychyleniu zęby wchodziły w siebie (mechanika nie
-// obraca zębatki obiegającej drugą), a w jeździe auto podskakiwało.
+// Zawieszenie (z prawdziwych części, 4.12.2026): każde koło osobno na ramieniu z belki L 3 × 5, luźno na końcu
+// przedniej albo tylnej osi (za ścianą), zgięciem na osi. Długie ramię belki idzie poziomo dwa moduły na zewnątrz auta
+// do krótkiej osi z kołem; napęd idzie po nim łańcuchem — zębatka na osi kół leży na osi obrotu ramienia, więc łańcuch
+// zostaje napięty przy każdym wychyleniu. Krótkie ramię belki sterczy pionowo w górę ponad ścianę, a w jego górnym
+// otworze jest oko tłoczyska amortyzatora 6,5, który leży poziomo nad łańcuchem, wzdłuż auta, z uchem na pionowej
+// belce 3 przypiętej do ściany. Ramię i krótkie ramię belki tworzą dźwignię kątową: gdy koło idzie w górę, krótkie
+// ramię wciska tłoczysko w amortyzator (koło ugina się o kilkanaście stopni w każdą stronę). Para zębatek zamiast
+// łańcucha nie pasowała: przy wychyleniu zęby wchodziły w siebie (mechanika nie obraca zębatki obiegającej drugą).
+// Uwaga (jazda.js): ramię siedzi na osi napędzanej, więc jazda bierze cały napęd z amortyzatorami za jeden zespół
+// i zawieszenia tych kół jeszcze nie ugina (pętla z amortyzatorem jest rozpoznawana tylko na ramieniu na kołku).
 import { Mechanika } from '../mechanika.js';
 
 export const nazwa = 'Monster truck';
@@ -71,6 +77,30 @@ export const buduj = ({ m, na, naOsi, sciana, kNaOsi, celuj, wybor }) => {
     return e;
   };
 
+  // Amortyzator jak w amortyzuj (renderer/maszyny/amortyzator.js, przekładka 0), ale najpierw obrócony okiem w stronę
+  // ramienia. amortyzuj stawia go wzdłuż belki, na której siedzi — tu belka stoi pionowo, a amortyzator ma leżeć
+  // poziomo; domykając pętlę z tak dalekiego ustawienia, program obracał ramię zamiast amortyzatora.
+  const amortyzujPoziomo = (ramie, otwRam, rama, otwRamy) => {
+    const cel = P(ramie, otwRam);
+    for (const mj of m.miejsca('amortyzator', null, { rozmiar: 'r65' }).filter(x => x.el === rama && x.z.id === otwRamy && x.strona)) {
+      const am = m.dodaj('amortyzator', mj, { rozmiar: 'r65' }); m.ustawLuz(am, true);
+      const tl = m.dodaj('tloczysko', m.miejsca('tloczysko').find(x => x.el === am));
+      celuj(am, 'tor', [cel[0], cel[2]]);
+      const kat0 = ramie.kat;
+      for (const A of m.otworyDoSpiecia(tl)) for (const B of m.otworyDoSpiecia(ramie).filter(x => x.z.id === otwRam)) {
+        const sp = m.spnij(A, B); if (!sp) continue;
+        const mech = new Mechanika(m); mech.przelicz();
+        const w = mech.wirnik(tl.id), wr = mech.wirnik(ramie.id), s0 = tl.suw || 0;
+        let ok = !mech.konflikty.length && w && Math.abs(s0) <= w.z.skok / 2 - 1 && ![am, tl].some(e => m.uwagi().has(e.id)) && Math.abs(ramie.kat - kat0) < 3;
+        if (ok) { const ruch = [3, -6].map(d => mech.krec(wr, d) && Math.abs((tl.suw || 0) - s0) > 0.5); mech.krec(wr, 3); ok = ruch[0] && ruch[1]; }
+        if (ok) return { amortyzator: am, tloczysko: tl };
+        m.rozepnij(sp.id); ramie.kat = kat0; m.zmiana(); celuj(am, 'tor', [cel[0], cel[2]]);
+      }
+      m.usun(tl.id); m.usun(am.id);
+    }
+    throw new Error('amortyzator monster trucka nie staje');
+  };
+
   // ---- podwozie ----
   // ustalamy, w którą stronę świata stoi ściana B (próbna oś w otworze 4)
   const S0 = na('os', A, 'otw:4', { dlugosc: 12 });
@@ -88,24 +118,30 @@ export const buduj = ({ m, na, naOsi, sciana, kNaOsi, celuj, wybor }) => {
 
   // osie kół: w nogach belek T od środka obu ścian, moduł pod ścianą
   const kolo = { srednica: d, szer: 2, opona, felga };
-  // Zawieszenie: za ścianą na każdym końcu osi wahacz (luźno na osi, sprężyna trzyma go poziomo), skierowany na
-  // zewnątrz auta. Koło siedzi na krótkiej osi w końcu wahacza, dwa moduły od osi obrotu; napęd idzie po wahaczu
-  // łańcuchem na dwóch zębatkach 8 (jak w wahaczu motocykla). Zębatka na osi kół leży dokładnie na osi obrotu
-  // wahacza, więc wahacz może się wychylać, a łańcuch zostaje napięty.
-  const dirX = Math.sign(xA(14) - xA(0)) || 1;
+  // Zawieszenie: za ścianą na każdym końcu osi belka L 3 × 5 (luźno na osi, zgięciem na osi). Długie ramię idzie
+  // poziomo na zewnątrz auta: koło siedzi na krótkiej osi dwa moduły od osi obrotu, a napęd idzie po nim łańcuchem na
+  // dwóch zębatkach 8 (jak w wahaczu motocykla) — zębatka na osi kół leży dokładnie na osi obrotu ramienia, więc ramię
+  // może się wychylać, a łańcuch zostaje napięty. Krótkie ramię stoi pionowo: w jego górnym otworze oko tłoczyska
+  // amortyzatora (amortyzatory niżej, po pojemniku).
+  const dirX = Math.sign(xA(14) - xA(0)) || 1, ramiona = [];
   const wahacze = (o, i, sx) => {
-    for (const [hW, hZ, hK] of [[-2, -4, -9], [22, 24, 29]]) {   // wahacz, zębatki, koło (Y w połówkach modułu)
+    for (const [hW, hZ, hK] of [[-2, -4, -9], [22, 24, 29]]) {   // ramię, zębatki, koło (Y w połówkach modułu)
       const z1 = wQ('zebatka', o, [xA(i), Y(hZ), zO], { zeby: 8 });
-      const wh = wQ('wahacz', o, [xA(i), Y(hW), zO], { dl: 3 });
-      wh.zaczep = 'otw:0'; m.zmiana();
-      celuj(wh, 'otw:2', [xA(i) + sx * 2 * M, zO]);
-      if (!blisko(P(wh, 'otw:2'), [xA(i) + sx * 2 * M, Y(hW), zO])) throw new Error('wahacz nie staje poziomo');
-      // krótka oś w końcu wahacza: od wahacza przez zębatkę do koła
-      const k = na('os', wh, 'otw:2', { dlugosc: 5 });
+      const par = { rozmiar: 'r3x5' }, wh = wQ('belka-l', o, [xA(i), Y(hW), zO], par);
+      // belka L zgięciem na osi: długie ramię poziomo na zewnątrz (koło w otworze 2), krótkie pionowo w górę
+      let uk = null;
+      for (const lu of [false, true]) if (!uk) {
+        wh.zaczep = 'dlugie:0'; wh.lustro = lu; m.zmiana();
+        if (celuj(wh, 'dlugie:2', [xA(i) + sx * 2 * M, zO]) < 1 && P(wh, 'krotkie:2')[2] > 10) uk = ['dlugie:2', 'krotkie:2'];
+      }
+      if (!uk || !blisko(P(wh, uk[0]), [xA(i) + sx * 2 * M, Y(hW), zO])) throw new Error('ramię koła nie staje poziomo');
+      ramiona.push({ wh, gora: uk[1], i, h: hW });
+      // krótka oś w końcu ramienia: od ramienia przez zębatkę do koła
+      const k = na('os', wh, uk[0], { dlugosc: 5 });
       let ok = false; for (let s = -10; s <= 10 && !ok; s++) { m.ustawParametr(k, 'wysun', s); ok = Math.abs(m.uklad().get(k.id).m[13] - Y(hW + (hZ - hW) * 2)) < 0.5; }
-      if (!ok) throw new Error('krótka oś w wahaczu nie staje');
+      if (!ok) throw new Error('krótka oś w ramieniu nie staje');
       const z2 = wQ('zebatka', k, [xA(i) + sx * 2 * M, Y(hZ), zO], { zeby: 8 });
-      if (!m.dodajPas('lancuch', z1, z2)) throw new Error('łańcuch na wahaczu nie pasuje');
+      if (!m.dodajPas('lancuch', z1, z2)) throw new Error('łańcuch na ramieniu nie pasuje');
       wQ('kolo', k, [xA(i) + sx * 2 * M, Y(hK), zO], kolo);
     }
   };
@@ -123,6 +159,18 @@ export const buduj = ({ m, na, naOsi, sciana, kNaOsi, celuj, wybor }) => {
   let bat = null;
   for (const i of [6, 8, 10]) { try { bat = ustawiona('bateria-aaa', A, 'otw:' + i, undefined, batOk); break; } catch (e) { /* następny otwór */ } }
   if (!bat) throw new Error('pojemnik nie staje między osiami');
+
+  // ---- amortyzatory ----
+  // Każde ramię trzyma amortyzator 6,5 leżący poziomo od zewnątrz, nad łańcuchem: oko tłoczyska w górnym otworze
+  // krótkiego ramienia belki L (dwa moduły nad osią koła), ucho w pionowej belce 3 przypiętej od zewnątrz do ściany
+  // (na sztywno, jednym kołkiem — ściana z jednej belki nie ma nad sobą drugiego otworu; ucho moduł nad ścianą). Przednie belki stoją w otworze 6, tylne w otworze 8 —
+  // amortyzatory mają po 6 modułów i nie zachodzą na siebie. Ramię z kołem i krótkie ramię belki L tworzą dźwignię
+  // kątową: koło idzie w górę, krótkie ramię pcha tłoczysko w amortyzator.
+  for (const r of ramiona) {
+    const s = r.h < 10 ? A : B, otw = r.i === 0 ? 6 : 8;
+    const pion = ustawiona('belka', s, 'otw:' + otw, { dl: 3 }, e => { e.zaczep = 'otw:0'; m.zmiana(); return blisko(P(e, 'otw:2'), [xA(otw), Y(r.h), 2 * M]); }, { strona: true, luz: false });
+    amortyzujPoziomo(r.wh, r.gora, pion, 'otw:1');
+  }
 
   // ---- wał ----
   // dwa kawałki (6 i 7 modułów) spięte łącznikiem pod pojemnikiem; zębatki stożkowe moduł od osi kół

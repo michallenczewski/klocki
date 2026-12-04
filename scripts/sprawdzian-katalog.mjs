@@ -825,7 +825,7 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
     ok(!mx.elementy.some(e => e.typ === 'silnik') && mx.elementy.length === n0 - 3 && !!mx.el(os.id) && mech1.wirniki.has(os.id) && mx.uwagi().size === 0, id + ': po zdjęciu silnika (z dwoma kołkami) oś napędowa zostaje i dalej się kręci');
     const e = mx.osieNaSilnik().some(o => o.id === os.id) && mx.silnikNaOs(mx.el(os.id), { rozmiar: 'sredni', moc: 30 }), mech2 = new Mechanika(mx); mech2.przelicz();
     ok(!!e && mx.osSilnika(e).id === os.id && !silnikBezRoboty(mx, mech2) && mx.uwagi().size === 0 && mx.dzieci(os.id).map(c => mx.uklad().get(c.id).m.slice(12, 15).map(Math.round).join()).join(';') === poz0, id + ': silnik wraca na tę samą oś, części na osi zostają na miejscu'); }
-  ok(K.domyslne(kat.czesci.silnik).moc === 30 && !['silnik-pu', 'serwo', 'hub', 'skrzynka-baterii', 'akumulator', 'przegub', 'amortyzator'].some(t => kat.czesci[t]), 'na półce nie ma części, które nic nie robią; silnik startuje na 30% mocy');
+  ok(K.domyslne(kat.czesci.silnik).moc === 30 && !['silnik-pu', 'serwo', 'hub', 'skrzynka-baterii', 'akumulator', 'przegub'].some(t => kat.czesci[t]) && !(kat.kategorie || []).some(k => k.czesci.includes('wahacz')), 'na półce nie ma części, które nic nie robią, ani wymyślonego wahacza; silnik startuje na 30% mocy');
   // losowanie: każda maszyna przejeżdża próbę toru
   let stoi = 0; for (let z = 1; z <= 12; z++) { const ml = new Model(kat); ml.zPliku(losuj(kat, z)); if (!jedzie(ml)) stoi++; }
   ok(stoi === 0, 'każda z 12 wylosowanych maszyn przejeżdża próbę płaskiego toru bez przewrotki (nie jedzie: ' + stoi + ')'); }
@@ -859,6 +859,44 @@ const kr0 = (mm, mech) => { const sil = mm.elementy.find(e => mm.czesc(e).silnik
     const x0 = j.s.x; j.s.vx = v0; for (let i = 0; i < 30; i++) j.krok(1 / 30); return j.s.x - x0; };
   const p = jedz('kolko-zapadka', 300), t = jedz('kolko-zapadka', -300), k = jedz('kolo-lego', 300);
   ok(p > 30 && Math.abs(t) < 8 && Math.abs(k) < 8, 'kółko z zapadką toczy się w jedną stronę, w drugą się zapiera; zwykłe koło bez napędu hamuje: ' + [p, t, k].map(Math.round).join(' / ')); }
+
+/* --- zawieszenie z prawdziwych części (4.12.2026): belka na kołku + amortyzator LEGO zamiast wymyślonego wahacza --- */
+{ const { amortyzuj } = await import('../renderer/maszyny/amortyzator.js');
+  const buduj = (otworRamy, otworRamienia) => { const m = new Model(kat); m.scisle = true; const rama = m.dodaj('rama', null, { rozmiar: 'r5x11' });
+    const arm = m.dodaj('belka', m.miejsca('belka', null, { dl: 7 }).find(x => x.el === rama && x.z.id === 'bok:8:0' && x.strona === 1), { dl: 7 }); m.ustawLuz(arm, true);
+    for (const k of [0, 90, 180, 270]) { arm.kat = k; m.zmiana(); if (m.wSwiecie(arm, m.zaczep(arm, 'otw:6')).p[0] > 150) break; }
+    let r = null, blad = ''; const n0 = m.elementy.length; try { r = amortyzuj({ m }, { ramie: arm, otworRamienia, rama, otworRamy }); } catch (e) { blad = e.message; }
+    return { m, rama, arm, r, blad, dodane: m.elementy.length - n0 }; };
+  const a = buduj('bok:6:1', 'otw:5'), b = buduj('bok:2:0', 'otw:5');
+  ok(!!a.r && Math.abs(a.r.tloczysko.suw || 0) <= 10 && a.m.uwagi().size === 0, 'amortyzator 6,5 od przekładki na ramie do belki na kołku: pętla domknięta, tłoczysko w skoku ' + (a.r ? Math.round(a.r.tloczysko.suw || 0) : a.blad));
+  ok(!b.r && b.dodane === 0 && /skok/.test(b.blad), 'amortyzator, który nie sięga, nie zostaje w modelu: ' + b.blad);
+  // w jeździe pętla jest zawieszeniem: swobodą jest belka z kołem, ciężar ugina ją, a tłoczysko zostaje w skoku
+  const kp = a.m.miejsca('kolo-lego', null, { srednica: 43 }), ko = kp.find(x => x.el === a.arm && x.z.id === 'otw:6'); a.m.dodaj('kolo-lego', ko, { srednica: 43 });
+  a.m.dodaj('kolo-lego', a.m.miejsca('kolo-lego', null, { srednica: 43 }).find(x => x.el === a.rama && x.z.id === 'bok:0:0'), { srednica: 43 });
+  const me = new Mechanika(a.m); me.przelicz(); const j = new Jazda(a.m, me, 'plasko', null, 0); let mn = 0, smn = 0;
+  for (let i = 0; i < 60; i++) { j.krok(1 / 30); for (const z of j.zaw) mn = Math.min(mn, z.th); smn = Math.min(smn, a.r.tloczysko.suw || 0); }
+  ok(j.zaw.length === 1 && j.zaw[0].w.el === a.arm && mn < -0.01 && smn > -10.01 && smn < -0.5, 'w jeździe belka z amortyzatorem ugina się pod ciężarem (' + (mn * 57.3).toFixed(1) + '°, tłoczysko ' + smn.toFixed(1) + ') i nie dobija');
+  // stary plik z wahaczem dalej się otwiera (wahacz schowany z półki, ale wczytany)
+  ok(!!kat.czesci.wahacz && !(kat.kategorie || []).some(k => k.czesci.includes('wahacz')) && kat.kategorie.some(k => k.czesci.includes('amortyzator')), 'wahacz schowany z półki (stare pliki się otwierają), amortyzator na półce'); }
+
+/* --- numery LEGO do listy zakupów (4.12.2026): każdy klucz pasuje do parametrów części --- */
+{ const zleN = [];
+  for (const [typ, n] of Object.entries(kat.numery || {})) {
+    const c = kat.czesci[typ] || (typ === 'os' ? { parametry: [{ id: 'dlugosc' }] } : typ === 'lancuch' || typ.startsWith('kolek') ? { parametry: [] } : null); if (!c) { zleN.push(typ + ': nie ma takiej części'); continue; }
+    for (const p of n.klucz || []) if (!c.parametry.some(q => q.id === p)) zleN.push(typ + ': brak parametru ' + p);
+    for (const k of Object.keys(n.numery)) if ((k === '*') !== !(n.klucz || []).length || k.split('/').length !== Math.max(1, (n.klucz || []).length)) zleN.push(typ + ': klucz ' + k);
+    for (const k of n.niepewne || []) if (!n.numery[k]) zleN.push(typ + ': niepewny bez numeru ' + k);
+  }
+  const nr = (t, p) => (K.numerLego(kat, t, p) || {}).numer;
+  ok(!zleN.length && nr('belka', { dl: 15 }) === '32278' && nr('amortyzator', { rozmiar: 'r95' }) === '2909c03' && nr('os', { dlugosc: 8 }) === '3707' && nr('belka', { dl: 4 }) === undefined && K.numerLego(kat, 'kolo-lego', { srednica: 43 }).pewny === false,
+    'numery LEGO pasują do parametrów części (belka 15 = 32278, amortyzator 9,5 = 2909c03, oś 8 = 3707; belki 4 nie ma; koło 43 niepewne) ' + zleN.join('; ')); }
+
+/* --- recenzja 4.12.2026: spięcie nie ukrywa przebicia — dwie belki w tej samej warstwie dalej świecą na czerwono --- */
+{ const m = new Model(kat); const rama = m.dodaj('rama', null, { rozmiar: 'r5x11' });
+  const mj = z => m.miejsca('belka', null, { dl: 7 }).find(x => x.el === rama && x.z.id === z && x.strona === 1);
+  const a = m.dodaj('belka', mj('bok:2:0'), { dl: 7 }); m.ustawLuz(a, true); const b = m.dodaj('belka', mj('bok:4:1'), { dl: 7 }); m.ustawLuz(b, true); b.kat = 90; m.zmiana();
+  const przed = m.uwagi().size; m.spnij(m.otworyDoSpiecia(a).find(x => x.z.id === 'otw:2'), m.otworyDoSpiecia(b).find(x => x.z.id === 'otw:4'));
+  ok(przed === 2 && m.uwagi().size === 2, 'dwie belki spięte w tej samej warstwie dalej się przebijają (ostrzeżenie zostaje): ' + przed + ' → ' + m.uwagi().size); }
 
 console.log(zle ? `Nie przeszło: ${zle} z ${ile}.` : `W porządku: ${ile} sprawdzianów.`);
 process.exitCode = zle ? 1 : 0;

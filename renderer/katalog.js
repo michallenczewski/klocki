@@ -62,8 +62,17 @@ export async function wczytajKatalog(pobierz = u => fetch(u).then(r => { if (!r.
   const kategorie = (Array.isArray(spis) ? [{ id: 'czesci', nazwa: 'Części', czesci: spis }] : spis.kategorie).map(k => ({ id: k.id, nazwa: k.nazwa, lego: !!k.lego, ikona: k.ikona, czesci: k.czesci.slice() }));
   const czesci = {};
   for (const k of kategorie) for (const id of k.czesci) if (id !== 'os' && !czesci[id]) czesci[id] = await pobierz('katalog/czesci/' + id + '.json');
+  // części schowane z półki (wymyślone, zastąpione prawdziwymi) — wczytane, żeby stare pliki dalej się otwierały
+  for (const id of spis.ukryte || []) if (!czesci[id]) czesci[id] = await pobierz('katalog/czesci/' + id + '.json');
   let modele = []; try { modele = await pobierz('katalog/modele/spis.json'); } catch (e) {}   // gotowe modele: [{ id, nazwa }]
-  return { polaczenia, czesci, kategorie, stale: polaczenia.stale, modele: Array.isArray(modele) ? modele : [] };
+  let numery = {}; try { numery = (await pobierz('katalog/numery-lego.json')).czesci || {}; } catch (e) {}   // numery LEGO do listy zakupów
+  return { polaczenia, czesci, kategorie, stale: polaczenia.stale, modele: Array.isArray(modele) ? modele : [], numery };
+}
+// numer części LEGO (BrickLink) dla rodzaju i parametrów: { numer, pewny } albo null, gdy nie znamy numeru
+export function numerLego(kat, typ, par = {}) {
+  const n = kat.numery && kat.numery[typ]; if (!n) return null;
+  const k = (n.klucz || []).map(p => String(par[p])).join('/') || '*', numer = n.numery[k];
+  return numer ? { numer, pewny: !(n.niepewne || []).includes(k) } : null;
 }
 
 export function domyslne(czesc) { const o = {}; for (const p of czesc.parametry) o[p.id] = p.domyslnie; return o; }

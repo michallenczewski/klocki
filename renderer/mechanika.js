@@ -306,6 +306,8 @@ export class Mechanika {
   grupa(w) { return [...this.wirniki.values()].filter(x => x.grupa === w.grupa); }
   // wszystko, co rusza się, gdy rusza się w: jego grupa i grupy spięte z nią dźwigniami
   zespol(w) { return [...this.wirniki.values()].filter(x => x.zespol === w.zespol); }
+  // zawieszenie: w zespole jest część ze sprężyną (wahacz albo amortyzator w pętli z belką) — w jeździe ugina się sam
+  sprezynowy(w) { return this.zespol(w).some(x => (this.model.czesc(x.el) || {}).sprezyna); }
   wPetli(w) { return this.petle.some(p => p.wir.some(x => x.zespol === w.zespol)); }
   zablokowana(w) { return this.konflikty.some(k => (k.rodzaj === 'blokada' && this.zespol(w).some(x => x.grupa === k.grupa)) || (k.rodzaj === 'spiecie' && k.zespol === w.zespol)); }
   // ślimak hamuje: kręcić da się tylko od jego strony. true — wirnik w leży po stronie zębatki.

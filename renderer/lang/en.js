@@ -54,7 +54,11 @@ window.KLOCKI_EN = {
   'nie mieści się na stole': 'does not fit on the bed', 'nie udało się policzyć bryły': 'could not build the solid', 'Łączniki': 'Connectors',
   'Kupię': 'Buy', 'Drukuj': 'Print', 'Jeszcze liczę bryły': 'Still building the solids', 'Skopiowano listę': 'List copied',
   'plik': 'file', 'pliki': 'files', 'plików': 'files', 'Stół': 'Bed', 'Materiał': 'Material', 'Zapisz STL osobno': 'Save STL files',
-  'Lista do kupienia': 'Shopping list', 'kopiuj': 'copy',
+  'Lista do kupienia': 'Shopping list', 'Popraw maszynę': 'Improve the machine', 'rekord': 'best',
+  'Przewraca się na bok. Rozstaw koła szerzej albo przypnij baterię niżej.': 'It tips over sideways. Spread the wheels wider or mount the battery lower.',
+  'Staje dęba. Zrób maszynę dłuższą albo przesuń ciężar do przodu.': 'It rears up. Make the machine longer or move the weight forward.',
+  'Utknęła. Daj większe koła albo zawieszenie z amortyzatorem.': 'It got stuck. Use bigger wheels or suspension with a shock absorber.',
+  'Wpadła w dziurę. Zrób maszynę dłuższą albo daj większe koła.': 'It fell into the gap. Make the machine longer or use bigger wheels.', '6,5': '6.5', '9,5': '9.5', 'Ogniwo łańcucha': 'Chain link', 'Numer ze znakiem ? sprawdź przed zakupem': 'Check numbers marked ? before buying', 'kopiuj': 'copy',
   // dopasowanie otworów i próbka
   'Dopasowanie otworów…': 'Hole fit…', 'Dopasowanie otworów': 'Hole fit', 'Otwór na kołek i oś': 'Pin and axle hole', 'Otwór krzyżowy': 'Cross hole', 'nr': 'no.',
   'Wydrukuj próbkę i sprawdź prawdziwym kołkiem i osią, który otwór pasuje: kołek ma kliknąć, ale dać się wyjąć. Otwory liczy się od ściętego rogu — siedem okrągłych, potem cztery krzyżowe.': 'Print the sample and try a real pin and axle to see which hole fits: the pin should click in but still come out. Count the holes from the cut corner — seven round ones, then four cross holes.',
