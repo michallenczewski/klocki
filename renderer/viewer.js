@@ -286,9 +286,23 @@ export class Viewer {
     // komórka siatki płytki: płytka przy brzegu okna toru zmienia długość, gdy okno się przesuwa — w tej samej komórce,
     // na tej samej wysokości stoi dalej, bez wyrastania od nowa (recenzja 4.12.2026)
     const komorka = (k, o) => k[0] + Math.floor((o.x0 + o.x1) / 2 / KAF) + '|' + o.y0 + '|' + o.z1;
-    const stare = this.torKafle, staly = new Set(); let ex0 = Infinity, ex1 = -Infinity;
-    for (const [k, o] of stare) { if (!kafle.has(k)) { if (o.g) { this.tor.remove(o.g); o.g.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } else if (!o.ur) staly.add(komorka(k, o.opis)); stare.delete(k); } else if (!o.opis.ozdoba) { ex0 = Math.min(ex0, o.opis.x0); ex1 = Math.max(ex1, o.opis.x1); } }
-    const pierwszy = !stare.size || !Number.isFinite(ex0);   // nic z toru nie zostało: cały od razu
+    // Znikanie też po kawałeczku (Michał, 4.12.2026): płytka spoza okna nie znika od razu, tylko opada i maleje, od
+    // najdalszej od toru, który zostaje (o.zn — chwila początku znikania); zniknięte (o.martwy) usuwamy przy następnym razie.
+    const stare = this.torKafle, staly = new Set(), noweKom = new Set(), zostaja = [];
+    for (const [k, o] of kafle) if (!stare.has(k)) noweKom.add(komorka(k, o));
+    for (const [k, o] of stare) {
+      if (o.martwy) { this.usunKafel(k, o); continue; }
+      if (kafle.has(k)) { o.zn = 0; zostaja.push(o); continue; }   // (znikająca, która wraca, od razu stoi)
+      if (!o.g && !o.ur && !o.zn && noweKom.has(komorka(k, o.opis))) { staly.add(komorka(k, o.opis)); this.usunKafel(k, o); continue; }   // ta sama komórka zostaje
+      if (o.ur && o.ur > teraz) { this.usunKafel(k, o); continue; }   // jeszcze nie wyrosła — po prostu jej nie ma
+      if (!o.zn) o.zn = -1;   // do znikania (chwila niżej)
+    }
+    let ex0 = Infinity, ex1 = -Infinity; for (const o of zostaja) if (!o.opis.ozdoba) { ex0 = Math.min(ex0, o.opis.x0); ex1 = Math.max(ex1, o.opis.x1); }
+    for (const o of stare.values()) if (o.zn === -1) {
+      const sx = (o.opis.x0 + o.opis.x1) / 2, d = !Number.isFinite(ex0) ? 0 : sx > ex1 ? sx - ex1 : sx < ex0 ? ex0 - sx : 0, kloc = o.opis.z0 >= 0;
+      o.zn = teraz + Math.max(0, 700 - d * 0.7) + ((o.opis.y0 || 0) + Y1) / KAF * 30 + hash(Math.round(sx) + Math.round(o.opis.y0 || 0) * 7) % 60 - (kloc ? 250 : 0);   // najpierw najdalsze; klocki przeszkód przed płytkami
+    }
+    const pierwszy = !zostaja.length || !Number.isFinite(ex0);   // nic z toru nie zostało: cały od razu
     for (const [k, opis] of kafle) {
       if (stare.has(k)) continue;
       // klocek przeszkody spada na gotowe płytki: liczymy od jego dalszego końca i dokładamy chwilę
@@ -300,6 +314,10 @@ export class Viewer {
       stare.set(k, o);
     }
     this.ulozTor(); this._torRosnie = this.animujTor(); this.redraw();
+  }
+  usunKafel(k, o) {
+    if (o.g) { this.tor.remove(o.g); o.g.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); }
+    this.torKafle.delete(k);
   }
   // płytki i wypustki toru do dwóch siatek powielonych (InstancedMesh); wołane, gdy tor się zmienił
   ulozTor() {
@@ -355,6 +373,13 @@ export class Viewer {
   animujTor() {
     if (!this.torKafle) return false; const t = performance.now(); let dalej = false, zm = false;
     for (const o of this.torKafle.values()) {
+      if (o.zn > 0 && !o.martwy) {   // znika: opada i maleje
+        const f = Math.max(0, Math.min(1, (t - o.zn) / 400)), e2 = 1 - f * f;
+        if (o.g) { o.g.position.z = (o.g.userData.z0 || 0) - 40 * f * f; o.g.scale.setScalar(Math.max(0.01, e2)); o.g.visible = f < 1; }
+        else if (o.i !== undefined && this._torP) { this.ustawKafel(o, f >= 1 ? 0 : 1 - f * f); zm = true; }
+        if (f >= 1) o.martwy = true; else dalej = true;
+        continue;
+      }
       if (!o.ur) continue;
       const f = Math.max(0, Math.min(1, (t - o.ur) / 400)), e = f > 0 ? 1 - (1 - f) ** 3 : 0;
       if (o.g) { o.g.visible = f > 0; o.g.position.z = (o.g.userData.z0 || 0) - 40 * (1 - e); o.g.scale.setScalar(Math.max(0.01, e)); if (f >= 1) { o.g.position.z = o.g.userData.z0 || 0; o.g.scale.setScalar(1); } }
